@@ -41,12 +41,20 @@ jobs:
           node-version: 20
       - name: run one session
         id: run
-        run: node scripts/load-test.mjs session
+        run: |
+          set +e
+          node scripts/load-test.mjs session 2>&1 | tee /tmp/session.log
+          code=${PIPESTATUS[0]}
+          echo "session_exit=$code" >> "$GITHUB_OUTPUT"
+          # آخر جزء من اللوج بيدخل في صف aborted، فالسبب بيسجل نفسه ومش
+          # محتاجين نفتح لوج GitHub عشان نعرف إيه اللي وقع.
+          tail -c 300 /tmp/session.log | tr '\n' ' ' > /tmp/session.tail
+          exit $code
       - name: record a failed session
         if: failure()
         run: |
+          NOTE=$(cat /tmp/session.tail 2>/dev/null || echo 'مفيش لوج')
+          python3 -c "import json,sys; print(json.dumps({'p':{'mode':'aborted','aborted':True,'note':sys.argv[1][:400]}}))" "$NOTE" > /tmp/payload.json
           curl -s -X POST "$SUPA_URL/rest/v1/rpc/record_load_test_run" \
             -H "apikey: $SUPA_ANON" -H "authorization: Bearer $SUPA_ANON" \
-            -H "content-type: application/json" \
-            -d '{"p":{"mode":"aborted","aborted":true,"note":"الجلسة نفسها وقعت قبل ما تسجل نتيجتها (خطوة run one session)"}}' \
-            > /dev/null
+            -H "content-type: application/json" --data @/tmp/payload.json > /dev/null
