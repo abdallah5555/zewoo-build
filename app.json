@@ -6,7 +6,7 @@
       "delivery",
       "zewoo"
     ],
-    "version": "0.4.23",
+    "version": "0.4.24",
     "orientation": "portrait",
     "icon": "./assets/brand/icon-colour-1024.png",
     "userInterfaceStyle": "light",
@@ -119,6 +119,6 @@
         "alg": "rsa-v1_5-sha256"
       }
     },
-    "runtimeVersion": "0.4.23"
+    "runtimeVersion": "1"
   }
 }
