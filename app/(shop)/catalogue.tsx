@@ -1,6 +1,7 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { color, space, type as T } from '../../src/design/tokens';
 import { Text } from '../../src/components/Text';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 import { pickImage as pickImageShared } from '../../src/lib/pickImage';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -43,6 +44,17 @@ type Draft = {
   /** أيام الطبخ لمطبخ بيتي. null معناها كل يوم. */
   cookDays: number[] | null;
 };
+
+/**
+ * مسودة الصنف الجديد: اللي صاحب المحل بيكتبه بإيده (الاسم والوصف والسعر والعرض
+ * والكمية ووقت التحضير وأيام الطبخ). الصور مش هنا: اللي بيتختار من الجهاز blob
+ * مؤقت وبيموت مع الصفحة. بتحفظ للصنف الجديد بس — تعديل صنف موجود بيبدأ من
+ * بياناته هو، ومش عايزين مسودة قديمة تكتب فوقها.
+ */
+const PRODUCT_DRAFT_KEY = 'zewoo.product.draft';
+type ProductDraft = Partial<
+  Pick<Draft, 'name' | 'description' | 'price' | 'prep' | 'offer' | 'stock' | 'lowStock' | 'cookDays' | 'isAvailable'>
+>;
 
 const emptyDraft: Draft = {
   name: '',
@@ -132,6 +144,43 @@ export default function Catalogue() {
     if (fixed) setDraft((current) => (current ? { ...current, fixedImage: fixed.image, fixSteps: fixed.steps } : current));
   }
 
+  useEffect(() => {
+    if (!draft || draft.id) return;
+    if (!draft.name && !draft.description && !draft.price && !draft.prep && !draft.offer && !draft.stock) return;
+    const payload: ProductDraft = {
+      name: draft.name,
+      description: draft.description,
+      price: draft.price,
+      prep: draft.prep,
+      offer: draft.offer,
+      stock: draft.stock,
+      lowStock: draft.lowStock,
+      cookDays: draft.cookDays,
+      isAvailable: draft.isAvailable,
+    };
+    AsyncStorage.setItem(PRODUCT_DRAFT_KEY, JSON.stringify(payload)).catch(() => undefined);
+  }, [draft]);
+
+  // «ضيف صنف»: بيفتح صنف جديد وبيرجّع اللي اتكتب قبل كده لو موجود.
+  async function startNew() {
+    let saved: ProductDraft = {};
+    try {
+      const raw = await AsyncStorage.getItem(PRODUCT_DRAFT_KEY);
+      if (raw) saved = JSON.parse(raw) as ProductDraft;
+    } catch {
+      saved = {};
+    }
+    setNotice(null);
+    setDraft({
+      ...emptyDraft,
+      ...saved,
+      localImage: null,
+      fixedImage: null,
+      fixSteps: [],
+      imageUrl: null,
+    });
+  }
+
   async function save() {
     if (!shop || !draft) return;
     setError(null);
@@ -184,6 +233,7 @@ export default function Catalogue() {
         // مطبخ بيتي: أيام الطبخ بتبعت مع الصنف. المحل العادي ما بيبعتهاش خالص.
         ...(homeKitchen ? { cook_days: draft.cookDays } : {}),
       });
+      await AsyncStorage.removeItem(PRODUCT_DRAFT_KEY).catch(() => undefined);
       setDraft(null);
       setNotice(t('saved'));
       await load();
@@ -392,7 +442,7 @@ export default function Catalogue() {
         </Card>
       ) : (
         <View style={{ gap: space.sm }}>
-          <Btn label={t('addItem')} onPress={() => setDraft({ ...emptyDraft })} />
+          <Btn label={t('addItem')} onPress={() => void startNew()} />
           {/* إدخال سريع: صف = اسم + سعر، والكيبورد ما يقفلش. الشاشة القديمة فوق
               زي ما هي — دي للمنيو كله مرة واحدة، وهناك الصور والتعديل. */}
           <Btn label={t('quickAddOpen')} kind="ghost" onPress={() => router.push('/quick-add' as never)} />
