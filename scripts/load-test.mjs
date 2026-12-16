@@ -21,10 +21,16 @@ const ANON =
 const PASSWORD = process.env.LOAD_PASSWORD || 'QaTest1234';
 const LOG = process.env.LOAD_LOG || '/tmp/load-orders.jsonl';
 
+// trim مهم: قوايم الـworkflow متكسّرة على أسطر، والمسافة بعد الفاصلة كانت
+// بتخلي الـuuid غلط (PostgREST بيرد 22P02) والمحل يرجع أصناف فاضية.
 const CUSTOMERS = (process.env.LOAD_CUSTOMERS || '')
   .split(',')
+  .map((v) => v.trim())
   .filter(Boolean);
-const SHOP_IDS = (process.env.LOAD_SHOPS || '').split(',').filter(Boolean);
+const SHOP_IDS = (process.env.LOAD_SHOPS || '')
+  .split(',')
+  .map((v) => v.trim())
+  .filter(Boolean);
 
 /** الإيميل الداخلي اللي التطبيق بيدخل بيه من رقم التليفون. */
 function loginEmail(phone) {
