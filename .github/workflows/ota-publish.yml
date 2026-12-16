@@ -132,8 +132,10 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
+          SEALED=$(sha256sum certs/private-key.pem.enc 2>/dev/null | cut -d' ' -f1 || echo missing)
+          CERTPUB=$(openssl x509 -in certs/certificate.pem -pubkey -noout 2>/dev/null | openssl pkey -pubin -outform DER 2>/dev/null | sha256sum | cut -d' ' -f1 || echo missing)
           cat > /tmp/trace.json <<JSONEOF
-          {"job":"ota-publish","step":"prep","status":"install=${{ steps.install.outcome }} keymat=${{ steps.keymat.outcome }} unseal=${{ steps.unseal.outcome }}","note":"الخطوات اللي قبل التصدير: تركيب الباكدجات، مادة التوقيع من الأسرار، فك المفتاح ومطابقته للشهادة"}
+          {"job":"ota-publish","step":"prep","status":"install=${{ steps.install.outcome }} keymat=${{ steps.keymat.outcome }} unseal=${{ steps.unseal.outcome }}","note":"sealed_key_sha256=$SEALED cert_pubkey_sha256=$CERTPUB — تركيب الباكدجات، مادة التوقيع من الأسرار، فك المفتاح ومطابقته للشهادة"}
           JSONEOF
           curl -s -m 15 -X POST "$EXPO_PUBLIC_SUPABASE_URL/rest/v1/ci_trace" \
             -H "apikey: $EXPO_PUBLIC_SUPABASE_ANON_KEY" \
