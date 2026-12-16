@@ -180,7 +180,10 @@ export default function QuickAdd() {
                 placeholderTextColor={color.faint}
                 style={[styles.input, text]}
                 returnKeyType="next"
-                blurOnSubmit={false}
+                // submitBehavior="submit" مش blurOnSubmit: من 0.71 و«blurOnSubmit»
+                // مبقى مضمون، والافتراضي على السطر الواحد بيقفل الكيبورد وينقل
+                // لبره الخانة — فكان «التالي» مش بينقل من الاسم للسعر.
+                submitBehavior="submit"
                 onSubmitEditing={() => priceRefs.current[row.key]?.focus()}
                 autoFocus={index === 0}
               />
@@ -197,6 +200,16 @@ export default function QuickAdd() {
                 placeholderTextColor={color.faint}
                 keyboardType="decimal-pad"
                 style={[styles.input, text]}
+                returnKeyType="next"
+                submitBehavior="submit"
+                // «التالي» من السعر بيفتح الصنف اللي بعده ويفضل في نفس الشاشة،
+                // فالعميل مش محتاج يلمس الزرار (ولمسة الزرار هي اللي كانت بتقفل
+                // الكيبورد وتفتحه تاني مع كل صنف).
+                onSubmitEditing={() => {
+                  const next = rows[index + 1];
+                  if (next) nameRefs.current[next.key]?.focus();
+                  else addRow();
+                }}
               />
             </View>
           </View>
