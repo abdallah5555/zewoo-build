@@ -94,14 +94,11 @@ jobs:
           set -o pipefail
           npm run typecheck 2>&1 | tee /tmp/tsc.log
           echo "tsc $(date -u +%s)" >> /tmp/times.txt
-      - name: prebuild android
-        id: prebuild
-        run: |
-          npx expo prebuild --platform android --no-install
-          echo "prebuild $(date -u +%s)" >> /tmp/times.txt
       # المفتاح واحد ثابت في الريبو (KEYSTORE.md). مفيش توليد هنا خلاص:
       # لو الملف مش موجود البناء يقف، لأن APK بمفتاح تاني مش تحديث للتطبيق
       # المتسطّب، ده تطبيق تاني جنبه.
+      # الشهادة (certificate.pem) عامة بطبيعتها (بتبقى جوه الـAPK)، بس مش في الشجرة
+      # هنا كمان عشان تاريخ المستودع العام يبقى مفيهوش أي مسار شهادات.
       # مفتاح التوقيع مش في الريبو ده — الريبو ده عام. المفتاح وكلماته في أسرار
       # الريبو (KEYSTORE_B64 و KEYSTORE_PROPERTIES_B64) وبيتكتب هنا وقت البناء
       # وبس، ويتشال في آخر الخطوة. ممنوع يتعمله artifact أو يتطبع في أي log.
@@ -110,6 +107,7 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
           KEYSTORE_PROPERTIES_B64: ${{ secrets.KEYSTORE_PROPERTIES_B64 }}
+          CERTIFICATE_PEM_B64: ${{ secrets.CERTIFICATE_PEM_B64 }}
         run: |
           set -euo pipefail
           test -n "${KEYSTORE_B64:-}" || { echo "::error::KEYSTORE_B64 is missing in this repo's secrets"; exit 1; }
@@ -117,10 +115,19 @@ jobs:
           mkdir -p certs
           printf '%s' "$KEYSTORE_B64" | base64 -d > certs/zewoo-release.keystore
           printf '%s' "$KEYSTORE_PROPERTIES_B64" | base64 -d > certs/zewoo-release.keystore.properties
+          test -n "${CERTIFICATE_PEM_B64:-}" || { echo "::error::CERTIFICATE_PEM_B64 is missing in this repo's secrets"; exit 1; }
+          printf '%s' "$CERTIFICATE_PEM_B64" | base64 -d > certs/certificate.pem
           chmod 600 certs/zewoo-release.keystore certs/zewoo-release.keystore.properties
           test -s certs/zewoo-release.keystore || { echo "::error::the keystore decoded to nothing"; exit 1; }
-          echo "keystore materialised from secrets"
+          test -s certs/certificate.pem || { echo "::error::the code-signing certificate decoded to nothing"; exit 1; }
+          echo "keystore + code-signing certificate materialised from secrets"
           echo "keystore $(date -u +%s)" >> /tmp/times.txt
+
+      - name: prebuild android
+        id: prebuild
+        run: |
+          npx expo prebuild --platform android --no-install
+          echo "prebuild $(date -u +%s)" >> /tmp/times.txt
 
       # كاش gradle: ٤٢ من ٤٣ دقيقة في البناء هي gradle، وأغلبها شغل بيتكرر
       # حرفيًا كل مرة (الاعتماديات، وكومبايل الـC++ بتاع الـNew Architecture).
@@ -230,6 +237,7 @@ jobs:
           SRC=android/app/build/outputs/apk/release/zewoo.apk
           test -f "$SRC"
           cp "$SRC" "zewoo-${VER}.apk"
+          cp "$SRC" zewoo.apk
           TAG="apk-${VER}"
           # ممنوع نستبدل نسخة منشورة. --clobber هو اللي حط ملفين مختلفين تحت نفس
           # الرقم (0.4.16 القديمة والجديدة) من غير ما حد ياخد باله. لو الـtag
@@ -240,6 +248,8 @@ jobs:
           fi
           gh release create "$TAG" --title "زيو دليفري ${VER}" --notes "الإصدار ${VER} (versionCode ${CODE}) — من الكوميت ${GITHUB_SHA:0:7}."
           gh release upload "$TAG" "zewoo-${VER}.apk"
+          # نسخة باسم ثابت: الرابط الدايم releases/latest/download/zewoo.apk على المستودع ده.
+          gh release upload "$TAG" zewoo.apk
           gh release edit "$TAG" --notes "الإصدار ${VER} (versionCode ${CODE}) — من الكوميت ${GITHUB_SHA:0:7}.
           ملف واحد، يتسطّب على طول من غير فك ضغط."
           echo "released zewoo-${VER}.apk under $TAG"

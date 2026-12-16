@@ -2,3 +2,4 @@
 build-request 2026-12-16T15:17:00Z 0.4.21
 build-request 2026-12-16T15:20:40Z retry after record-step fix
 build-request 2026-12-16T15:22:36Z quick-add ref types
+build-request 2026-12-16T15:26:38Z cert from secrets + stable asset name
