@@ -87,10 +87,12 @@ jobs:
           cache: npm
 
       - name: install
+        id: install
         if: steps.gate.outputs.ready == 'true'
         run: npm ci --no-audit --no-fund
 
       - name: key material from secrets
+        id: keymat
         if: steps.gate.outputs.ready == 'true'
         env:
           OTA_KEY_B64: ${{ secrets.OTA_KEY_B64 }}
@@ -108,6 +110,7 @@ jobs:
           echo "key material materialised (مش هيتطبع ولا يترفع artifact)"
 
       - name: unseal the signing key and check it
+        id: unseal
         if: steps.gate.outputs.ready == 'true'
         run: |
           umask 077
@@ -124,6 +127,18 @@ jobs:
             echo "::error::المفتاح اتفك لكن مش مطابق للشهادة: CERTIFICATE_PEM_B64 مش بتاعة نفس المفتاح."
             exit 1
           fi
+
+      - name: trace · prep
+        if: always()
+        continue-on-error: true
+        run: |
+          cat > /tmp/trace.json <<JSONEOF
+          {"job":"ota-publish","step":"prep","status":"install=${{ steps.install.outcome }} keymat=${{ steps.keymat.outcome }} unseal=${{ steps.unseal.outcome }}","note":"الخطوات اللي قبل التصدير: تركيب الباكدجات، مادة التوقيع من الأسرار، فك المفتاح ومطابقته للشهادة"}
+          JSONEOF
+          curl -s -m 15 -X POST "$EXPO_PUBLIC_SUPABASE_URL/rest/v1/ci_trace" \
+            -H "apikey: $EXPO_PUBLIC_SUPABASE_ANON_KEY" \
+            -H "authorization: Bearer $EXPO_PUBLIC_SUPABASE_ANON_KEY" \
+            -H "content-type: application/json" --data @/tmp/trace.json > /dev/null
 
       - name: export the JS bundle
         id: exportbundle
