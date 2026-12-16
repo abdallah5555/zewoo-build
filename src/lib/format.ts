@@ -108,3 +108,4 @@ export const SHOP_STATUS: Record<string, string> = {
   dropped: 'Removed from the order',
 };
 // ota-publish trigger: تعليق بس، مفيش تغيير سلوك.
+// ota trigger 2: تعليق بس.

@@ -131,6 +131,10 @@ jobs:
             exit 1
           fi
           echo "runtime=$SHIPPED" >> "$GITHUB_OUTPUT"
+          # match لازم يتكتب: خطوة النشر شرطها match == 'true'، وكانت بتتخطى في
+          # صمت والـrun بيطلع success من غير أي نشر. الحارس بيفشل قبله لو مش
+          # متطابق، فلو وصلنا هنا يبقى متطابق.
+          echo "match=true" >> "$GITHUB_OUTPUT"
 
       - name: publish the signed update
         if: steps.gate.outputs.ready == 'true' && steps.shipped.outputs.match == 'true'
