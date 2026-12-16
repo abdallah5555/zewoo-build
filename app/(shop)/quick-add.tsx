@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { TextInput, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
@@ -9,6 +9,9 @@ import { egpToCents } from '../../src/lib/format';
 import { useI18n } from '../../src/lib/i18n';
 import { reported } from '../../src/lib/errorReport';
 import { myShops, saveProduct, type Shop } from '../../src/lib/shops';
+
+// مرجع خانة النص: نوع النسخة نفسها، مش نوع المكوّن — عشان .focus() يبقى موجود.
+type InputRef = ComponentRef<typeof TextInput>;
 
 /**
  * إدخال سريع للأصناف: صف = اسم + سعر، والكيبورد ما يقفلش بين الصفوف.
@@ -49,8 +52,8 @@ export default function QuickAdd() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const nameRefs = useRef<Record<number, TextInput | null>>({});
-  const priceRefs = useRef<Record<number, TextInput | null>>({});
+  const nameRefs = useRef<Record<number, InputRef | null>>({});
+  const priceRefs = useRef<Record<number, InputRef | null>>({});
 
   useFocusEffect(
     useCallback(() => {
