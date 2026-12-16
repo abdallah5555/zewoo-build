@@ -1,0 +1,147 @@
+import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+
+import { Btn, Card, H1, H2, Loading, Note, P, Row, Screen } from '../../src/components/ui';
+import { RoleTabs } from '../../src/components/RoleTabs';
+import { useI18n } from '../../src/lib/i18n';
+import { egp, orderCode } from '../../src/lib/format';
+import { courierDay, courierWallet, recentClosedOrder, type CourierDay, type CourierWallet } from '../../src/lib/courier';
+import { cancelReasonArabic } from '../../src/lib/orders';
+import { color, space } from '../../src/design/tokens';
+
+/** أرباحي: كل اللي كسبته النهاردة، والكاش اللي في إيدك. */
+export default function CourierEarnings() {
+  const { text, t } = useI18n();
+  const [day, setDay] = useState<CourierDay | null>(null);
+  const [wallet, setWallet] = useState<CourierWallet | null>(null);
+  const [loading, setLoading] = useState(true);
+  // الأوردر اللي كان في إيده واتلغى: مكانه في يومه، مش يختفي من السجل.
+  const [lost, setLost] = useState<{ code: string; status: string; earningCents: number } | null>(null);
+  // الفلوس ما تتعرضش كأنها «النهاردة» وهي مش كده. لو القراءة فشلت بنقول إن ده
+  // آخر اللي عرفناه، وبنحاول لوحدنا كل عشر ثواني.
+  const [stale, setStale] = useState(false);
+  const [lastOkAt, setLastOkAt] = useState<number | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
+
+  const load = useCallback(async () => {
+    let ok = true;
+    try {
+      setDay(await courierDay());
+    } catch {
+      ok = false;
+    }
+    try {
+      setWallet(await courierWallet());
+    } catch {
+      ok = false;
+    }
+    const closed = await recentClosedOrder().catch(() => null);
+    setLost(closed ? { code: closed.code, status: closed.status, earningCents: Number(closed.earning_cents ?? 0) } : null);
+    if (ok) {
+      setLastOkAt(Date.now());
+      setStale(false);
+    } else {
+      setStale(true);
+    }
+    setLoading(false);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  useEffect(() => {
+    if (!stale) return;
+    const timer = setTimeout(() => {
+      setRetryTick((n) => n + 1);
+      load();
+    }, 10000);
+    return () => clearTimeout(timer);
+  }, [stale, load, retryTick]);
+
+  if (loading) return <Loading />;
+
+  return (
+    <Screen footer={<RoleTabs role="courier" active="earnings" />}>
+      <H1 style={text}>أرباحي</H1>
+      {stale ? (
+        <Card>
+          <P style={text}>
+            {lastOkAt
+              ? `مش قادرين نحدّث أرباحك. الأرقام اللي تحت آخر حاجة عرفناها، من ${Math.max(1, Math.round((Date.now() - lastOkAt) / 60000))} دقيقة، وبنحاول تاني.`
+              : 'مش قادرين نقرا أرباحك دلوقتي، فالأرقام اللي تحت مش مضمونة. بنحاول تاني.'}
+          </P>
+          <Btn label="حدّث" kind="secondary" small onPress={() => load()} />
+        </Card>
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
+        <Card style={{ flex: 1 }}>
+          <P muted style={text}>أرباح النهاردة</P>
+          <P style={[text, { fontSize: 18, fontWeight: '800', color: color.success }]}>{egp(day?.earning_cents ?? 0)}</P>
+          <P muted style={text}>{`${day?.trips_count ?? 0} أوردر`}</P>
+        </Card>
+        <Card style={{ flex: 1 }}>
+          {/* الرقم ده فلوس المحلات اللي المندوب دفعها ولسه ما رجعهاش للمنصة،
+              مش الكاش اللي في جيبه ومش أرباحه. الاسم القديم كان بيوعد بغير كده. */}
+          <P muted style={text}>كاش المحلات</P>
+          <P style={[text, { fontSize: 18, fontWeight: '800', color: color.warn }]}>{egp(Math.abs(wallet?.cash_in_hand_cents ?? 0))}</P>
+          <P muted style={text}>
+            {(wallet?.cash_in_hand_cents ?? 0) > 0
+              ? t('cashPlatformOwesLong')
+              : (wallet?.cash_in_hand_cents ?? 0) < 0
+                ? t('cashOwedToPlatformLong')
+                : t('cashClearLong')}
+          </P>
+        </Card>
+      </View>
+
+      {lost ? (
+        lost.earningCents > 0 ? (
+          // الأوردر اتلغى بعد ما المندوب خده: المنصة بتدفعله أجرة المشوار،
+          // فالكارت مايقولش «مش داخل في أرباح النهاردة» وهو مستحق فيها.
+          <Note tone="warn">{`أوردر ${orderCode(lost.code)} اتلغى وهو معاك، وأجرة المشوار (${egp(lost.earningCents)}) هتتسجل لك في أرباحك.`}</Note>
+        ) : (
+          <Note tone="warn">{`أوردر ${orderCode(lost.code)} اتلغى وهو معاك، فمش داخل في أرباح النهاردة.`}</Note>
+        )
+      ) : null}
+      {day && day.unrecorded_count > 0 ? (
+        <Note tone="warn">{`${day.unrecorded_count} أوردر من غير أجرة مسجلة`}</Note>
+      ) : null}
+
+      {day && (day.cancelled_trips?.length ?? 0) > 0 ? (
+        <Card>
+          {/* المشوار اللي اتلغى وهو ماسكه بيفضل في سجله اليوم: لو حصل خلاف
+              على إنه كان على الأوردر ده، تطبيقه هو اللي يثبته. الأجرة بتظهر
+              مسجلة أو لأ، ومش بتتحسب في إجمالي الأرباح. */}
+          <H2 style={text}>اتلغى وهو معاك</H2>
+          {day.cancelled_trips!.map((trip) => (
+            <Row
+              key={trip.order_id}
+              label={`${orderCode(trip.code)}${trip.picked_stops > 0 ? ' · كنت في الطريق' : ' · قبل ما تستلم'}${trip.fee_recorded ? ` · أجرة المشوار ${egp(trip.fee_cents)}` : ' · من غير أجرة'}`}
+              value={cancelReasonArabic(trip.cancel_reason, 'محدش من المناديب خد الأوردر في الوقت.') ?? 'اتلغى'}
+            />
+          ))}
+          <P muted style={text}>المشاوير دي مش داخلة في أرباح النهاردة.</P>
+        </Card>
+      ) : null}
+
+      <Card>
+        <H2 style={text}>أوردرات النهاردة</H2>
+        {!day || day.trips.length === 0 ? (
+          <P muted style={text}>لسه مفيش أوردرات النهاردة.</P>
+        ) : (
+          day.trips.map((trip) => (
+            <Row
+              key={trip.code}
+              label={`${orderCode(trip.code)}${trip.fee_recorded ? '' : ' · الأجرة مش مسجلة'}`}
+              value={egp(trip.fee_cents)}
+            />
+          ))
+        )}
+      </Card>
+    </Screen>
+  );
+}

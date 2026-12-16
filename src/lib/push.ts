@@ -1,0 +1,214 @@
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
+
+import { supabase } from './supabase';
+import { currentUserId } from './shops';
+
+const CHANNEL = 'orders';
+
+/**
+ * حالة الإشعارات على الجهاز، مكتوبة عشان تبان في سجل التشخيص بدل ما تضيع في
+ * catch فاضي. لو حاجة كسرت، بنشوف اسم الحاجة اللي كسرت.
+ */
+export type PushState = {
+  permission: 'unknown' | 'granted' | 'denied' | 'unavailable' | 'error';
+  token: string | null;
+  error: string | null;
+  askedAt: string | null;
+};
+
+let state: PushState = { permission: 'unknown', token: null, error: null, askedAt: null };
+
+export function pushState(): PushState {
+  return state;
+}
+
+/** سطر واحد يتحط في سجل الشاشة: إيه اللي حصل بالظبط. */
+export function pushStateLine(): string {
+  const s = state;
+  if (s.error) return `push: ${s.permission}, ${s.error}`;
+  if (s.token) return `push: ${s.permission}, token ok`;
+  return `push: ${s.permission}${s.askedAt ? ' (asked)' : ''}`;
+}
+
+function fail(where: string, caught: unknown): PushState {
+  const message = caught instanceof Error ? caught.message : String(caught);
+  state = { ...state, error: `${where}: ${message}` };
+  return state;
+}
+
+async function channelAndHandler() {
+  const Notifications = await import('expo-notifications');
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync(CHANNEL, {
+      name: 'الطلبات',
+      importance: Notifications.AndroidImportance.MAX,
+      sound: 'default',
+      // الأيقونة واللون بيتحددوا من expo-notifications plugin في app.json
+      // (drawable notification_icon أبيض على شفاف + color بلون البراند الأساسي). نسخة
+      // expo-notifications اللي عندنا مفيهاش icon ولا color في
+      // NotificationChannelInput — typecheck رفض icon بـTS2353 — فالـplugin بيكفي.
+      vibrationPattern: [0, 250, 250, 250],
+    });
+  }
+  return Notifications;
+}
+
+/**
+ * السؤال عن إذن الإشعارات. بيتنادى أول ما التطبيق يفتح، مش مستني تسجيل دخول:
+ * النظام بيرفع النافذة مرة واحدة في عمر التثبيت، ولازم تطلع في وش الشخص وهو
+ * فاتح التطبيق مش بعد ما يسجّل.
+ */
+export async function requestNotificationPermission(): Promise<PushState> {
+  if (Platform.OS === 'web') {
+    state = { ...state, permission: 'unavailable', error: null };
+    return state;
+  }
+  try {
+    const Notifications = await channelAndHandler();
+    const current = await Notifications.getPermissionsAsync();
+    if (current.granted) {
+      state = { ...state, permission: 'granted', error: null, askedAt: state.askedAt };
+      return state;
+    }
+    const asked = await Notifications.requestPermissionsAsync();
+    state = {
+      ...state,
+      permission: asked.granted ? 'granted' : 'denied',
+      error: null,
+      askedAt: new Date().toISOString(),
+    };
+    return state;
+  } catch (caught) {
+    state = { ...state, permission: 'error' };
+    return fail('ask', caught);
+  }
+}
+
+/** حالة إذن الإشعارات من النظام نفسه، من غير ما نسأل. */
+export async function notificationPermission(): Promise<'granted' | 'denied' | 'undetermined'> {
+  if (Platform.OS === 'web') return 'undetermined';
+  try {
+    const Notifications = await import('expo-notifications');
+    const current = await Notifications.getPermissionsAsync();
+    if (current.granted) return 'granted';
+    return current.canAskAgain ? 'undetermined' : 'denied';
+  } catch {
+    return 'undetermined';
+  }
+}
+
+/**
+ * التوكن بيتسجّل على الحساب أول ما تبقى فيه جلسة، وبس لو الإذن ممنوح. أي فشل
+ * هنا بيتكتب في الحالة، مش بيتبلع.
+ */
+export async function registerPushToken(): Promise<PushState> {
+  if (Platform.OS === 'web') return state;
+  try {
+    const Notifications = await channelAndHandler();
+    const current = await Notifications.getPermissionsAsync();
+    if (!current.granted) {
+      state = { ...state, permission: current.granted ? 'granted' : state.permission === 'unknown' ? 'denied' : state.permission };
+      return state;
+    }
+    state = { ...state, permission: 'granted', error: null };
+
+    const projectId =
+      (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId ??
+      (Constants.easConfig as { projectId?: string } | undefined)?.projectId;
+    if (!projectId) return fail('projectId', new Error('missing eas project id'));
+
+    // توكن FCM الحقيقي هو اللي السيرفر بيقدر يبعت بيه. توكن Expo شكله
+    // ExponentPushToken[...]، وجوجل بترفضه بـ NOT_A_GOOGLE_TOKEN — وده اللي
+    // كان بيخلي الإشعارات ما توصلش على أندرويد. على أندرويد بناخد توكن
+    // الجهاز من FCM مباشرة، وعلى غيره بنرجع لتوكن Expo.
+    let token: string;
+    if (Platform.OS === 'android') {
+      const device = await Notifications.getDevicePushTokenAsync();
+      token = String(device.data);
+    } else {
+      token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+    }
+    state = { ...state, token };
+    const profileId = await currentUserId();
+    if (!profileId) return state;
+
+    const { error } = await supabase.from('push_tokens').upsert(
+      { profile_id: profileId, token, platform: Platform.OS, updated_at: new Date().toISOString() },
+      { onConflict: 'token' },
+    );
+    if (error) return fail('save', new Error(error.message));
+    return state;
+  } catch (caught) {
+    return fail('token', caught);
+  }
+}
+
+/** وجهة الإشعار: محادثة واتساب، أو أوردر للمندوب. */
+export type NotificationRoute = {
+  waPhone?: string;
+  orderId?: string;
+  side?: 'shop' | 'customer' | 'courier';
+  nudge?: boolean;
+};
+
+export function readNotificationRoute(
+  response: { notification?: { request?: { content?: { data?: unknown } } } } | null,
+): NotificationRoute | null {
+  const data = (response?.notification?.request?.content?.data ?? null) as
+    | { kind?: string; wa_phone?: string; order_id?: string; side?: string }
+    | null;
+  if (!data) return null;
+  if (data.kind === 'wa_handoff' && data.wa_phone) return { waPhone: String(data.wa_phone) };
+  // «أوردر مستني في منطقتك»: دوسة واحدة تخلي المندوب متاح وتفتحله السلة.
+  if (data.kind === 'courier_nudge' && data.order_id) {
+    return { orderId: String(data.order_id), side: 'courier', nudge: true };
+  }
+  // الإشعار بيقول هو لانهي جانب: المحل ولا العميل ولا المندوب.
+  const side = data.side === 'shop' || data.side === 'customer' || data.side === 'courier' ? data.side : undefined;
+  if (data.order_id) return { orderId: String(data.order_id), side };
+  return null;
+}
+
+/**
+ * دوسة الإشعار لازم تفتح المكان الصح: المحادثة للأوبس، والأوردر للمندوب.
+ * وبنقرا كمان الإشعار اللي فتح التطبيق وهو مقفول (cold start)، وإلا الدوسة بتضيع.
+ */
+export function watchNotificationTaps(handlers: {
+  onWaPhone: (phone: string) => void;
+  onOrder: (orderId: string, side?: 'shop' | 'customer' | 'courier', nudge?: boolean) => void;
+}): () => void {
+  if (Platform.OS === 'web') return () => undefined;
+
+  let sub: { remove: () => void } | undefined;
+  let cancelled = false;
+
+  const deliver = (route: NotificationRoute | null) => {
+    if (!route) return;
+    if (route.orderId) handlers.onOrder(route.orderId, route.side, route.nudge);
+    else if (route.waPhone) handlers.onWaPhone(route.waPhone);
+  };
+
+  (async () => {
+    const Notifications = await import('expo-notifications');
+    if (cancelled) return;
+    const cold = await Notifications.getLastNotificationResponseAsync().catch(() => null);
+    deliver(readNotificationRoute(cold as never));
+    sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      deliver(readNotificationRoute(response as never));
+    });
+  })().catch(() => undefined);
+
+  return () => {
+    cancelled = true;
+    sub?.remove();
+  };
+}

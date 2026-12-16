@@ -1,0 +1,305 @@
+import { supabase } from './supabase';
+
+export type OpsReady = {
+  order_id: string;
+  code: string;
+  shops_count: number;
+  delivery_fee_cents: number;
+  total_cents: number;
+  payment_mode: 'cash' | 'wallet';
+  dropoff_address: string;
+  /** اسم المنطقة من جدول zones، مش مستخرج من نص العنوان. */
+  dropoff_zone?: string | null;
+  /** لينك خريطة من إحداثيات الأوردر، لما السيرفر يبعته. */
+  dropoff_map_url?: string | null;
+  needs_help: boolean;
+  waiting_minutes: number;
+};
+
+export type OpsRoad = {
+  order_id: string;
+  code: string;
+  status: string;
+  shops_count: number;
+  delivery_fee_cents: number;
+  dropoff_address: string;
+  dropoff_zone?: string | null;
+  dropoff_map_url?: string | null;
+  courier_name: string | null;
+  needs_help: boolean;
+};
+
+export type OpsCourier = {
+  profile_id: string;
+  name: string;
+  is_available: boolean;
+  active_stops: number;
+  capacity_stops: number;
+  cash_in_hand_cents: number;
+  rating_avg: number | string;
+  deliveries_today: number;
+};
+
+export type OpsShop = {
+  shop_id: string;
+  name: string;
+  is_open: boolean;
+  waiting_orders: number;
+};
+
+export type OpsBoard = {
+  counts: {
+    placed: number;
+    confirmed: number;
+    ready: number;
+    on_the_road: number;
+    needs_help: number;
+    delivered_today: number;
+  };
+  money: { cash_in_hand_cents: number; earnings_today_cents: number };
+  ready: OpsReady[];
+  on_the_road: OpsRoad[];
+  couriers: OpsCourier[];
+  shops: OpsShop[];
+};
+
+/**
+ * الأوردرات اللي لسه مستنية المحلات (placed/confirmed). اللوحة بتعدّها بس مش
+ * بتعرضها، فمندوب اتأخر في الاستلام أو محل ما ردّش بيبقوا غير مرئيين للأوبس.
+ */
+export async function opsWaitingOnShops(): Promise<
+  { order_id: string; code: string; status: string; placed_at: string; dropoff_address: string; zone: string | null }[]
+> {
+  const { data, error } = await supabase
+    .from('orders')
+    .select('id, code, status, placed_at, delivery_address_text, zones(name)')
+    .in('status', ['placed', 'confirmed'])
+    .order('placed_at', { ascending: true })
+    .limit(30);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row: any) => ({
+    order_id: row.id,
+    code: row.code,
+    status: row.status,
+    placed_at: row.placed_at,
+    dropoff_address: row.delivery_address_text ?? '',
+    zone: row.zones?.name ?? null,
+  }));
+}
+
+/** One call for the whole board. Runs the dispatch sweep on the server. */
+export async function opsBoard(): Promise<OpsBoard> {
+  const { data, error } = await supabase.rpc('ops_board');
+  if (error) throw new Error(error.message);
+  return data as OpsBoard;
+}
+
+export async function opsAssign(orderId: string, courierId: string): Promise<void> {
+  const { error } = await supabase.rpc('ops_assign_order', {
+    p_order_id: orderId,
+    p_courier_id: courierId,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function opsCancel(orderId: string, note: string): Promise<void> {
+  const { error } = await supabase.rpc('ops_cancel_order', { p_order_id: orderId, p_note: note });
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Cancelling after the courier has the order. The normal cancel refuses at that
+ * point, so this is the ops override: a reason is required and the money follows
+ * the rules in the database (courier fee, shop cash, wallet refund).
+ */
+export async function opsForceCancel(
+  orderId: string,
+  note: string,
+  payCourierFee = true,
+): Promise<void> {
+  const { error } = await supabase.rpc('ops_force_cancel_order', {
+    p_order_id: orderId,
+    p_note: note,
+    p_pay_courier_fee: payCourierFee,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function opsClearHelp(orderId: string): Promise<void> {
+  const { error } = await supabase.rpc('ops_clear_needs_help', { p_order_id: orderId });
+  if (error) throw new Error(error.message);
+}
+
+/** Pays a courier back for a shop he paid in cash on an order that then got cancelled. */
+export async function opsReimburseCancelled(courierId: string): Promise<number> {
+  const { data, error } = await supabase.rpc('ops_reimburse_cancelled_pickups', { p_courier_id: courierId });
+  if (error) throw new Error(error.message);
+  return Number(data ?? 0);
+}
+
+/**
+ * The courier's cash position, from the one expression the courier's own home
+ * tile reads. Two screens computing the same man's balance from two different
+ * sums is how they drift apart: this page used to add the rows the courier
+ * collected and never subtract the shops he paid, so it showed 45 he did not
+ * owe while his own tile showed 0.
+ */
+export async function courierOpenCash(profileId: string): Promise<number> {
+  const { data, error } = await supabase.rpc('courier_open_cash_cents', { p_profile_id: profileId });
+  if (error) throw new Error(error.message);
+  return Number(data ?? 0);
+}
+
+export async function opsSettle(courierId: string): Promise<void> {
+  const { error } = await supabase.rpc('ops_settle_courier_cash', { p_courier_id: courierId });
+  if (error) throw new Error(error.message);
+}
+
+export async function opsSetShopOpen(shopId: string, open: boolean): Promise<void> {
+  const { error } = await supabase.rpc('ops_set_shop_open', { p_shop_id: shopId, p_open: open });
+  if (error) throw new Error(error.message);
+}
+
+export type ReviewDoc = {
+  id: string;
+  kind: string;
+  status: string;
+  path: string | null;
+  note: string | null;
+  uploaded_at?: string | null;
+};
+export type ReviewShop = {
+  id: string;
+  name: string;
+  category: string | null;
+  review_status: string;
+  review_note: string | null;
+  phone: string | null;
+  address_text: string;
+  wallet_number: string | null;
+  profile_id: string;
+  full_name: string | null;
+  owner_phone: string | null;
+  number_confirmed: boolean;
+  number_proven_by?: string | null;
+  number_confirmed_at?: string | null;
+  confirmed_by_name?: string | null;
+  documents: ReviewDoc[];
+  required?: string[];
+};
+export type ReviewCourier = {
+  vehicle_model?: string | null;
+  profile_id: string;
+  vehicle_type: string;
+  review_status: string;
+  review_note: string | null;
+  full_name: string | null;
+  owner_phone: string | null;
+  number_confirmed: boolean;
+  number_proven_by?: string | null;
+  number_confirmed_at?: string | null;
+  confirmed_by_name?: string | null;
+  documents: ReviewDoc[];
+  required?: string[];
+};
+export type ReviewReset = { phone: string; count: number; latest: string; note: string | null };
+export type OpsReview = { shops: ReviewShop[]; couriers: ReviewCourier[]; resets: ReviewReset[] };
+
+export type UnverifiedNumberRow = {
+  profile_id: string;
+  full_name: string | null;
+  phone: string | null;
+  signed_up_at: string;
+  active_orders: number;
+  last_order_at: string | null;
+};
+
+/**
+ * طابور الأرقام اللي لسه ما اتأكدتش — للعلم بس. من ٧٣ مفيش أي شرط على رقم
+ * العميل: بيطلب من أول مرة وبعدد مفتوح. القايمة دي بتخلّي الإدارة تعرف مين
+ * محتاج تأكيد من غير ما حد يوقف.
+ */
+export async function opsUnverifiedNumbers(): Promise<UnverifiedNumberRow[]> {
+  const { data, error } = await supabase.rpc('ops_unverified_numbers');
+  if (error) throw new Error(error.message);
+  return (data ?? []) as UnverifiedNumberRow[];
+}
+
+export async function opsReviewQueue(): Promise<OpsReview> {
+  const { data, error } = await supabase.rpc('ops_review_queue');
+  if (error) throw new Error(error.message);
+  return data as OpsReview;
+}
+
+export async function opsSetReview(
+  kind: 'shop' | 'courier',
+  id: string,
+  status: 'pending' | 'approved' | 'rejected',
+  note: string | null,
+): Promise<void> {
+  const { error } = await supabase.rpc('ops_set_review', {
+    p_kind: kind,
+    p_id: id,
+    p_status: status,
+    p_note: note,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** One document, one verdict. The account's own state follows from these. */
+export async function opsSetDocumentReview(
+  documentId: string,
+  status: 'approved' | 'rejected',
+  note: string | null,
+): Promise<void> {
+  const { error } = await supabase.rpc('ops_set_document_review', {
+    p_document_id: documentId,
+    p_status: status,
+    p_note: note,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function opsConfirmNumber(profileId: string, confirmed: boolean): Promise<void> {
+  const { error } = await supabase.rpc('ops_confirm_number', {
+    p_profile_id: profileId,
+    p_confirmed: confirmed,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * اطلب المستند: بتبعت إشعار لصاحب الحساب باللي ناقص، والرد بيقول الناقص
+ * بالعربي وعدد الأجهزة اللي وصلها. صفر معناه مفيش تليفون مسجّل — والشاشة
+ * لازم تقول ده للأوبس بدل ما تقول «تم» على حاجة ما وصلتش.
+ */
+export async function opsRequestDocument(
+  kind: 'shop' | 'courier',
+  id: string,
+): Promise<{ missing: string[]; labels: string; pushed: number }> {
+  const { data, error } = await supabase.rpc('ops_request_document', { p_kind: kind, p_id: id });
+  if (error) throw new Error(error.message);
+  const res = (data ?? {}) as { missing?: string[]; missing_labels?: string; pushed?: number };
+  return {
+    missing: Array.isArray(res.missing) ? res.missing : [],
+    labels: res.missing_labels ?? '',
+    pushed: Number(res.pushed ?? 0),
+  };
+}
+
+/** Ops confirms by hand, usually after a phone call. The record says who did it. */
+export async function opsConfirmNumberByCall(profileId: string): Promise<void> {
+  const { error } = await supabase.rpc('ops_confirm_number_by_call', { p_profile_id: profileId });
+  if (error) throw new Error(error.message);
+}
+
+export async function opsResolveReset(id: string): Promise<void> {
+  const { error } = await supabase.rpc('ops_resolve_reset', { p_id: id });
+  if (error) throw new Error(error.message);
+}
+
+/** Closes every open request from one number, which is one card in the queue. */
+export async function opsResolveResets(phone: string): Promise<void> {
+  const { error } = await supabase.rpc('ops_resolve_resets', { p_phone: phone });
+  if (error) throw new Error(error.message);
+}

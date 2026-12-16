@@ -1,0 +1,310 @@
+import { SHOP_CATEGORIES } from '../../../src/lib/review';
+import { color } from '../../../src/design/tokens';
+import { useCallback, useState } from 'react';
+import {
+  Image,
+  Pressable,
+  View
+} from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+
+import { Badge, Btn, Card, Divider, H1, H2, Loading, Note, P, Screen, AppBar, SectionTitle } from '../../../src/components/ui';
+import { cookDaysText, isHomeKitchen, mealState, todayRows, type DayRow } from '../../../src/lib/homeKitchen';
+import { useBasket } from '../../../src/lib/basket';
+import { egp } from '../../../src/lib/format';
+import { useI18n } from '../../../src/lib/i18n';
+import { readableDbError } from '../../../src/lib/messages';
+import { areaLine, zoneName, getShop, listProducts, myShopsList, shopProductSold, type Product, type Shop, productPrepMinutes, verifiedShops } from '../../../src/lib/shops';
+import { shopOpenNow } from '../../../src/lib/shopHours';
+import { ProductBadges, ProductPrice, ProductTile } from '../../../src/components/ProductSignals';
+import { Text } from '../../../src/components/Text';
+import { Icon } from '../../../src/components/Icon';
+
+export default function ShopScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const basket = useBasket();
+  const { t, text, row, ltr, count } = useI18n();
+  const [shop, setShop] = useState<Shop | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [sold, setSold] = useState<Record<string, number>>({});
+  // صفوف النهاردة لمطبخ بيتي: الكمية والأيام. المطعم مالوش فيها حاجة.
+  const [dayRows, setDayRows] = useState<Record<string, DayRow>>({});
+  const [areaName, setAreaName] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [ownShop, setOwnShop] = useState(false);
+  const [verified, setVerified] = useState(false);
+  // «مفتوح دلوقتي» من السيرفر (shop_open_now). null = مش عارفين، ومش «مفتوح».
+  const [openNow, setOpenNow] = useState<boolean | null>(null);
+
+  // المحل ما يطلبش من نفسه: بنعرف لو الشاشة دي محله، والزرار بيتقفل.
+  useFocusEffect(
+    useCallback(() => {
+      (async () => {
+        if (!id) return;
+        const mine = await myShopsList().catch(() => []);
+        setOwnShop(mine.some((entry) => entry.shop_id === id));
+      })();
+    }, [id]),
+  );
+
+  const load = useCallback(async () => {
+    if (!id) return;
+    try {
+      setError(null);
+      const [loadedShop, loadedProducts] = await Promise.all([getShop(id), listProducts(id)]);
+      setShop(loadedShop);
+      setProducts(loadedProducts);
+      // شارة «موثّق»: قراية منفصلة ومسامحة — لو فشلت الشارة تغيب وخلاص.
+      setVerified(loadedShop ? (await verifiedShops([loadedShop.id]).catch(() => new Set<string>())).has(loadedShop.id) : false);
+      setOpenNow(loadedShop ? await shopOpenNow(loadedShop.id).catch(() => null) : null);
+      setSold(await shopProductSold(id).catch(() => ({})));
+      if (loadedShop?.seller_kind === 'home_kitchen') {
+        setDayRows(await todayRows(loadedProducts.map((product) => product.id)));
+        // عنوان البيت ما بيتطبعش لعميل: المنطقة بس. العنوان الكامل بيروح
+        // للمندوب اللي شايل الأوردر، والحل الدائم في ملف الشروط (الجدول الخاص).
+        setAreaName(await zoneName(loadedShop.zone_id));
+      }
+    } catch (caught) {
+      setError(readableDbError((caught as Error).message));
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  if (loading) return <Loading />;
+  if (!shop) {
+    return (
+      <Screen header={<AppBar onBack={() => router.back()} />}>
+        <Note tone="danger">{t('shopUnavailable')}</Note>
+      </Screen>
+    );
+  }
+
+  const available = products.filter((product) => product.is_available);
+  const featured = available.slice(0, 2);
+  const rest = available.slice(2);
+  const inBasket = basket.shopOrder.includes(shop.id);
+  const full = !inBasket && basket.shopCount >= 3;
+
+  return (
+    <Screen
+      header={<AppBar title={shop.name} onBack={() => router.back()} />}
+      footer={
+        basket.count > 0 ? (
+          <Btn
+            label={`${t('basket')} · ${count('items', basket.count)} · ${egp(basket.subtotalCents)}`}
+            onPress={() => router.push('/basket')}
+          />
+        ) : undefined
+      }>
+      {/* صفحة المحل بشكل بوستر: هوية المحل فوق، وبعدها المميز، وبعدها المنيو */}
+      <View style={{ backgroundColor: color.surface, borderRadius: 24, borderWidth: 1, borderColor: color.line, overflow: 'hidden' }}>
+        <View style={{ backgroundColor: color.primarySoft, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ fontSize: 12, fontWeight: '800', color: color.primaryDark }}>
+            {isHomeKitchen(shop) ? 'أكل بيتي · ' : ''}
+            {openNow === null ? 'مش عارفين لو مفتوح دلوقتي' : openNow ? 'مفتوح دلوقتي · بيستقبل طلبات' : 'مقفول دلوقتي'}
+          </Text>
+          {/* العمود بيتخزن باسم إنجليزي (restaurant، grocery). اللي بيتطبع على
+              صفحة المحل لازم يكون الاسم العربي اللي بنقوله في كل حتة. */}
+          {/* مطبخ بيتي مالوش فئة مطعم: الشيب بيقول اللي هي عليه، بنفس كلمة
+              اللافتة اللي فوق، عشان العميل ما يفتكرش إنه فتح محل تاني. */}
+          {isHomeKitchen(shop) ? (
+            <Text style={{ fontSize: 11.5, fontWeight: '700', color: color.primaryDark }}>أكل بيتي</Text>
+          ) : shop.category ? (
+            <Text style={{ fontSize: 11.5, fontWeight: '700', color: color.primaryDark }}>
+              {SHOP_CATEGORIES.find((c) => c.id === shop.category)?.ar ?? ''}
+            </Text>
+          ) : null}
+        </View>
+        <View style={{ padding: 16, gap: 14 }}>
+          <View style={[row, { alignItems: 'center', gap: 14 }]}>
+            {shop.logo_url ? (
+              <Image source={{ uri: shop.logo_url }} style={{ width: 64, height: 64, borderRadius: 20 }} />
+            ) : (
+              <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: color.ink, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="store" size={28} color={color.bg} />
+              </View>
+            )}
+            <View style={{ flex: 1, gap: 3 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <Text style={{ fontSize: 22, fontWeight: '800', color: color.ink }} numberOfLines={2}>{shop.name}</Text>
+                {verified ? <Badge label={t('verifiedShop')} tone="ok" /> : null}
+              </View>
+              <Text style={{ fontSize: 12, fontWeight: '600', color: color.muted }} numberOfLines={1}>
+                {isHomeKitchen(shop) ? areaLine(areaName) : shop.address_text}
+              </Text>
+            </View>
+          </View>
+          <View style={[row, { gap: 10 }]}>
+            {/* التحضير الافتراضي بتاع المحل مالوش لازمة عند مطبخ بيتي: كل أكلة
+                عليها رقمها، ورقم عام فوقهم بيبقى رقمين لمسألة واحدة. */}
+            {isHomeKitchen(shop) ? null : (
+              <View style={{ flex: 1, backgroundColor: color.surfaceAlt, borderRadius: 14, paddingVertical: 10, alignItems: 'center', gap: 2 }}>
+                <Text style={{ fontSize: 10.5, fontWeight: '700', color: color.faint }}>التحضير</Text>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: color.ink }}>{shop.prep_minutes} د</Text>
+              </View>
+            )}
+            <View style={{ flex: 1, backgroundColor: color.surfaceAlt, borderRadius: 14, paddingVertical: 10, alignItems: 'center', gap: 2 }}>
+              <Text style={{ fontSize: 10.5, fontWeight: '700', color: color.faint }}>الأصناف</Text>
+              <Text style={{ fontSize: 14, fontWeight: '800', color: color.ink }}>{available.length}</Text>
+            </View>
+            <View style={{ flex: 1, backgroundColor: color.surfaceAlt, borderRadius: 14, paddingVertical: 10, alignItems: 'center', gap: 2 }}>
+              <Text style={{ fontSize: 10.5, fontWeight: '700', color: color.faint }}>التوصيل</Text>
+              <Text style={{ fontSize: 14, fontWeight: '800', color: color.ink }}>لحد الباب</Text>
+            </View>
+          </View>
+        </View>
+      </View>
+
+      {available.length > 0 ? (
+        <>
+          <SectionTitle>مميز عندهم</SectionTitle>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {featured.map((product) => {
+              const quantity = basket.quantityOf(product.id);
+              const home = isHomeKitchen(shop);
+              const meal = home ? mealState(product, dayRows[product.id], shop.is_open) : null;
+              const blocked = ownShop || full || !shop.is_open || openNow === false || (meal ? !meal.orderable : false);
+              return (
+                <View key={`tile-${product.id}`} style={{ width: '48%', backgroundColor: color.surface, borderRadius: 18, borderWidth: 1, borderColor: color.line, overflow: 'hidden' }}>
+                  {product.image_url ? (
+                    <Image source={{ uri: product.image_url }} style={{ width: '100%', height: 96 }} />
+                  ) : (
+                    // مكان الصورة من غير صورة: رمز صورة صغير، مش أول حرف من الاسم
+                    // بحجم ٣٠. صف أصناف من غير صور كان بيطلع حروف ضخمة.
+                    <View style={{ width: '100%', height: 96, backgroundColor: color.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+                      <Icon name="image" size={34} color={color.primaryDark} stroke={1.7} />
+                    </View>
+                  )}
+                  <View style={{ padding: 10, gap: 6, flex: 1 }}>
+                    <Text style={{ fontSize: 13.5, fontWeight: '800', color: color.ink, minHeight: 38 }} numberOfLines={2}>{product.name}</Text>
+                    <ProductPrice product={product} size={13} />
+                    {/* شارات الإشارات ليها مكان محجوز، عشان زرار الإضافة يفضل على نفس السطر في الكارتين */}
+                    <View style={{ minHeight: 22, justifyContent: 'flex-start' }}>
+                      <ProductBadges product={product} sold={sold[product.id]} />
+                    </View>
+                    {home ? (
+                      <>
+                        <Text style={{ fontSize: 11.5, fontWeight: '600', color: color.muted }}>{`بتتحضر في ${productPrepMinutes(product, shop)} دقيقة`}</Text>
+                        {meal?.line ? <Text style={{ fontSize: 11.5, fontWeight: '700', color: color.ink }}>{meal.line}</Text> : null}
+                        {meal?.orderable ? <Text style={{ fontSize: 11, fontWeight: '600', color: color.faint }}>{cookDaysText(product.cook_days)}</Text> : null}
+                      </>
+                    ) : null}
+                    <View style={{ marginTop: 'auto' }}>
+                      {quantity === 0 ? (
+                        <Btn
+                          label={meal && !meal.orderable ? 'مش متاحة النهاردة' : ownShop ? 'محلك' : full ? t('basketIsFull') : t('addToBasket')}
+                          small
+                          disabled={blocked}
+                          onPress={() => basket.addLine(product, shop)}
+                        />
+                      ) : (
+                        <View style={[row, { alignItems: 'center', justifyContent: 'space-between' }]}>
+                          <Btn label="−" kind="ghost" small onPress={() => basket.setQuantity(product.id, quantity - 1)} />
+                          <Text style={{ fontSize: 15, fontWeight: '800' }}>{quantity}</Text>
+                          <Btn label="+" kind="ghost" small onPress={() => basket.setQuantity(product.id, quantity + 1)} />
+                        </View>
+                      )}
+                    </View>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+          {rest.length > 0 ? <SectionTitle>باقي المنيو</SectionTitle> : null}
+        </>
+      ) : null}
+
+      {!shop.is_open ? <Note tone="danger">{t('shopClosed')}</Note> : null}
+      {shop.is_open && openNow === false ? (
+        <Note tone="danger">المحل مقفول دلوقتي — بره مواعيد الشغل، فمش بيستقبل طلبات جديدة. تقدر تشوف المنيو، والإضافة للسلة مقفولة.</Note>
+      ) : null}
+      {full ? <Note>{t('basketFullNote')}</Note> : null}
+      {error ? <Note tone="danger">{error}</Note> : null}
+      {ownShop ? <Note tone="warn">ده محلك انت. مينفعش تطلب منه، بس تقدر تطلب من أي محل تاني.</Note> : null}
+
+      {products.filter((product) => product.is_available).length === 0 ? (
+        <P muted style={text}>
+          {t('noItems')}
+        </P>
+      ) : null}
+
+      {rest
+        .map((product) => {
+          const quantity = basket.quantityOf(product.id);
+          const home = isHomeKitchen(shop);
+          const meal = home ? mealState(product, dayRows[product.id], shop.is_open) : null;
+          const blocked = ownShop || full || !shop.is_open || openNow === false || (meal ? !meal.orderable : false);
+          // الأكلة اللي مش متاحة النهاردة زرارها بيتحط تحت السطر، مش جنبه: الاسم
+          // والوقت وحال الأكلة محتاجين العرض كله، والزرار الطويل كان بيزنقهم في
+          // عمود ضيق فتتقسم الكلام على تلات سطور.
+          const mealBlocked = Boolean(meal && !meal.orderable);
+          return (
+            <Card key={product.id}>
+              <View style={{ gap: 10 }}>
+              <View style={[row, { gap: 12, alignItems: 'center' }]}>
+                {product.image_url ? (
+                  <Image source={{ uri: product.image_url }} style={{ width: 56, height: 56, borderRadius: 12 }} />
+                ) : (
+                  <ProductTile product={product} size={56} />
+                )}
+                <View style={{ flex: 1, gap: 4 }}>
+                  <H2 style={text}>{product.name}</H2>
+                  {product.description ? (
+                    <P muted style={text}>
+                      {product.description}
+                    </P>
+                  ) : null}
+                  <ProductPrice product={product} />
+                  <ProductBadges product={product} sold={sold[product.id]} />
+                  {home ? (
+                    <>
+                      <P muted style={text}>{`بتتحضر في ${productPrepMinutes(product, shop)} دقيقة`}</P>
+                      {meal?.line ? <P muted style={text}>{meal.line}</P> : null}
+                      {meal?.orderable ? <P muted style={text}>{cookDaysText(product.cook_days)}</P> : null}
+                    </>
+                  ) : null}
+                </View>
+                {quantity === 0 && !mealBlocked ? (
+                  <Btn
+                    label={ownShop ? 'محلك' : full ? t('basketIsFull') : t('addToBasket')}
+                    small
+                    disabled={blocked}
+                    onPress={() => basket.addLine(product, shop)}
+                  />
+                ) : quantity === 0 ? null : (
+                  <View style={[row, { alignItems: 'center', gap: 4 }]}>
+                    <Btn label="−" kind="ghost" small onPress={() => basket.setQuantity(product.id, quantity - 1)} />
+                    <Text style={{ fontSize: 16, fontWeight: '700', minWidth: 20, textAlign: 'center' }}>
+                      {quantity}
+                    </Text>
+                    <Btn label="+" kind="ghost" small onPress={() => basket.setQuantity(product.id, quantity + 1)} />
+                  </View>
+                )}
+              </View>
+              {mealBlocked && quantity === 0 ? (
+                <Btn label="مش متاحة النهاردة" small disabled onPress={() => basket.addLine(product, shop)} />
+              ) : null}
+              </View>
+            </Card>
+          );
+        })}
+
+      {basket.count > 0 ? (
+        <Pressable onPress={() => router.push('/basket')}>
+          <P muted style={text}>
+            {t('openBasket')} ←
+          </P>
+        </Pressable>
+      ) : null}
+    </Screen>
+  );
+}

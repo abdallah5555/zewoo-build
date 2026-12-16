@@ -1,0 +1,151 @@
+name: ota-publish
+# نشر تحديث OTA موقّع كل مرة يتغير فيها كود العميل، من غير ما حد يفتكر يشغّل سكربت.
+#
+# ليه ده موجود: آخر مرة نُشر فيها تحديث كانت يدوي، وبعدها اتعملت تصليحات كتير
+# ما وصلتش للتليفون. التطبيق بيتحقق من التوقيع، فالتحديث لازم يتوقّع بنفس المفتاح
+# اللي جوه البناء.
+#
+# الأسرار المطلوبة في إعدادات الريبو (Settings → Secrets and variables → Actions):
+#   OTA_KEY_B64            — المفتاح المشفّر (certs/private-key.pem.enc) بصيغة base64
+#   OTA_SIGNING_PASSPHRASE — كلمة سر فك تشفيره (في الخزنة)
+#   CERTIFICATE_PEM_B64    — الشهادة العامة اللي بتتحقن في التطبيق
+#   CLOUDFLARE_API_TOKEN   — توكن Pages اللي بينشر على مشروع delivery-updates
+# مفيش أي مادة مفتاحية في الشجرة: كله بيتفك وقت التشغيل ويتمسح بعده.
+# واختياري: CLOUDFLARE_ACCOUNT_ID (لو مش موجود بنستخدم القيمة الافتراضية تحت).
+#
+# لو السرّين مش موجودين، التشغيل بيتخطى بتحذير واضح بدل ما يفشل كل مرة — عشان
+# ما نبوّظش إشارة «البناء فشل» على حاجة إعدادها ناقص.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'src/**'
+      - 'assets/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'app.json'
+  workflow_dispatch:
+
+concurrency:
+  group: ota-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    # نفس متغيرات الويب: من غيرهم src/lib/env.ts بيرمي استثناء وقت تحميل
+    # الوحدة، فأي حزمة بتنشر من هنا بتبقى حزمة بتقفل التطبيق على شاشة الفتح.
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: https://jgodjcugfzwrxhunvwof.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impnb2RqY3VnZnp3cnhodW52d29mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1OTgzMjIsImV4cCI6MjExMjE3NDMyMn0.FdrVI9AcF6Z5aP6tovERZtjCw4iXxIaxYDZG7L3wGUo
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: check the two secrets
+        id: gate
+        run: |
+          if [ -z "${{ secrets.OTA_SIGNING_PASSPHRASE }}" ] || [ -z "${{ secrets.CLOUDFLARE_API_TOKEN }}" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=OTA publish skipped::Repo secrets OTA_SIGNING_PASSPHRASE and CLOUDFLARE_API_TOKEN must both exist before this can publish. Nothing was published."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: install
+        if: steps.gate.outputs.ready == 'true'
+        run: npm ci --no-audit --no-fund
+
+      - name: key material from secrets
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          OTA_KEY_B64: ${{ secrets.OTA_KEY_B64 }}
+          CERTIFICATE_PEM_B64: ${{ secrets.CERTIFICATE_PEM_B64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p certs
+          test -n "${OTA_KEY_B64:-}" || { echo "::error::OTA_KEY_B64 is missing in this repo's secrets"; exit 1; }
+          test -n "${CERTIFICATE_PEM_B64:-}" || { echo "::error::CERTIFICATE_PEM_B64 is missing in this repo's secrets"; exit 1; }
+          printf '%s' "$OTA_KEY_B64" | base64 -d > certs/private-key.pem.enc
+          printf '%s' "$CERTIFICATE_PEM_B64" | base64 -d > certs/certificate.pem
+          openssl x509 -in certs/certificate.pem -pubkey -noout > certs/public-key.pem
+          test -s certs/private-key.pem.enc && test -s certs/certificate.pem && test -s certs/public-key.pem
+          echo "key material materialised (مش هيتطبع ولا يترفع artifact)"
+
+      - name: unseal the signing key and check it
+        if: steps.gate.outputs.ready == 'true'
+        run: |
+          umask 077
+          printf '%s' "${{ secrets.OTA_SIGNING_PASSPHRASE }}" > /tmp/pass.txt
+          node scripts/updates/unseal-key.mjs --pass-file /tmp/pass.txt --out /tmp/delivery-keys/private-key.pem
+          node scripts/updates/check-key.mjs --key /tmp/delivery-keys/private-key.pem
+
+      - name: export the JS bundle
+        if: steps.gate.outputs.ready == 'true'
+        run: npx expo export --platform android --output-dir /tmp/exp-android
+
+      - name: does the shipped APK carry this runtime?
+        id: shipped
+        if: steps.gate.outputs.ready == 'true'
+        # الحارس ده بيرفض النشر لو الـruntimeVersion في الحزمة مش هو اللي جوه
+        # الـAPK اللي الناس مركّباه. مصدر الحقيقة بقى الأصل apk-runtime.json
+        # اللي بناء الـAPK نفسه بينشره جوه الـrelease — مش ملف مكتوب بإيد،
+        # لأن الملف المكتوب بإيد فضل على 0.4.3 شهور وكل نشر كان بيترفض في صمت.
+        #
+        # وده فشل مش تحذير: تحذير في CI معناه عطل مستخبي.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUILD_REPO: abdallah5555/zewoo-build
+        run: |
+          set -euo pipefail
+          RUNTIME=$(node -p "require('./app.json').expo.runtimeVersion")
+          rm -rf /tmp/shipped && mkdir -p /tmp/shipped
+          if ! gh release download --repo "$BUILD_REPO" --pattern apk-runtime.json --dir /tmp/shipped; then
+            echo "::error::مفيش أصل apk-runtime.json على آخر release في $BUILD_REPO — مش بننشر تحديث من غير ما نعرف الـAPK اللي اتنشر بيحمل أي runtimeVersion."
+            exit 1
+          fi
+          SHIPPED=$(node -p "require('/tmp/shipped/apk-runtime.json').runtimeVersion")
+          SHIPPED_VER=$(node -p "require('/tmp/shipped/apk-runtime.json').version ?? '?'")
+          echo "shipped APK $SHIPPED_VER · runtimeVersion $SHIPPED · bundle runtimeVersion $RUNTIME"
+          if [ "$RUNTIME" != "$SHIPPED" ]; then
+            echo "::error::الحزمة runtimeVersion $RUNTIME والـAPK اللي اتنشر runtimeVersion $SHIPPED — مفيش نشر."
+            exit 1
+          fi
+          echo "runtime=$SHIPPED" >> "$GITHUB_OUTPUT"
+
+      - name: publish the signed update
+        if: steps.gate.outputs.ready == 'true' && steps.shipped.outputs.match == 'true'
+        id: pub
+        run: |
+          RUNTIME=$(node -p "require('./app.json').expo.runtimeVersion")
+          echo "runtime=$RUNTIME" >> "$GITHUB_OUTPUT"
+          node scripts/updates/publish.mjs --export /tmp/exp-android --channel preview --key /tmp/delivery-keys/private-key.pem --shipped-runtime "${{ steps.shipped.outputs.runtime }}" --shipped-source "apk-runtime.json من release الـAPK"
+
+      - name: deploy the updates site
+        if: steps.gate.outputs.ready == 'true' && steps.shipped.outputs.match == 'true'
+        working-directory: updates-site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || '1f30ccf3d8d7bbf5ee70ce709d28d4eb' }}
+        # التنزيل لازم يتعمل من جوّه updates-site، وإلا الدالة اللي بترد على
+        # التطبيق مش بتترفع والتحديث ما بيوصلش.
+        run: npx wrangler pages deploy public --project-name delivery-updates --branch main
+
+      - name: verify what a phone will actually receive
+        if: steps.gate.outputs.ready == 'true' && steps.shipped.outputs.match == 'true'
+        run: |
+          node scripts/updates/verify.mjs --base https://delivery-updates.pages.dev --runtime "${{ steps.pub.outputs.runtime }}" --channel preview
+          node scripts/updates/verify-signature.mjs --base https://delivery-updates.pages.dev --runtime "${{ steps.pub.outputs.runtime }}" --channel preview
+
+      - name: remove the temporary key
+        if: always()
+        run: rm -rf /tmp/delivery-keys /tmp/pass.txt /tmp/exp-android certs /tmp/shipped
