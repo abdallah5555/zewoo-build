@@ -85,7 +85,10 @@ export default function ShopSetup() {
       const shops = await myShops();
       const mine = shops[0] ?? null;
       setShop(mine);
-      setCategory(mine?.category ?? null);
+      // الفئة بتتكتب من صف المحل بس لو فيه صف. لو مفيش، سيبها في حالها: المسودة
+      // بترجّعها في نفس اللحظة، و`load` بيخلص بعدها فكان بيمسحها ويرجّع «مفيش
+      // فئة» — الشاشة كانت بتفتح والفئة اللي اختارها ضايعة.
+      if (mine) setCategory(mine.category ?? null);
       if (mine?.category && !SHOP_CATEGORIES.some((c) => c.id === mine.category)) {
         setCategory('other');
         setCustomCategory(mine.category);
