@@ -312,9 +312,11 @@ export function MapPin({
               {place.distanceM != null ? (
                 // سطر تاني بيفرّق النتايج اللي اسمها زي بعض (٤ شوارع بنفس الاسم).
                 <Text testID={`map-result-meta-${index}`} style={{ fontSize: 10.5, color: color.muted }}>
-                  {place.distanceM < 1000
-                    ? t('mapAwayM', { n: String(Math.round(place.distanceM)) })
-                    : t('mapAwayKm', { n: (place.distanceM / 1000).toFixed(1) })}
+                  {place.distanceM < 100
+                    ? t('mapAwayNear')
+                    : place.distanceM < 1000
+                      ? t('mapAwayM', { n: String(Math.round(place.distanceM)) })
+                      : t('mapAwayKm', { n: (place.distanceM / 1000).toFixed(1) })}
                 </Text>
               ) : null}
             </Pressable>
