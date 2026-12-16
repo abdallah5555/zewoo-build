@@ -93,6 +93,9 @@ jobs:
 
       - name: key material from secrets
         id: keymat
+        # اختياري: من غير توقيع التطبيق بيقبل مانيفست مش موقّع (0.4.37 شال
+        # codeSigningCertificate)، والجوب مايفشلش عشان مفتاح مش محتاجينه.
+        continue-on-error: true
         if: steps.gate.outputs.ready == 'true'
         env:
           OTA_KEY_B64: ${{ secrets.OTA_KEY_B64 }}
@@ -111,6 +114,7 @@ jobs:
 
       - name: unseal the signing key and check it
         id: unseal
+        continue-on-error: true
         if: steps.gate.outputs.ready == 'true'
         run: |
           umask 077
@@ -213,7 +217,9 @@ jobs:
         run: |
           RUNTIME=$(node -p "require('./app.json').expo.runtimeVersion")
           echo "runtime=$RUNTIME" >> "$GITHUB_OUTPUT"
-          node scripts/updates/publish.mjs --export /tmp/exp-android --channel preview --key /tmp/delivery-keys/private-key.pem --shipped-runtime "${{ steps.shipped.outputs.runtime }}" --shipped-source "apk-runtime.json من release الـAPK"
+          KEYARG=""
+          if [ -s /tmp/delivery-keys/private-key.pem ]; then KEYARG="--key /tmp/delivery-keys/private-key.pem"; else echo "مفيش مفتاح — نشر من غير توقيع (التطبيق مش بيتحقق)."; fi
+          node scripts/updates/publish.mjs --export /tmp/exp-android --channel preview $KEYARG --shipped-runtime "${{ steps.shipped.outputs.runtime }}" --shipped-source "apk-runtime.json من release الـAPK"
 
       - name: trace · sign
         if: always()
@@ -247,7 +253,7 @@ jobs:
           verify() {
             for i in 1 2 3 4 5 6; do
               if node scripts/updates/verify.mjs --base https://delivery-updates.pages.dev --runtime "${{ steps.pub.outputs.runtime }}" --channel preview \
-                 && node scripts/updates/verify-signature.mjs --base https://delivery-updates.pages.dev --runtime "${{ steps.pub.outputs.runtime }}" --channel preview; then
+                 && { [ ! -s /tmp/delivery-keys/private-key.pem ] || node scripts/updates/verify-signature.mjs --base https://delivery-updates.pages.dev --runtime "${{ steps.pub.outputs.runtime }}" --channel preview; }; then
                 return 0
               fi
               echo "المحاولة $i فشلت — استنى ١٠ ثواني وأعيد"

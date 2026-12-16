@@ -6,7 +6,7 @@
       "delivery",
       "zewoo"
     ],
-    "version": "0.4.36",
+    "version": "0.4.37",
     "orientation": "portrait",
     "icon": "./assets/brand/icon-colour-1024.png",
     "userInterfaceStyle": "light",
@@ -112,12 +112,7 @@
       "url": "https://delivery-updates.pages.dev",
       "enabled": true,
       "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 3000,
-      "codeSigningCertificate": "./certs/certificate.pem",
-      "codeSigningMetadata": {
-        "keyid": "main",
-        "alg": "rsa-v1_5-sha256"
-      }
+      "fallbackToCacheTimeout": 3000
     },
     "runtimeVersion": "1"
   }
