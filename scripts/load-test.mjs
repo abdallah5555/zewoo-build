@@ -58,13 +58,35 @@ const PRODUCT_CACHE = new Map();
 async function productsFor(shopId, token) {
   const cacheKey = `${shopId}|${token ? 'auth' : 'anon'}`;
   if (PRODUCT_CACHE.has(cacheKey)) return PRODUCT_CACHE.get(cacheKey);
-  const res = await fetch(
-    `${URL_BASE}/rest/v1/products?shop_id=eq.${shopId}&is_available=is.true&select=id,price_cents&order=name`,
-    { headers: { apikey: ANON, authorization: `Bearer ${token || ANON}` } },
-  );
-  const list = res.ok ? await res.json() : [];
-  PRODUCT_CACHE.set(cacheKey, list);
-  return list;
+  const url = `${URL_BASE}/rest/v1/products?shop_id=eq.${shopId}&is_available=is.true&select=id,price_cents&order=name`;
+  let last = { status: 0, text: 'مفيش رد' };
+  // تحت الحمل بترجع ٤٢٩/٥٠٣/٥٠٤. محاولة تانية بعد وقفة قصيرة، ولو فشلت
+  // بنرمي رسالة واضحة بدل ما نرجّع قايمة فاضية من غير سبب.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const res = await fetch(url, { headers: { apikey: ANON, authorization: `Bearer ${token || ANON}` } });
+    if (res.ok) {
+      const list = await res.json();
+      if (list.length) {
+        PRODUCT_CACHE.set(cacheKey, list);
+        return list;
+      }
+      last = { status: res.status, text: 'قايمة فاضية' };
+    } else {
+      last = { status: res.status, text: (await res.text()).slice(0, 120) };
+    }
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  throw new Error(`أصناف المحل ${shopId} مجابتش: ${last.status} ${last.text}`);
+}
+
+/** نفس placeOrder بس الفشل بيتسجل كطلب فاشل بدل ما يوقّع الجلسة كلها. */
+function safePlace(session, shopId, index) {
+  return placeOrder(session, shopId, index).catch((error) => ({
+    status: 0,
+    ms: 0,
+    orderId: null,
+    error: `استثناء قبل الإرسال: ${String(error.message || error).slice(0, 200)}`,
+  }));
 }
 
 async function placeOrder(session, shopId, index) {
@@ -166,12 +188,29 @@ async function session() {
     return;
   }
 
+  // الأصناف بتتجهّز قبل الموجة (واحد ورا التاني) عشان الموجة نفسها تبقى
+  // place_order بس، ومحل واحد بيرجع أصناف فاضية ما يوقّعش الجلسة.
+  for (const shop of [...new Set(SHOP_IDS)]) {
+    try {
+      await productsFor(shop, sessions[0].token);
+    } catch (error) {
+      console.log(`تحذير: ${error.message}`);
+    }
+  }
+
+  // الأوردرات المفتوحة من الجلسات اللي فاتت بتتقفل الأول. من غير كده بعد
+  // جلسة أو اتنين كل عميل عنده أوردر مفتوح، وكل الردود تبقى
+  // ORDER_ALREADY_PLACED — أرقام حواجز مش حمل.
+  const recycle = await rpc('load_test_recycle', { p_limit: 400 }, sessions[0].token);
+  if (!recycle.ok) console.log('تحذير: تنضيف الأوردرات القديمة ما اشتغلش', recycle.status, recycle.raw || '');
+  else console.log(`اتقفل ${recycle.data} أوردر مفتوح من جلسات فاتت`);
+
   // دوران على العملاء: كل عميل مرة واحدة في الدفعة، فحارس «أوردر كل ٥ ثواني» مش بيشتغل.
   const started = Date.now();
   const results = await Promise.all(
     Array.from({ length: count }, (_, i) => {
       const shop = SHOP_IDS[i % SHOP_IDS.length];
-      return placeOrder(sessions[i % sessions.length], shop, started + i);
+      return safePlace(sessions[i % sessions.length], shop, started + i);
     }),
   );
   const times = results.map((r) => r.ms).sort((a, b) => a - b);
@@ -219,7 +258,7 @@ async function main() {
 
   const wave = (shopId, count) =>
     Promise.all(
-      Array.from({ length: count }, (_, i) => placeOrder(sessions[i % sessions.length], shopId, i)),
+      Array.from({ length: count }, (_, i) => safePlace(sessions[i % sessions.length], shopId, i)),
     );
 
   if (mode === 'smoke') {
@@ -230,7 +269,7 @@ async function main() {
     const jobs = [];
     for (const shopId of SHOP_IDS.slice(0, 5)) {
       for (let i = 0; i < 10; i += 1) {
-        jobs.push(placeOrder(sessions[(jobs.length + i) % sessions.length], shopId, jobs.length));
+        jobs.push(safePlace(sessions[(jobs.length + i) % sessions.length], shopId, jobs.length));
       }
     }
     summarise('٥ محلات × ١٠ أوردر في نفس اللحظة', await Promise.all(jobs));
