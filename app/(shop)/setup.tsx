@@ -1,4 +1,5 @@
 import { color } from '../../src/design/tokens';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 import { pickImage as pickImageShared } from '../../src/lib/pickImage';
@@ -17,6 +18,27 @@ import { reported, reportHandled } from '../../src/lib/errorReport';
 import { readableDbError } from '../../src/lib/messages';
 import { createShop, myShops, updateShop, uploadShopImage, type Shop } from '../../src/lib/shops';
 import { SHOP_CATEGORIES } from '../../src/lib/review';
+
+/**
+ * مسودة تسجيل المحل. الشاشة دي هي اللي المحل بيدخل منها فعلاً (`/setup`)، وأي
+ * reload على شبكة ضعيفة كان بيرجّعه لخانات فاضية لأن مفيش صف في الداتابيز قبل
+ * «احفظ». بنحفظ النصوص والإحداثيات محليًا كل ما حقل يتغير، وبنرجّعها أول ما
+ * الشاشة تفتح، وبنمسحها بعد الحفظ الناجح. اللوجو مش هنا عن قصد: اللي بيتختار
+ * من الجهاز بيبقى blob مؤقت وبيموت مع الصفحة، فحفظه بيدّي وعد كدّاب.
+ */
+const SHOP_DRAFT_KEY = 'shop-signup-draft-v1';
+type ShopDraft = {
+  category?: string | null;
+  customCategory?: string;
+  name?: string;
+  phone?: string;
+  address?: string;
+  prep?: string;
+  wallet?: string;
+  external?: string;
+  lat?: number | null;
+  lng?: number | null;
+};
 
 export default function ShopSetup() {
   const router = useRouter();
@@ -99,6 +121,44 @@ export default function ShopSetup() {
     }, [load]),
   );
 
+  useEffect(() => {
+    if (shop) return;
+    let alive = true;
+    AsyncStorage.getItem(SHOP_DRAFT_KEY)
+      .then((raw) => {
+        if (!alive || !raw) return;
+        const draft = JSON.parse(raw) as ShopDraft;
+        setName((prev) => prev || draft.name || '');
+        setPhone((prev) => prev || draft.phone || '');
+        setAddress((prev) => prev || draft.address || '');
+        setExternal((prev) => prev || draft.external || '');
+        setCustomCategory((prev) => prev || draft.customCategory || '');
+        setCategory((prev) => prev ?? draft.category ?? null);
+        setLat((prev) => prev ?? draft.lat ?? null);
+        setLng((prev) => prev ?? draft.lng ?? null);
+        if (draft.prep) setPrep((prev) => (prev === '15' ? draft.prep as string : prev));
+        // رقم المحفظة مخزّن كـ«مالمسش» عشان الحفظ ميمسحش رقم قديم؛ لما نرجّعه
+        // من المسودة لازم نعتبره متلمس وإلا الحفظ هيعديه ويرجع فاضي.
+        if (draft.wallet) {
+          setWallet((prev) => prev || draft.wallet || '');
+          setWalletTouched(true);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [shop]);
+
+  useEffect(() => {
+    if (shop) return;
+    if (!name && !phone && !address && !wallet && !category && lat == null) return;
+    AsyncStorage.setItem(
+      SHOP_DRAFT_KEY,
+      JSON.stringify({ category, customCategory, name, phone, address, prep, wallet, external, lat, lng }),
+    ).catch(() => undefined);
+  }, [shop, category, customCategory, name, phone, address, prep, wallet, external, lat, lng]);
+
   async function pickLogo() {
     let uri: string | null = null;
     try {
@@ -168,6 +228,7 @@ export default function ShopSetup() {
           external_url: external.trim() || null,
         });
         setNotice(t('shopPageSaved'));
+        await AsyncStorage.removeItem(SHOP_DRAFT_KEY).catch(() => undefined);
         await load();
       } else {
         // الفئة لازم تتكتب مع أول إنشاء. الشاشة كانت بتسمح باختيارها قبل ما
@@ -194,6 +255,7 @@ export default function ShopSetup() {
         }
         setShop(created);
         setNotice(t('shopCreatedNext'));
+        await AsyncStorage.removeItem(SHOP_DRAFT_KEY).catch(() => undefined);
       }
     } catch (caught) {
       setError(reported('shop setup save details', caught));
