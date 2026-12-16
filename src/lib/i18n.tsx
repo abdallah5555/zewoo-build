@@ -532,7 +532,7 @@ const en = {
   numberProvenUnknown: 'Marked confirmed',
   numberConfirmTitle: 'Confirm your number on WhatsApp',
   numberConfirmBody:
-    'Our team confirms your number, and it is not instant. The first order unlocks as soon as it is done, and there is nothing else for you to do.',
+    'Our team confirms your number, and it is not instant. Until it is confirmed, you can place one order.',
   numberConfirmedBadge: 'Your number is confirmed',
   numberGetCode: 'Get a code',
   numberOpenWhatsapp: 'Open WhatsApp',
@@ -1268,7 +1268,7 @@ const ar: Record<Key, string> = {
   numberConfirmTitle: 'تأكيد الرقم',
   // التفعيل بقى من الإدارة، فالكلام بيوصف اللي بيحصل فعلاً على الشاشة.
   numberConfirmBody:
-    'رقمك بيتأكد من فريقنا، مش في نفس اللحظة. زرار أول أوردر بيفتح أول ما الرقم يتأكد، ومش محتاج تعمل حاجة تانية من عندك.',
+    'رقمك بيتأكد من فريقنا، مش في نفس اللحظة. لحد ما يتأكد، تقدر تعمل أوردر واحد بس.',
   numberConfirmedBadge: 'رقمك متأكد',
   numberGetCode: 'هات الكود',
   numberOpenWhatsapp: 'افتح واتساب',

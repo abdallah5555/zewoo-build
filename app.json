@@ -6,7 +6,7 @@
       "delivery",
       "zewoo"
     ],
-    "version": "0.4.32",
+    "version": "0.4.33",
     "orientation": "portrait",
     "icon": "./assets/brand/icon-colour-1024.png",
     "userInterfaceStyle": "light",
@@ -25,7 +25,7 @@
         "monochromeImage": "./assets/brand/icon-silhouette-1024.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 44,
+      "versionCode": 45,
       "permissions": [
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION",
