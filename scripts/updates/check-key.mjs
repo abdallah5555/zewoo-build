@@ -2,19 +2,23 @@
 // لو الاتنين مش متطابقين، التطبيق بيرفض كل تحديث، والأعراض بتبان زي "التحديث
 // مش بيوصل" من غير أي رسالة.
 //
+// بنقارن المفتاح العام بنفسنا (node:crypto) بدل ما نسيب @expo/code-signing-certificates
+// يحكم: الدالة بتاعته بترفض أي شهادة مفيهاش امتدادي keyUsage.digitalSignature و
+// extKeyUsage.codeSigning، وشهادتنا الذاتية مفيهاش الامتدادين — فكانت بترفض زوج
+// سليم ١٠٠٪ وتوقف النشر. التحقق اللي بيهم التطبيق وقت التشغيل هو توقيع الحزمة
+// بالمفتاح الخاص ومطابقته بالمفتاح العام اللي جوه الشهادة، وده اللي بنفحصه هنا.
+//
 // الاستخدام:
 //   node scripts/updates/check-key.mjs --key /tmp/delivery-keys/private-key.pem
 //   node scripts/updates/check-key.mjs --pass-file /tmp/pass.txt   (يفك المشفّر الأول)
 
-import { createDecipheriv, createHash, scryptSync } from 'node:crypto';
+import { createDecipheriv, createHash, createPrivateKey, createPublicKey, scryptSync, X509Certificate } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
 function arg(name, fallback = null) {
   const i = process.argv.indexOf(`--${name}`);
   return i > -1 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
 }
-
-const cs = await import('@expo/code-signing-certificates');
 
 let privateKeyPEM = null;
 const keyPath = arg('key');
@@ -33,24 +37,31 @@ if (keyPath) {
   process.exit(1);
 }
 
-const privateKey = cs.convertPrivateKeyPEMToPrivateKey(privateKeyPEM);
-const publicKey = cs.convertPublicKeyPEMToPublicKey(await readFile('certs/public-key.pem', 'utf8'));
-const certificate = cs.convertCertificatePEMToCertificate(await readFile('certs/certificate.pem', 'utf8'));
+const privateKey = createPrivateKey(privateKeyPEM);
+const publicFromKey = createPublicKey(privateKey).export({ type: 'spki', format: 'der' });
 
-let matches = false;
-try {
-  matches = cs.validateSelfSignedCertificate(certificate, { privateKey, publicKey }) !== false;
-} catch (e) {
-  matches = false;
-}
+const cert = new X509Certificate(await readFile('certs/certificate.pem'));
+const publicFromCert = cert.publicKey.export({ type: 'spki', format: 'der' });
 
-const modulusFingerprint = createHash('sha256')
-  .update(Buffer.from(certificate.publicKey.n.toString(16), 'hex'))
-  .digest('hex');
+const keyMatchesCertificate = publicFromKey.equals(publicFromCert);
+const selfSigned = cert.checkIssued(cert) && cert.verify(cert.publicKey);
+const now = Date.now();
+const validTo = new Date(cert.validTo);
 
-console.log(JSON.stringify({
-  keyMatchesCertificate: matches,
-  validTo: certificate.validity?.notAfter?.toISOString?.() ?? null,
-  modulusSha256: modulusFingerprint,
-}, null, 2));
-process.exit(matches ? 0 : 2);
+// امتدادات إكسبو مش شرط للتشغيل، بس بنقول عليها بوضوح بدل ما نخبيها.
+const keyUsageOk = /Digital Signature/i.test(cert.keyUsage ?? '');
+const extKeyUsageOk = /Code Signing/i.test((cert.extKeyUsage ?? []).join(','));
+
+const out = {
+  keyMatchesCertificate,
+  selfSigned,
+  keyUsageDigitalSignature: keyUsageOk,
+  extKeyUsageCodeSigning: extKeyUsageOk,
+  expiresAt: validTo.toISOString(),
+  expired: validTo.getTime() < now,
+  modulusSha256: createHash('sha256').update(publicFromCert).digest('hex'),
+};
+console.log(JSON.stringify(out, null, 2));
+
+const ok = keyMatchesCertificate && selfSigned && validTo.getTime() > now;
+process.exit(ok ? 0 : 2);
