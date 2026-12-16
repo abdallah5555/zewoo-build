@@ -293,7 +293,7 @@ export default function ShopOrders() {
 
       {day ? (
         <View style={[dirRow, { justifyContent: 'space-between', backgroundColor: color.surface, borderWidth: 1, borderColor: color.line, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 }]}>
-          <P muted style={text}>{`النهاردة · ${day.orders_count ?? 0} أوردر`}</P>
+          <P muted style={text}>{`اتسلّم النهاردة · ${day.orders_count ?? 0}`}</P>
           {/* الرقم ده مش مكسب النهاردة: هو اللي اتسلّم واتحصّل ناقص اللي لازم
               يترجّع. «الصافي» كانت بتوعد بأكتر من كده. */}
           <P style={[text, { fontWeight: '800' }]}>{`${t('shopDayNet')} ${egp(day.net_cents ?? 0)}`}</P>
