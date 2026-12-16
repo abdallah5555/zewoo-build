@@ -52,12 +52,26 @@ function record(row) {
   fs.appendFileSync(LOG, `${JSON.stringify(row)}\n`);
 }
 
-const PRODUCTS = JSON.parse(fs.readFileSync(process.env.LOAD_PRODUCTS || '/tmp/load-products.json', 'utf8'));
+// الأصناف بتتجاب من السيرفر وقت التشغيل، مش من ملف محلي: الجلسة بتشتغل على
+// GitHub Actions ومفيش عندها /tmp بتاعنا. (كان ده سبب فشل أول جلسة حقيقية.)
+const PRODUCT_CACHE = new Map();
+async function productsFor(shopId, token) {
+  const cacheKey = `${shopId}|${token ? 'auth' : 'anon'}`;
+  if (PRODUCT_CACHE.has(cacheKey)) return PRODUCT_CACHE.get(cacheKey);
+  const res = await fetch(
+    `${URL_BASE}/rest/v1/products?shop_id=eq.${shopId}&is_available=is.true&select=id,price_cents&order=name`,
+    { headers: { apikey: ANON, authorization: `Bearer ${token || ANON}` } },
+  );
+  const list = res.ok ? await res.json() : [];
+  PRODUCT_CACHE.set(cacheKey, list);
+  return list;
+}
 
 async function placeOrder(session, shopId, index) {
   // السعر بيتحسب على السيرفر من الصنف نفسه — إحنا بنبعت الصنف والكمية بس.
-  const list = PRODUCTS[shopId] || [];
-  const pick = list[index % (list.length || 1)];
+  const list = await productsFor(shopId, session.token);
+  if (!list.length) throw new Error(`مفيش أصناف متاحة في المحل ${shopId}`);
+  const pick = list[index % list.length];
   const items = [{ product_id: pick.id, quantity: 1 + (index % 2) }];
   const started = Date.now();
   const res = await fetch(`${URL_BASE}/rest/v1/rpc/place_order`, {
