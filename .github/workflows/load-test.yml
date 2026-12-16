@@ -1,0 +1,46 @@
+name: load-test
+# حمل متدرّج على حسابات ومحلات تجربة بس. كل جلسة بتسجل صفها في load_test_runs،
+# ولو الجلسة نفسها وقعت بيسجل صف aborted — الفجوة في البيانات أسوأ من الفشل.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+# جلسة واحدة في أي لحظة: من غير ده، جلسة متأخرة + جلسة جديدة = حمل مضاعف وأرقام خربانة.
+concurrency:
+  group: load-test
+  cancel-in-progress: false
+
+jobs:
+  session:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPA_URL: https://jgodjcugfzwrxhunvwof.supabase.co
+      SUPA_ANON: sb_publishable_51PtwhwfjY_6ng-M-TymnA_28Y_Ayxr
+      LOAD_CUSTOMERS: >-
+        01099000101,01099000102,01099000103,01099000104,01099000105,01099000106,01099000107,01099000108,01099000109,01099000110,
+        01099000111,01099000112,01099000113,01099000114,01099000115,01099000116,01099000117,01099000118,01099000119,01099000120,
+        01099000201,01099000202,01099000203,01099000204,01099000205,01099000206,01099000207,01099000208,01099000209,01099000210,
+        01099000211,01099000212,01099000213,01099000214,01099000215,01099000216,01099000217,01099000218,01099000219,01099000220,
+        01099000221,01099000222,01099000223,01099000224,01099000225,01099000226,01099000227,01099000228,01099000229
+      LOAD_SHOPS: >-
+        3c3f6427-3760-43ec-a98c-3f82976e6528,ec085d7e-8f31-49e4-b76d-0d9b2cf8bef5,
+        83947a90-598e-45ef-bfc9-0cfa35f4c678,457296f0-4d76-4ffa-9cb3-a06c1da3f251,
+        b834354e-62d7-4a5b-9703-f9c129b706db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: run one session
+        id: run
+        run: node scripts/load-test.mjs session
+      - name: record a failed session
+        if: failure()
+        run: |
+          curl -s -X POST "$SUPA_URL/rest/v1/rpc/record_load_test_run" \
+            -H "apikey: $SUPA_ANON" -H "authorization: Bearer $SUPA_ANON" \
+            -H "content-type: application/json" \
+            -d '{"p":{"mode":"aborted","aborted":true,"note":"الجلسة نفسها وقعت قبل ما تسجل نتيجتها (خطوة run one session)"}}' \
+            > /dev/null
