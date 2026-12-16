@@ -107,3 +107,4 @@ export const SHOP_STATUS: Record<string, string> = {
   rejected: 'Rejected',
   dropped: 'Removed from the order',
 };
+// ota-publish trigger: تعليق بس، مفيش تغيير سلوك.

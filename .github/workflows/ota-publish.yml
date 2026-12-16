@@ -85,9 +85,19 @@ jobs:
         if: steps.gate.outputs.ready == 'true'
         run: |
           umask 077
+          # بصمات مش أسرار: بصمة الملف المشفّر وبصمة المفتاح العام اللي في الشهادة.
+          # لو الفك فشل، الاتنين دول بيقولوا إذا المشكلة في سر قديم ولا في كلمة سر غلط.
+          echo "sealed-sha256=$(sha256sum certs/private-key.pem.enc | cut -d' ' -f1)"
+          echo "cert-pubkey-sha256=$(openssl x509 -in certs/certificate.pem -pubkey -noout | openssl pkey -pubin -outform DER | sha256sum | cut -d' ' -f1)"
           printf '%s' "${{ secrets.OTA_SIGNING_PASSPHRASE }}" > /tmp/pass.txt
-          node scripts/updates/unseal-key.mjs --pass-file /tmp/pass.txt --out /tmp/delivery-keys/private-key.pem
-          node scripts/updates/check-key.mjs --key /tmp/delivery-keys/private-key.pem
+          if ! node scripts/updates/unseal-key.mjs --pass-file /tmp/pass.txt --out /tmp/delivery-keys/private-key.pem; then
+            echo "::error::فك المفتاح فشل: OTA_SIGNING_PASSPHRASE مش مطابق للمفتاح المشفّر، أو OTA_KEY_B64 نسخة قديمة."
+            exit 1
+          fi
+          if ! node scripts/updates/check-key.mjs --key /tmp/delivery-keys/private-key.pem; then
+            echo "::error::المفتاح اتفك لكن مش مطابق للشهادة: CERTIFICATE_PEM_B64 مش بتاعة نفس المفتاح."
+            exit 1
+          fi
 
       - name: export the JS bundle
         if: steps.gate.outputs.ready == 'true'
