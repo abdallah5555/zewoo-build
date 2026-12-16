@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
@@ -10,6 +11,19 @@ import { useI18n } from '../../src/lib/i18n';
 import { reportHandled } from '../../src/lib/errorReport';
 import { readableDbError } from '../../src/lib/messages';
 import { placeParcel, quoteParcel, type ParcelQuote } from '../../src/lib/parcel';
+
+// مسودة «وصلي»: اسم المكان وعنوان الاستلام والوصف والملاحظات ونقطة الاستلام.
+// عنوان التسليم أصلاً في السلة ومحفوظ، فمش هنا. من غير المسودة، أي reload على
+// شبكة ضعيفة بيضيّع الطلب اللي العميل بيكتبه بيده.
+const PARCEL_DRAFT_KEY = 'zewoo.parcel.draft';
+type ParcelDraft = {
+  label?: string;
+  pickupAddress?: string;
+  pickupLat?: number | null;
+  pickupLng?: number | null;
+  description?: string;
+  notes?: string;
+};
 
 // "وصلي": طرد من نقطة استلام لعنوان. المندوب بيصوّر الطرد ويكد إنه مطابق
 // قبل ما يبدأ، وكود التسليم بيتقال في المحادثة.
@@ -33,6 +47,35 @@ export default function ParcelScreen() {
   const lat = basket.address?.lat ?? null;
   const lng = basket.address?.lng ?? null;
   const addressText = basket.address?.text ?? '';
+
+  // ترجيع المسودة قبل أي حاجة تانية، عشان «استخدم موقعي» يلاقي نقطة استلام
+  // محفوظة وميكتبهاش فوقها.
+  useEffect(() => {
+    let alive = true;
+    AsyncStorage.getItem(PARCEL_DRAFT_KEY)
+      .then((raw) => {
+        if (!alive || !raw) return;
+        const draft = JSON.parse(raw) as ParcelDraft;
+        setLabel((prev) => prev || draft.label || '');
+        setPickupAddress((prev) => prev || draft.pickupAddress || '');
+        setDescription((prev) => prev || draft.description || '');
+        setNotes((prev) => prev || draft.notes || '');
+        setPickupLat((prev) => prev ?? draft.pickupLat ?? null);
+        setPickupLng((prev) => prev ?? draft.pickupLng ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!label && !pickupAddress && !description && !notes && pickupLat == null) return;
+    AsyncStorage.setItem(
+      PARCEL_DRAFT_KEY,
+      JSON.stringify({ label, pickupAddress, pickupLat, pickupLng, description, notes }),
+    ).catch(() => undefined);
+  }, [label, pickupAddress, pickupLat, pickupLng, description, notes]);
 
   const useMyLocation = useCallback(async () => {
     try {
@@ -104,6 +147,7 @@ export default function ParcelScreen() {
         lng,
         notes,
       });
+      await AsyncStorage.removeItem(PARCEL_DRAFT_KEY).catch(() => undefined);
       router.replace(`/order/${order.id}`);
     } catch (caught) {
       setError(readableDbError((caught as Error).message));

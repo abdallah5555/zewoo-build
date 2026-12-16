@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View
@@ -13,6 +14,21 @@ import { useI18n } from '../../src/lib/i18n';
 import { readableDbError } from '../../src/lib/messages';
 import { placeBuyForMe, quoteBuyForMe, type BuyForMeItem, type BuyForMeQuote } from '../../src/lib/buyForMe';
 import { Text } from '../../src/components/Text';
+
+// مسودة «روح اطلبلي»: اسم المحل وعنوانه وتليفونه ونقطته، والطلبية نفسها
+// (اسم الصنف وسعره وكميته)، والملاحظات وطريقة الدفع. دي أغلى شاشة في التطبيق
+// على العميل: بيكتب فيها طلب كامل بإيده، وضياعه على reload = طلب مش هيتكرر.
+const BUY_FOR_ME_DRAFT_KEY = 'zewoo.buyforme.draft';
+type BuyForMeDraft = {
+  shopName?: string;
+  shopAddress?: string;
+  shopPhone?: string;
+  shopLat?: number | null;
+  shopLng?: number | null;
+  lines?: Line[];
+  notes?: string;
+  payment?: 'cash' | 'wallet';
+};
 
 // الشاشة دي للطلب من محل مالوش حساب في التطبيق: العميل بيوصف المحل والطلبية،
 // والسيرفر بيحسب أجرة التوصيل + خدمة الشراء (١٥ جنيه) قبل ما يدفع أي حاجة.
@@ -55,6 +71,45 @@ export default function BuyForMeScreen() {
       : lat != null && lng != null
         ? { lat, lng }
         : null;
+
+  // ترجيع المسودة قبل أي حاجة تانية.
+  useEffect(() => {
+    let alive = true;
+    AsyncStorage.getItem(BUY_FOR_ME_DRAFT_KEY)
+      .then((raw) => {
+        if (!alive || !raw) return;
+        const draft = JSON.parse(raw) as BuyForMeDraft;
+        setShopName((prev) => prev || draft.shopName || '');
+        setShopAddress((prev) => prev || draft.shopAddress || '');
+        setShopPhone((prev) => prev || draft.shopPhone || '');
+        setShopLat((prev) => prev ?? draft.shopLat ?? null);
+        setShopLng((prev) => prev ?? draft.shopLng ?? null);
+        setNotes((prev) => prev || draft.notes || '');
+        if (draft.payment === 'cash' || draft.payment === 'wallet') setPayment((prev) => draft.payment ?? prev);
+        const saved = Array.isArray(draft.lines) ? draft.lines : [];
+        const clean = saved
+          .filter((line) => line && (String(line.name ?? '').trim() || String(line.price ?? '').trim()))
+          .map((line) => ({
+            name: String(line.name ?? ''),
+            price: String(line.price ?? ''),
+            quantity: Number.isFinite(Number(line.quantity)) && Number(line.quantity) > 0 ? Number(line.quantity) : 1,
+          }));
+        if (clean.length) setLines((prev) => (prev.some((line) => line.name.trim() || line.price.trim()) ? prev : clean));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const hasLine = lines.some((line) => line.name.trim() || line.price.trim());
+    if (!shopName && !shopAddress && !shopPhone && !notes && shopLat == null && !hasLine) return;
+    AsyncStorage.setItem(
+      BUY_FOR_ME_DRAFT_KEY,
+      JSON.stringify({ shopName, shopAddress, shopPhone, shopLat, shopLng, lines, notes, payment }),
+    ).catch(() => undefined);
+  }, [shopName, shopAddress, shopPhone, shopLat, shopLng, lines, notes, payment]);
 
   // أول ما الشاشة تفتح: لو مفيش عنوان محفوظ، ناخد موقع العميل
   const useMyLocation = useCallback(async () => {
@@ -165,6 +220,7 @@ export default function BuyForMeScreen() {
         },
         payment,
       );
+      await AsyncStorage.removeItem(BUY_FOR_ME_DRAFT_KEY).catch(() => undefined);
       router.replace(`/order/${order.id}`);
     } catch (caught) {
       setError(readableDbError((caught as Error).message));
