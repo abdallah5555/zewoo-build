@@ -20,6 +20,7 @@ import { ItemFeed } from '../../src/components/ItemFeed';
 import { AdCarousel } from '../../src/components/AdCarousel';
 import { hoursLine } from '../../src/lib/zone';
 import { myShopsList, type MyShopEntry } from '../../src/lib/shops';
+import { myOrders } from '../../src/lib/orders';
 import { shopsOpenNow } from '../../src/lib/shopHours';
 import { SHOP_CATEGORIES } from '../../src/lib/review';
 import { isHomeKitchen } from '../../src/lib/homeKitchen';
@@ -43,6 +44,9 @@ export default function CustomerHome() {
   // عنوان العميل على الصفحة الرئيسية: بيتحمّل من عناوينه المحفوظة، وبيتغيّر من
   // شيت هنا بدل ما نبعته للسلة الأول. السلة مكان الطلب، مش مكان العنوان.
   const [addrSheet, setAddrSheet] = useState(false);
+  // الأوردر الشغال: اللي طلب أكل وبيدخل التطبيق كل دقيقة لازم يشوف حالته أول
+  // ما يفتح، مش يدوّر في تاب تالت. ده أول حاجة على الشاشة لو موجود.
+  const [liveOrder, setLiveOrder] = useState<{ id: string; code: string | null; status: string } | null>(null);
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
   const [addrLabel, setAddrLabel] = useState('');
 
@@ -100,6 +104,14 @@ export default function CustomerHome() {
       (async () => {
         const shops = await myShopsList();
         setMyShop(shops[0] ?? null);
+        // الأوردر الشغال: أي حاجة مش منتهية. الفشل هنا ما يوقفش الشاشة.
+        try {
+          const mine = await myOrders();
+          const live = mine.find((o) => !['delivered', 'cancelled', 'failed'].includes(o.status));
+          setLiveOrder(live ? { id: live.id, code: live.code ?? null, status: live.status } : null);
+        } catch {
+          setLiveOrder(null);
+        }
       })();
       load();
     }, [load]),
@@ -158,6 +170,31 @@ export default function CustomerHome() {
           <RoleTabs role="customer" active="home" />
         </View>
       }>
+      {liveOrder ? (
+        <Card onPress={() => router.push(`/order/${liveOrder.id}` as never)}>
+          <View style={[row, { alignItems: 'center', gap: space.sm }]}>
+            <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: color.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="basket" size={19} color={color.primaryDark} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[text, { fontWeight: '800', fontSize: 15 }]}>
+                {`طلبك الحالي${liveOrder.code ? ` · ${liveOrder.code}` : ''}`}
+              </Text>
+              <Text style={[text, { color: color.muted, fontSize: 12 }]}>
+                {liveOrder.status === 'placed'
+                  ? 'بنستنى المحل يرد — اضغط تتابع'
+                  : liveOrder.status === 'confirmed'
+                    ? 'المحل بيجهّز طلبك — اضغط تتابع'
+                    : liveOrder.status === 'ready'
+                      ? 'طلبك جاهز ومستني مندوب — اضغط تتابع'
+                      : 'المندوب في السكة — اضغط تتابع'}
+              </Text>
+            </View>
+            <Icon name="chevron" size={16} color={color.faint} />
+          </View>
+        </Card>
+      ) : null}
+
       {myShop ? (
         <Card onPress={() => router.push('/orders' as never)}>
           <View style={[row, { alignItems: 'center', gap: space.sm }]}>
