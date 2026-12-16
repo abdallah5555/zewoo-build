@@ -222,9 +222,11 @@ export default function QuickAdd() {
                   else addRow();
                 }}
               />
-              {priceHint(row.price, t) ? <Note tone="warn">{priceHint(row.price, t)}</Note> : null}
             </View>
           </View>
+          {/* رسالة السعر تحت الصف كله، مش جوه عمود السعر: جوه العمود كانت بتزقّق
+              الاسم وتحوّل الصف لعمودين ملخبطين. */}
+          {priceHint(row.price, t) ? <Note tone="warn">{priceHint(row.price, t)}</Note> : null}
           {index === rows.length - 1 ? (
             <Btn label={t('quickNext')} kind="ghost" small onPress={() => addRow()} />
           ) : null}
