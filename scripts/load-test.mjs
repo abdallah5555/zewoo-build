@@ -173,6 +173,17 @@ async function recordRun(payload) {
 
 /** جلسة واحدة من الوركفلو: تحمل أساسي أو ذروة، بتسجل نفسها سواء نجحت أو فشلت. */
 async function session() {
+  try {
+    await sessionBody();
+  } catch (error) {
+    const message = String(error?.message || error).slice(0, 300);
+    console.log('الجلسة وقعت:', message);
+    await recordRun({ mode: 'aborted', aborted: true, note: message });
+    process.exitCode = 1;
+  }
+}
+
+async function sessionBody() {
   const m = await rpc('load_test_metrics');
   const metrics = m.data || {};
   if ((metrics.db_size_mb ?? 0) > 400) {
@@ -182,8 +193,27 @@ async function session() {
   }
   const minute = new Date().getUTCMinutes();
   const isPeak = minute % 30 < 3;
-  const count = isPeak ? 45 : 15;
+  // طلبه بالحرف: ٥٠+ أوردر في نفس اللحظة. الـ٥٠ دول Promise.all واحد، يعني
+  // متزامنين فعلًا مش واحد ورا التاني.
+  const count = isPeak ? 60 : 50;
   const label = isPeak ? 'peak' : 'base';
+
+  // حارس ضد جلسة مكررة: لو في جلسة اتسجلت في آخر ٨ دقايق (من GitHub أو من
+  // المشغّل البديل) بنسيبها هي، عشان ما نضاعفش الحمل على السيرفر.
+  const recent = await rpc('load_test_metrics');
+  if (recent.ok) {
+    const last = await fetch(
+      `${URL_BASE}/rest/v1/load_test_runs?select=ran_at,aborted&order=ran_at.desc&limit=1`,
+      { headers: { apikey: ANON, authorization: `Bearer ${ANON}` } },
+    )
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => []);
+    const lastAt = last[0]?.ran_at ? Date.parse(last[0].ran_at) : 0;
+    if (lastAt && Date.now() - lastAt < 8 * 60 * 1000) {
+      console.log(`في جلسة اتسجلت ${Math.round((Date.now() - lastAt) / 60000)} دقيقة قبل كده — مش بنعمل واحدة تانية.`);
+      return;
+    }
+  }
 
   const sessions = [];
   for (const phone of CUSTOMERS) {
