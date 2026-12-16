@@ -1,0 +1,70 @@
+job_status=success
+sha=733060403f470f0395d01b65ed1ccad1ef0ec7a7
+at=2026-12-16T22:30:21Z
+--- steps ---
+{
+  "version_guard": {
+    "outputs": {},
+    "outcome": "success",
+    "conclusion": "success"
+  },
+  "install": {
+    "outputs": {},
+    "outcome": "success",
+    "conclusion": "success"
+  },
+  "tsc": {
+    "outputs": {},
+    "outcome": "success",
+    "conclusion": "success"
+  },
+  "keystore": {
+    "outputs": {},
+    "outcome": "success",
+    "conclusion": "success"
+  },
+  "prebuild": {
+    "outputs": {},
+    "outcome": "success",
+    "conclusion": "success"
+  },
+  "gradle": {
+    "outputs": {},
+    "outcome": "success",
+    "conclusion": "success"
+  },
+  "sign": {
+    "outputs": {},
+    "outcome": "success",
+    "conclusion": "success"
+  },
+  "pub_private": {
+    "outputs": {},
+    "outcome": "success",
+    "conclusion": "success"
+  },
+  "pub_public": {
+    "outputs": {},
+    "outcome": "success",
+    "conclusion": "success"
+  }
+}
+--- tsc.log (tail) ---
+
+> delivery@0.4.36 typecheck
+> tsc --noEmit
+
+--- guard.log (tail) ---
+app.json in the built tree: version=0.4.36 versionCode=46
+last release: version=0.4.24 versionCode=36
+ok: the version in app.json is newer than the last release
+--- step seconds ---
+guard_start: 0s (start)
+install: 25s
+tsc: 7s
+keystore: 0s
+prebuild: 6s
+gradle: 1330s
+sign: 2s
+pub_private: 22s
+--- total so far: 1392s ---
