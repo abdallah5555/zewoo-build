@@ -1,0 +1,134 @@
+<!--
+  أول حاجة بتترسم في الشاشة قبل ما أي JavaScript يشتغل.
+  قبل كده كانت الصفحة بيضا لثواني، وده اللي بيخلي الواحد يفتكر إن الموقع واقع.
+  الحاجة دي HTML و CSS بس، فبتظهر على طول، والتطبيق بيشيلها أول ما يجهز.
+-->
+<div id="boot-splash" role="status" aria-live="polite">
+  <div class="boot-brand">زيو دليفري</div>
+  <div class="boot-ring" aria-hidden="true"></div>
+  <div class="boot-note" id="boot-note">بنفتح التطبيق…</div>
+  <!-- لو التطبيق ما فتحش (نت قطع أو الملف ما نزلش)، مفيش حاجة تتلمس في الشاشة.
+       الزرار ده هو المخرج: من غير ما حد يقفل الصفحة ويفتحها بإيده. -->
+  <button class="boot-retry" id="boot-retry" type="button">جرّب تاني</button>
+</div>
+<style>
+  #boot-splash {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: #1f3754;
+    color: #ffffff;
+    z-index: 2147483647;
+    font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+    transition: opacity 180ms ease-out;
+  }
+  #boot-splash.boot-gone { opacity: 0; pointer-events: none; }
+  #boot-splash .boot-brand { font-size: 34px; font-weight: 700; letter-spacing: 0.5px; }
+  #boot-splash .boot-ring {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.25);
+    border-top-color: #ffffff;
+    animation: boot-spin 900ms linear infinite;
+  }
+  #boot-splash .boot-note { font-size: 14px; color: rgba(255, 255, 255, 0.85); }
+  #boot-splash .boot-retry {
+    display: none;
+    padding: 10px 20px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  #boot-splash.boot-stuck .boot-retry { display: inline-block; }
+  #boot-splash.boot-stuck .boot-ring { display: none; }
+  @keyframes boot-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    #boot-splash .boot-ring { animation-duration: 2.4s; }
+  }
+</style>
+<script>
+  (function () {
+    function start() {
+    var splash = document.getElementById('boot-splash');
+    var root = document.getElementById('root');
+    var note = document.getElementById('boot-note');
+    if (!splash || !root) return;
+
+    var done = false;
+    function hide() {
+      if (done) return;
+      done = true;
+      splash.className = 'boot-gone';
+      setTimeout(function () {
+        if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+      }, 200);
+    }
+
+    // التطبيق بيقول لنا لما أول شاشة بقت جاهزة تترسم (__deliveryReady).
+    // قبل كده كنا بنشيل الغطا أول ما #root يبقى فيه أي عنصر، وده بيحصل قبل
+    // ما الشاشة ترسم، فالواحد كان بيشوف صفحة نصها فاضي بدل ما يشوف العلامة.
+    var started = Date.now();
+    var tries = 0;
+    var poll = setInterval(function () {
+      tries += 1;
+      var ready = window.__deliveryReady === true;
+      var mounted = root.childElementCount > 0;
+      // الاحتياط: لو الإشارة ما وصلتش والموبايل بطيء، ما نسيبهوش محبوس.
+      if (ready || (mounted && Date.now() - started > 3000)) {
+        clearInterval(poll);
+        hide();
+      } else if (tries > 600) {
+        // عدّى دقيقة والتطبيق ما فتحش: ما بنسيبش الشاشة فاضية. بنفضل على الغطا
+        // ومعه زرار يعيد المحاولة.
+        clearInterval(poll);
+        if (note) note.textContent = 'التطبيق ما فتحش. جرّب تاني.';
+        stuck();
+      }
+    }, 100);
+
+    var retry = document.getElementById('boot-retry');
+    if (retry) {
+      retry.addEventListener('click', function () {
+        retry.disabled = true;
+        if (note) note.textContent = 'بنحاول تاني…';
+        location.reload();
+      });
+    }
+    function stuck() {
+      if (!done && splash) splash.className = 'boot-stuck';
+    }
+
+    // لو التحميل طال، بنقول للشخص إنه بياخد وقت بدل ما يفضل يتفرج على نفس الشاشة.
+    setTimeout(function () {
+      if (!done && note) note.textContent = 'النت بطيء شوية… استنى ثانية.';
+    }, 6000);
+
+    // وبعد ١٢ ثانية بنطلع له مخرج بإيده بدل ما يستنى للأبد.
+    setTimeout(function () {
+      if (!done) stuck();
+    }, 12000);
+
+    // لو حصل خطأ قبل ما التطبيق يفتح، ما نسيبهوش على شاشة فاضية للأبد.
+    window.addEventListener('error', function () {
+      if (!done && note) note.textContent = 'حصلت مشكلة في التحميل. جرّب تاني.';
+      stuck();
+    });
+
+    if (root.childElementCount > 0) hide();
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', start);
+    } else {
+      start();
+    }
+  })();
+</script>

@@ -1,0 +1,78 @@
+<!--
+  PWA head tags for the web export.
+
+  Expo's SPA export writes its own index.html and ignores app/+html.tsx (that
+  file only applies to static rendering, which this app cannot use yet), so
+  scripts/pwa-postbuild.mjs injects this block into dist/index.html after every
+  export. Keep the tags here, not in two places.
+-->
+<meta name="description" content="زيو دليفري: اطلب من أكتر من محل في أوردر واحد، ومندوب واحد يوصّلك." />
+
+<!-- Share preview. واتساب وفيسبوك بيقروا الصورة دي من اللينك، وكان مفيش
+     صورة خالص فالبريفيو كان بيطلع فاضي. -->
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="زيو دليفري" />
+<meta property="og:title" content="زيو دليفري — أوردر من أكتر من محل، ومندوب واحد" />
+<meta property="og:description" content="اطلب من أكتر من محل في أوردر واحد، ومندوب واحد يوصّلك." />
+<meta property="og:url" content="https://zewoo.pages.dev/" />
+<meta property="og:image" content="https://zewoo.pages.dev/og/zewoo-1200x630.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="زيو دليفري" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="زيو دليفري — أوردر من أكتر من محل، ومندوب واحد" />
+<meta name="twitter:description" content="اطلب من أكتر من محل في أوردر واحد، ومندوب واحد يوصّلك." />
+<meta name="twitter:image" content="https://zewoo.pages.dev/og/zewoo-1200x630.png" />
+
+
+<!-- The app talks to the database on the very first call of every cold load,
+     and that first call pays DNS, TCP and TLS. Starting them here, before any
+     JavaScript has parsed, takes that cost off the first screen. -->
+<link rel="preconnect" href="https://jgodjcugfzwrxhunvwof.supabase.co" crossorigin />
+<link rel="dns-prefetch" href="https://jgodjcugfzwrxhunvwof.supabase.co" />
+<!-- The browser chrome colour and the installed app's name. -->
+<meta name="theme-color" content="#1f3754" />
+<meta name="application-name" content="زيو دليفري" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+
+<!-- iPhone home screen -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="زيو دليفري" />
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png" />
+<!-- نفس الأيقونة بالاسم اللي بعض الزواحف ومدققي اللينكات بيسألوا عليه. -->
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/splash-1170x2532.png" />
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/splash-1179x2556.png" />
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/splash-1290x2796.png" />
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/splash-1284x2778.png" />
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/splash-1125x2436.png" />
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/splash-828x1792.png" />
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/splash-750x1334.png" />
+
+<style>
+  html,
+  body {
+    background-color: #ffffff;
+  }
+  body {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+</style>
+
+<script>
+  (function () {
+    if (!('serviceWorker' in navigator)) return;
+    var secure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (!secure) return;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js').catch(function () {
+        /* The service worker is an enhancement: the app runs without it. */
+      });
+    });
+  })();
+</script>
