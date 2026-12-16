@@ -649,6 +649,7 @@ export default function OpsScreen() {
                        الشيت بيسممّي الأوردر والمندوب، وحالة المندوب ظاهرة قبل
                        ما تدوس، مش بعد ما الأوردر يقف مستني. */
                     <ConfirmAction
+              modal
                       key={courier.profile_id}
                       trigger={`${courier.name} · ${courier.is_available ? 'متاح' : 'مش متاح'} · ${t('stopsLine', { a: String(courier.active_stops), b: String(courier.capacity_stops) })} · ${egp(
                         courier.cash_in_hand_cents,
@@ -819,6 +820,10 @@ export default function OpsScreen() {
                   <H2 style={text}>{shop.name}</H2>
                 </View>
                 <Badge label={t('shopWord')} />
+                {/* صاحب القرار: الموافقة مش بتستنى تأكيد الرقم، لكن المحل لازم
+                    يبان في اللوحة إن رقمه لسه مش متأكد — علامة على الكارت
+                    نفسه، مش سطر في وسط كلام. */}
+                {shop.number_confirmed ? null : <Badge label="رقم مش متأكد" tone="warn" />}
               </View>
               <Row label={t('ownerLabel')} value={shop.full_name ?? '—'} />
               <Row ltr label={t('phoneLabel')} value={shop.owner_phone ?? shop.phone ?? '—'} />
@@ -851,6 +856,7 @@ export default function OpsScreen() {
                 {sequenceLine(shop.review_status === 'approved', shop.number_confirmed)}
               </P>
               <ConfirmAction
+              modal
                 trigger={shop.number_confirmed ? 'شيل تأكيد الرقم' : 'أكد الرقم'}
                 title={
                   shop.number_confirmed
@@ -882,6 +888,7 @@ export default function OpsScreen() {
                 <P style={[text, { fontWeight: '800' }]}>معتمد خلاص — اللي فاضل هو المستند المعلّق فوق.</P>
               ) : (
               <ConfirmAction
+              modal
                 trigger={t('approve')}
                 title={`موافقة على ${shop.name}؟`}
                 lines={[
@@ -1008,6 +1015,7 @@ export default function OpsScreen() {
                 </P>
               </View>
               <ConfirmAction
+              modal
                 trigger={courier.number_confirmed ? 'شيل تأكيد الرقم' : 'أكد الرقم'}
                 title={
                   courier.number_confirmed
@@ -1038,6 +1046,7 @@ export default function OpsScreen() {
                 <P style={[text, { fontWeight: '800' }]}>معتمد خلاص — اللي فاضل هو المستند المعلّق فوق.</P>
               ) : (
               <ConfirmAction
+              modal
                 trigger={t('approve')}
                 title={`موافقة على ${courier.full_name ?? t('courierLabel')}؟`}
                 lines={[{ label: 'المندوب', value: courier.full_name ?? t('courierLabel') }]}
@@ -1169,6 +1178,7 @@ export default function OpsScreen() {
             />
             {(debt[courier.profile_id] ?? 0) > 0 ? (
               <ConfirmAction
+              modal
                 trigger={t('reimburseCancelled', { amount: egp(debt[courier.profile_id] ?? 0) })}
                 title={`تعويض ${egp(debt[courier.profile_id] ?? 0)} لـ${courier.name}؟`}
                 lines={[
@@ -1206,6 +1216,7 @@ export default function OpsScreen() {
           {/* إقفال محل عليه أوردرات شغالة مش زي إقفال محل فاضي: الشيت بيقول
               العدد قبل ما تدوس، عشان محدش يقفل محل وهو شايل شغل. */}
           <ConfirmAction
+              modal
             trigger={t(shop.is_open ? 'closeShop' : 'openShop')}
             title={`${t(shop.is_open ? 'closeShop' : 'openShop')} — ${shop.name}؟`}
             lines={[
