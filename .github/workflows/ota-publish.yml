@@ -179,6 +179,34 @@ jobs:
           }
           verify
 
+      # نتيجة النشر لازم تبقى مقروءة من غير GitHub: صف في ota_publishes.
+      - name: record the result where we can read it
+        if: always()
+        env:
+          SUPA_URL: https://jgodjcugfzwrxhunvwof.supabase.co
+          SUPA_ANON: ${{ env.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+        run: |
+          RUNTIME=$(node -p "require('./app.json').expo.runtimeVersion" 2>/dev/null || echo "")
+          ENTRY=$(curl -s -m 25 -X POST "https://delivery-updates.pages.dev" \
+            -H "expo-platform: android" \
+            -H "expo-runtime-version: $RUNTIME" \
+            -H "expo-channel-name: preview" \
+            | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const m=JSON.parse(s);console.log(m.id||'')}catch{console.log('')}})")
+          STATUS="${{ job.status }}"
+          python3 - "$RUNTIME" "$ENTRY" "$STATUS" "${{ github.sha }}" <<'PYEOF' > /tmp/ota.json
+          import json, sys
+          runtime, entry, status, sha = sys.argv[1:5]
+          print(json.dumps({"p": {
+              "runtime": runtime, "entry_id": entry, "commit_sha": sha,
+              "channel": "preview", "ok": status == "success",
+              "note": "" if status == "success" else f"job status: {status}",
+          }}))
+          PYEOF
+          curl -s -X POST "$SUPA_URL/rest/v1/rpc/record_ota_publish" \
+            -H "apikey: $SUPA_ANON" -H "authorization: Bearer $SUPA_ANON" \
+            -H "content-type: application/json" --data @/tmp/ota.json > /dev/null
+          echo "recorded: runtime=$RUNTIME entry=$ENTRY status=$STATUS"
+
       - name: remove the temporary key
         if: always()
         run: rm -rf /tmp/delivery-keys /tmp/pass.txt /tmp/exp-android certs /tmp/shipped
