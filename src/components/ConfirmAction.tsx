@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Platform, View } from 'react-native';
+import { Modal, View } from 'react-native';
 
 import { Btn, Note, P, Row, c } from './ui';
 import { useI18n } from '../lib/i18n';
@@ -63,66 +63,81 @@ export function ConfirmAction({
     onOpenChange?.(next);
   };
 
+  // جسم اللوحة: العنوان، السطور، التحذير، وزرارين.
+  const panel = (
+    <View
+      style={
+        modal
+          ? ({
+              gap: 8,
+              borderWidth: 1,
+              borderColor: c.line,
+              borderRadius: 14,
+              padding: 14,
+              backgroundColor: color.white,
+              width: '100%',
+              maxWidth: 460,
+            } as never)
+          : { gap: 8, borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 10, backgroundColor: c.soft }
+      }>
+      <P style={text}>{title}</P>
+      {lines.map((line) => (
+        <Row key={line.label} label={line.label} value={line.value} ltr={line.ltr} />
+      ))}
+      {warning ? <Note tone="danger">{warning}</Note> : null}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Btn small kind="secondary" label="رجوع" onPress={() => setOpen(false)} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Btn
+            small
+            kind={kind}
+            label={confirmLabel}
+            busy={busy}
+            onPress={async () => {
+              await onConfirm();
+              setOpen(false);
+            }}
+          />
+        </View>
+      </View>
+    </View>
+  );
+
+  const overlay = (
+    <View
+      style={
+        {
+          position: 'fixed',
+          inset: 0,
+          zIndex: 9999,
+          backgroundColor: 'rgba(12,20,32,.45)',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 16,
+        } as never
+      }>
+      {panel}
+    </View>
+  );
+
   return (
     <View style={{ gap: 8 }}>
       {collapseTrigger && open ? null : (
         <Btn small={small} kind={kind} label={trigger} disabled={disabled} busy={busy && !open} onPress={() => setOpen(true)} />
       )}
       {note ? <P style={[text, { fontSize: 12.5 }]}>{note}</P> : null}
-      {open ? (
-        <View
-          style={
-            modal && Platform.OS === 'web'
-              ? ({
-                  position: 'fixed',
-                  inset: 0,
-                  zIndex: 9999,
-                  backgroundColor: 'rgba(12,20,32,.45)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: 16,
-                } as never)
-              : undefined
-          }>
-        <View
-          style={
-            modal && Platform.OS === 'web'
-              ? ({
-                  gap: 8,
-                  borderWidth: 1,
-                  borderColor: c.line,
-                  borderRadius: 14,
-                  padding: 14,
-                  backgroundColor: color.white,
-                  width: '100%',
-                  maxWidth: 460,
-                } as never)
-              : { gap: 8, borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 10, backgroundColor: c.soft }
-          }>
-          <P style={text}>{title}</P>
-          {lines.map((line) => (
-            <Row key={line.label} label={line.label} value={line.value} ltr={line.ltr} />
-          ))}
-          {warning ? <Note tone="danger">{warning}</Note> : null}
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1 }}>
-              <Btn small kind="secondary" label="رجوع" onPress={() => setOpen(false)} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Btn
-                small
-                kind={kind}
-                label={confirmLabel}
-                busy={busy}
-                onPress={async () => {
-                  await onConfirm();
-                  setOpen(false);
-                }}
-              />
-            </View>
-          </View>
-        </View>
-        </View>
+      {open && modal ? (
+        // ⚠️ `position: fixed` جوه صف فيه `transform` أو `overflow` بيتحوّل
+        // لإحداثيات الصف نفسه، فاللوحة بتطلع بره الشاشة ومحدش شايفها — وده
+        // «دوسة ضاعت في السكوت». `Modal` بيرسم على مستوى الـroot (portal)،
+        // فمكانه مضمون مهما كان اللي حواليه.
+        <Modal transparent visible animationType="none" onRequestClose={() => setOpen(false)}>
+          {overlay}
+        </Modal>
+      ) : open ? (
+        <View>{panel}</View>
       ) : null}
     </View>
   );
