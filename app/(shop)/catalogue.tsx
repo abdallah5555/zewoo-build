@@ -8,7 +8,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 
 import { Badge, Btn, Card, Chip, Divider, Field, H1, H2, Loading, Note, P, Screen, Toggle } from '../../src/components/ui';
 import { WEEKDAYS, cookDaysText } from '../../src/lib/homeKitchen';
-import { centsToInput, egp, egpToCents } from '../../src/lib/format';
+import { centsToInput, egp, egpToCents, priceProblem } from '../../src/lib/format';
 import { fixProductPhoto } from '../../src/lib/productPhoto';
 import { useI18n } from '../../src/lib/i18n';
 import { reported, reportHandled } from '../../src/lib/errorReport';
@@ -186,6 +186,10 @@ export default function Catalogue() {
     setError(null);
     setNotice(null);
     if (draft.name.trim().length < 2) return setError(t('needItemName'));
+    // السقف قبل السيرفر: رقم كبير على عمود integer بيرجع رسالة قاعدة بيانات.
+    const priceIssue = priceProblem(draft.price);
+    if (priceIssue === 'tooLarge') return setError(t('priceTooLarge'));
+    if (priceIssue === 'notNumber') return setError(t('priceNotNumber'));
     const cents = egpToCents(draft.price);
     if (cents <= 0) return setError(t('needPrice'));
     const prepText = draft.prep.trim();
@@ -198,6 +202,8 @@ export default function Catalogue() {
     const offerText = draft.offer.trim();
     let compareCents: number | null = null;
     if (offerText) {
+      if (priceProblem(offerText) === 'tooLarge') return setError(t('priceTooLarge'));
+      if (priceProblem(offerText) === 'notNumber') return setError(t('priceNotNumber'));
       compareCents = egpToCents(offerText);
       if (compareCents <= cents) return setError(t('offerMustExceed'));
     }

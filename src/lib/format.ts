@@ -76,11 +76,41 @@ export function dayTime(iso: string | null | undefined): string {
   return `${d.getDate()} ${months[d.getMonth()]} · ${clock(iso)}`;
 }
 
+/**
+ * أغلى سعر مسموح لصنف: ١٠٠ ألف جنيه. أي رقم أكبر مش حالة حقيقية، وبيعدي حد
+ * عمود integer في قاعدة البيانات فالسيرفر بيرفضه برسالة إنجليزي.
+ */
+export const MAX_PRICE_CENTS = 10_000_000;
+
+/** ٥٠ (عربي) و ۵۰ (فارسي) بتبقى 50 — من غير كده الخانة بتتحسب فاضية. */
+function asciiDigits(text: string): string {
+  return text
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
 /** "12.50" -> 1250. Anything unreadable becomes 0. */
 export function egpToCents(text: string): number {
-  const cleaned = text.replace(/[^0-9.]/g, '');
+  const cleaned = asciiDigits(text).replace(/[^0-9.]/g, '');
   if (!cleaned) return 0;
   return Math.round(Number(cleaned) * 100);
+}
+
+export type PriceProblem = 'empty' | 'notNumber' | 'tooLarge' | null;
+
+/**
+ * إيه الغلط في خانة السعر، لو فيه. الشاشة بتقول الجملة تحت الخانة والقيمة
+ * بتفضل مكانها، عشان محدش يشوف رسالة قاعدة بيانات على خانة سعر.
+ */
+export function priceProblem(text: string): PriceProblem {
+  const raw = asciiDigits(text ?? '').replace(/[,\s]/g, '').trim();
+  if (!raw) return 'empty';
+  // أرقام وجنيه بس: أي حرف تاني معناه إن اللي اتكتب مش سعر.
+  if (!/^[0-9]+([.][0-9]{1,2})?$/.test(raw)) return 'notNumber';
+  const cents = egpToCents(raw);
+  if (cents <= 0) return 'notNumber';
+  if (cents > MAX_PRICE_CENTS) return 'tooLarge';
+  return null;
 }
 
 export function centsToInput(cents: number): string {
@@ -107,5 +137,3 @@ export const SHOP_STATUS: Record<string, string> = {
   rejected: 'Rejected',
   dropped: 'Removed from the order',
 };
-// ota-publish trigger: تعليق بس، مفيش تغيير سلوك.
-// ota trigger 2: تعليق بس.

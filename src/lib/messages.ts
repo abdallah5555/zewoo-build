@@ -592,7 +592,15 @@ export function readableDbError(raw: string | null | undefined): string {
   if (key.includes('duplicate key')) {
     return say('That is already saved.', 'ده متسجل قبل كده.');
   }
-  if (key.includes('invalid input syntax') || key.includes('out of range')) {
+  // رقم أكبر من عمود integer (سعر فيه رقم تليفون، كمية ضخمة): الجملة بتقول
+  // للشخص يعيد الرقم، مش «في قيمة مش مظبوطة» اللي مش بتقول له فين.
+  if (key.includes('out of range')) {
+    return say(
+      'That number is too big for this field. Check it and try again.',
+      'الرقم اللي في الخانة دي أكبر من اللازم. راجعه وجرب تاني.',
+    );
+  }
+  if (key.includes('invalid input syntax')) {
     return say('One of the values is not valid.', 'في قيمة مش مظبوطة في الطلب.');
   }
   if (key.includes('timeout') || key.includes('timed out') || key.includes('canceling statement')) {

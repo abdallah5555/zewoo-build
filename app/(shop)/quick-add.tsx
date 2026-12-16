@@ -5,7 +5,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Btn, Card, Chip, H1, Loading, Note, P, Screen } from '../../src/components/ui';
 import { Text } from '../../src/components/Text';
 import { color, radius, space, type as T } from '../../src/design/tokens';
-import { egpToCents } from '../../src/lib/format';
+import { egpToCents, priceProblem } from '../../src/lib/format';
 import { useI18n } from '../../src/lib/i18n';
 import { reported } from '../../src/lib/errorReport';
 import { myShops, saveProduct, type Shop } from '../../src/lib/shops';
@@ -42,6 +42,17 @@ const SUGGESTIONS: { name: string; price: string }[] = [
 
 let nextKey = 1;
 const emptyRow = (): Row => ({ key: nextKey++, name: '', price: '' });
+
+/** جملة الغلط اللي تحت خانة السعر، لو فيه غلط. الصف الفاضي مش غلط. */
+function priceHint(
+  price: string,
+  t: (key: 'quickPriceNotNumber' | 'quickPriceTooLarge') => string,
+): string | null {
+  const problem = priceProblem(price);
+  if (problem === 'notNumber') return t('quickPriceNotNumber');
+  if (problem === 'tooLarge') return t('quickPriceTooLarge');
+  return null;
+}
 
 export default function QuickAdd() {
   const { t, text } = useI18n();
@@ -98,7 +109,7 @@ export default function QuickAdd() {
     if (!shop) return;
     setError(null);
     setNotice(null);
-    const ready = rows.filter((row) => row.name.trim().length >= 2 && egpToCents(row.price) > 0);
+    const ready = rows.filter((row) => row.name.trim().length >= 2 && priceProblem(row.price) === null);
     const skipped = rows.filter((row) => !ready.includes(row));
     if (ready.length === 0) {
       setError(t('quickNothing'));
@@ -145,7 +156,7 @@ export default function QuickAdd() {
     );
   }
 
-  const readyCount = rows.filter((row) => row.name.trim().length >= 2 && egpToCents(row.price) > 0).length;
+  const readyCount = rows.filter((row) => row.name.trim().length >= 2 && priceProblem(row.price) === null).length;
 
   return (
     <Screen>
@@ -211,6 +222,7 @@ export default function QuickAdd() {
                   else addRow();
                 }}
               />
+              {priceHint(row.price, t) ? <Note tone="warn">{priceHint(row.price, t)}</Note> : null}
             </View>
           </View>
           {index === rows.length - 1 ? (

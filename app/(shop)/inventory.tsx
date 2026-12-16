@@ -5,7 +5,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Btn, Card, Field, H1, H2, Loading, Note, P, Row, Screen } from '../../src/components/ui';
 import { RoleTabs } from '../../src/components/RoleTabs';
 import { useI18n } from '../../src/lib/i18n';
-import { centsToInput, egp, egpToCents } from '../../src/lib/format';
+import { centsToInput, egp, egpToCents, priceProblem } from '../../src/lib/format';
 import {
   counterSale,
   myShopPermissions,
@@ -96,12 +96,19 @@ export default function ShopInventory() {
 
   async function saveCost(product: Product) {
     if (!shop) return;
-    const cents = egpToCents(costs[product.id] ?? '');
-    if (cents == null || Number.isNaN(cents)) {
+    const costText = costs[product.id] ?? '';
+    const costIssue = priceProblem(costText);
+    if (costIssue === 'empty' || costIssue === 'notNumber') {
       setError('اكتب تكلفة الصنف بالجنيه الأول.');
       setNote(null);
       return;
     }
+    if (costIssue === 'tooLarge') {
+      setError('التكلفة أكبر من 100,000 جنيه. راجع الرقم.');
+      setNote(null);
+      return;
+    }
+    const cents = egpToCents(costText);
     setSaving(product.id);
     setError(null);
     setNote(null);
