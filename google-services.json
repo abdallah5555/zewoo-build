@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "511336843963",
+    "project_id": "delivery-f52e3",
+    "storage_bucket": "delivery-f52e3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:511336843963:android:cd83a686595d941237779e",
+        "android_client_info": {
+          "package_name": "com.abdallah5555.zewoo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCyPC7551NeD5XRb76ZiRtYPqxdPcvTubg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,227 @@
+import { useCallback, useRef, useState } from 'react';
+import { TextInput, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+
+import { Btn, Card, Chip, H1, Loading, Note, P, Screen } from '../../src/components/ui';
+import { Text } from '../../src/components/Text';
+import { color, radius, space, type as T } from '../../src/design/tokens';
+import { egpToCents } from '../../src/lib/format';
+import { useI18n } from '../../src/lib/i18n';
+import { reported } from '../../src/lib/errorReport';
+import { myShops, saveProduct, type Shop } from '../../src/lib/shops';
+
+/**
+ * إدخال سريع للأصناف: صف = اسم + سعر، والكيبورد ما يقفلش بين الصفوف.
+ *
+ * ليه موجود: الشاشة القديمة فيها ٧ خانات + سويتش + زرارين لكل صنف، والحد الأدنى
+ * فيها ٤ دوسات وسكرول وكيبورد بيفتح ويقفل — يعني ١٠ أصناف = ٤٠ دوسة. هنا الرقم
+ * بيبقى دوسة واحدة لكل صف زيادة، والكيبورد بيفضل مفتوح من أول اسم لآخر سعر.
+ *
+ * الشاشة القديمة ما اتلمستش: دي بتضيف، وهي اللي بتعدّل وتشيل وترفع صور.
+ *
+ * مفيش خانة «قسم» هنا بقصد: عمود products.category موجود في الداتابيز بس مفيش
+ * حاجة في التطبيق بتقراه (العميل بيفلتر بفئة المحل، مش بفئة الصنف). إضافته كانت
+ * هتبقى حقل زيادة بيتكتب ومحدش بيقراه.
+ */
+type Row = { key: number; name: string; price: string };
+
+/** أصناف بتتكرر في كل منيو تقريبًا، بدوسة واحدة تملّي الاسم والسعر. */
+const SUGGESTIONS: { name: string; price: string }[] = [
+  { name: 'فول', price: '15' },
+  { name: 'طعمية', price: '10' },
+  { name: 'كشري', price: '25' },
+  { name: 'بطاطس', price: '20' },
+  { name: 'شاي', price: '5' },
+  { name: 'قهوة', price: '15' },
+  { name: 'عصير', price: '20' },
+  { name: 'مياه', price: '5' },
+];
+
+let nextKey = 1;
+const emptyRow = (): Row => ({ key: nextKey++, name: '', price: '' });
+
+export default function QuickAdd() {
+  const { t, text } = useI18n();
+  const router = useRouter();
+  const [shop, setShop] = useState<Shop | null>(null);
+  const [rows, setRows] = useState<Row[]>([emptyRow()]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const nameRefs = useRef<Record<number, TextInput | null>>({});
+  const priceRefs = useRef<Record<number, TextInput | null>>({});
+
+  useFocusEffect(
+    useCallback(() => {
+      (async () => {
+        try {
+          const shops = await myShops();
+          setShop(shops[0] ?? null);
+        } catch (caught) {
+          setError(reported('quick add shops', caught));
+        } finally {
+          setLoading(false);
+        }
+      })();
+    }, []),
+  );
+
+  function setRow(key: number, patch: Partial<Row>) {
+    setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+  }
+
+  function addRow(focus = true) {
+    const row = emptyRow();
+    setRows((current) => [...current, row]);
+    if (focus) {
+      // بعد ما الصف يترسم، الفوكس بيروح على خانة الاسم — الكيبورد بيفضل مفتوح.
+      setTimeout(() => nameRefs.current[row.key]?.focus(), 80);
+    }
+  }
+
+  function fillSuggestion(name: string, price: string) {
+    const last = rows[rows.length - 1];
+    const target = last && !last.name.trim() ? last : emptyRow();
+    if (target.key === last?.key) {
+      setRow(target.key, { name, price });
+      priceRefs.current[target.key]?.focus();
+      return;
+    }
+    setRows((current) => [...current, { ...target, name, price }]);
+  }
+
+  async function saveAll() {
+    if (!shop) return;
+    setError(null);
+    setNotice(null);
+    const ready = rows.filter((row) => row.name.trim().length >= 2 && egpToCents(row.price) > 0);
+    const skipped = rows.filter((row) => !ready.includes(row));
+    if (ready.length === 0) {
+      setError(t('quickNothing'));
+      return;
+    }
+    setSaving(true);
+    let saved = 0;
+    const failed: number[] = [];
+    for (const row of ready) {
+      try {
+        await saveProduct({
+          shop_id: shop.id,
+          name: row.name.trim(),
+          description: null,
+          price_cents: egpToCents(row.price),
+          image_url: null,
+          is_available: true,
+        });
+        saved += 1;
+      } catch (caught) {
+        failed.push(row.key);
+        setError(reported('quick add save product', caught));
+      }
+    }
+    // اللي اتحفظ بيتشال، واللي فشل واللي ناقص بيفضلوا على الشاشة — مفيش شغل بيضيع.
+    const keep = new Set<number>([...failed, ...skipped.map((row) => row.key)]);
+    setRows((current) => {
+      const left = current.filter((row) => keep.has(row.key));
+      return left.length > 0 ? left : [emptyRow()];
+    });
+    if (saved > 0) setNotice(t('quickSaved', { n: String(saved) }));
+    if (skipped.length > 0) setError(t('quickSkipped', { n: String(skipped.length) }));
+    setSaving(false);
+  }
+
+  if (loading) return <Loading />;
+
+  if (!shop) {
+    return (
+      <Screen>
+        <H1 style={text}>{t('quickAddTitle')}</H1>
+        <Note tone="warn">{t('quickNoShop')}</Note>
+      </Screen>
+    );
+  }
+
+  const readyCount = rows.filter((row) => row.name.trim().length >= 2 && egpToCents(row.price) > 0).length;
+
+  return (
+    <Screen>
+      <H1 style={text}>{t('quickAddTitle')}</H1>
+      <P muted style={text}>
+        {t('quickAddHint')}
+      </P>
+      {notice ? <Note tone="ok">{notice}</Note> : null}
+      {error ? <Note tone="warn">{error}</Note> : null}
+
+      <Card>
+        <P style={text}>{t('quickSuggestions')}</P>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          {SUGGESTIONS.map((item) => (
+            <Chip key={item.name} label={`${item.name} · ${item.price}`} onPress={() => fillSuggestion(item.name, item.price)} />
+          ))}
+        </View>
+      </Card>
+
+      {rows.map((row, index) => (
+        <Card key={row.key}>
+          <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-end' }}>
+            <View style={{ flex: 2, gap: 6 }}>
+              <Text style={[T.caption, text, { color: color.muted }]}>{`${t('quickName')} ${index + 1}`}</Text>
+              <TextInput
+                ref={(element) => {
+                  nameRefs.current[row.key] = element;
+                }}
+                value={row.name}
+                onChangeText={(value) => setRow(row.key, { name: value })}
+                placeholder={t('quickNamePlaceholder')}
+                placeholderTextColor={color.faint}
+                style={[styles.input, text]}
+                returnKeyType="next"
+                blurOnSubmit={false}
+                onSubmitEditing={() => priceRefs.current[row.key]?.focus()}
+                autoFocus={index === 0}
+              />
+            </View>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text style={[T.caption, text, { color: color.muted }]}>{t('quickPrice')}</Text>
+              <TextInput
+                ref={(element) => {
+                  priceRefs.current[row.key] = element;
+                }}
+                value={row.price}
+                onChangeText={(value) => setRow(row.key, { price: value })}
+                placeholder="25"
+                placeholderTextColor={color.faint}
+                keyboardType="decimal-pad"
+                style={[styles.input, text]}
+              />
+            </View>
+          </View>
+          {index === rows.length - 1 ? (
+            <Btn label={t('quickNext')} kind="ghost" small onPress={() => addRow()} />
+          ) : null}
+        </Card>
+      ))}
+
+      <Btn
+        label={`${t('quickSaveAll')} (${readyCount})`}
+        busy={saving}
+        onPress={saveAll}
+      />
+      <Btn label={t('quickBack')} kind="ghost" onPress={() => router.back()} />
+    </Screen>
+  );
+}
+
+const styles = {
+  input: {
+    borderWidth: 1,
+    borderColor: color.line,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    backgroundColor: color.surface,
+    color: color.ink,
+    fontSize: 16,
+  },
+} as const;

@@ -1,0 +1,703 @@
+import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+
+import { Badge, Btn, Card, Divider, Field, H1, H2, Loading, Note, P, Row, Screen, AppBar } from '../../../src/components/ui';
+import { PhoneLink, StopActions } from '../../../src/components/PhoneLink';
+import { BillCard } from '../../../src/components/Bill';
+import { orderBill, type Bill } from '../../../src/lib/bill';
+import { courierOrderWord, customerSafeShopReason, orderPaymentChoice, PARCEL_REFUSE_REASONS } from '../../../src/lib/orders';
+import { NumberConfirm } from '../../../src/components/NumberConfirm';
+import { useAuth } from '../../../src/lib/auth';
+import { supabase } from '../../../src/lib/supabase';
+import {
+  claimBasket,
+  collectCash,
+  collectCashStop,
+  collectDeliveryFee,
+  deliveryFeeState,
+  flagDeliveryProblem,
+  deliverBasket,
+  getBasket,
+  courierCustomerContact,
+  parcelConfirmMatch,
+  parcelRefuse,
+  parcelSetPhoto,
+  COURIER_RELEASE_REASONS,
+  releaseBasket,
+  COURIER_RELEASE_ENABLED,
+  pickupStop,
+  rejectBasket,
+  type CourierBasket,
+  type CourierStop,
+} from '../../../src/lib/courier';
+import { egp, km, ORDER_STATUS, SHOP_STATUS } from '../../../src/lib/format';
+import { useI18n } from '../../../src/lib/i18n';
+import { readableDbError } from '../../../src/lib/messages';
+import { reportHandled } from '../../../src/lib/errorReport';
+import { myCustomerRatings, rateCustomer } from '../../../src/lib/ratings';
+import { RatingCard } from '../../../src/components/RatingCard';
+import { ProofThread } from '../../../src/components/ProofThread';
+import { orderProofAdd, orderProofThread, pickImageFile, proofUpload, type ProofMessage } from '../../../src/lib/proof';
+
+type Tr = (key: any, vars?: Record<string, string | number>) => string;
+
+function paidLabel(stop: CourierStop, t: Tr): string {
+  if (stop.payment_method === 'wallet') return t('paidByTransfer');
+  return stop.payment_status === 'cash_paid_to_shop' ? t('cashPaid') : t('cashToShop');
+}
+
+export default function CourierBasketScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const { t, text, shopStatus, status } = useI18n();
+  const { profile } = useAuth();
+  const [numberOk, setNumberOk] = useState(profile?.number_confirmed === true);
+  const [basket, setBasket] = useState<CourierBasket | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  // دوسة على زرار مقفول: السطر بيتحوّل أحمر عشان الدوسة تبان إنها وصلت.
+  const [nudge, setNudge] = useState(0);
+  const [customer, setCustomer] = useState<{ name: string | null; phone: string | null } | null>(null);
+  const [bill, setBill] = useState<Bill | null>(null);
+  const [customerId, setCustomerId] = useState<string | null>(null);
+  const [customerRating, setCustomerRating] = useState<Record<string, number>>({});
+  const [payChoice, setPayChoice] = useState<'wallet' | 'card' | null>(null);
+  const [chat, setChat] = useState<ProofMessage[]>([]);
+  const [chatText, setChatText] = useState('');
+  const [refuseReason, setRefuseReason] = useState('');
+  // سيب الأوردر: بيختار سبب من قايمة، والأوردر بيرجع يستنى مندوب تاني.
+  const [releasing, setReleasing] = useState(false);
+  const [releaseReason, setReleaseReason] = useState('');
+  // The fee is money in his hand, so the screen reads the ledger row instead of
+  // a payload flag that the server no longer sends.
+  const [feeTaken, setFeeTaken] = useState<boolean | null>(null);
+  // المندوب واقف على الباب والعميل مش بيدفع أو مش بيدّي الكود: لازم يبقى معاه
+  // زرار يبلّغ بيه الإدارة، مش يفضل واقف بلا حركة.
+  const [helpSent, setHelpSent] = useState<'pay' | 'code' | null>(null);
+
+  // The number is proven by the webhook, so the screen re-reads it instead of trusting a local flag.
+  const recheckNumber = useCallback(async () => {
+    const { data } = await supabase.from('profiles').select('number_confirmed').single();
+    if (data?.number_confirmed) setNumberOk(true);
+  }, []);
+
+  useEffect(() => {
+    if (profile?.number_confirmed) setNumberOk(true);
+  }, [profile?.number_confirmed]);
+
+  const load = useCallback(async () => {
+    if (!id) return;
+    try {
+      setError(null);
+      const found = await getBasket(id);
+      setBasket(found);
+      setFeeTaken(found?.mine ? (await deliveryFeeState(id).catch(() => null))?.collected_at != null : null);
+      setCustomer(await courierCustomerContact(id).catch(() => null));
+      setChat(await orderProofThread(id).catch(() => []));
+      setPayChoice(await orderPaymentChoice(id).catch(() => null));
+      // The bill appears the moment the courier has the order, never before.
+      setBill(found?.mine ? await orderBill(id).catch(() => null) : null);
+      // The customer id is on the order itself, so the courier rates the same
+      // person the order was placed by.
+      const { data: orderRow } = await supabase.from('orders').select('customer_id').eq('id', id).maybeSingle();
+      const foundCustomer = (orderRow as { customer_id: string } | null)?.customer_id ?? null;
+      setCustomerId(foundCustomer);
+      setCustomerRating(await myCustomerRatings([id], 'courier').catch(() => ({})));
+    } catch (caught) {
+      setError(readableDbError((caught as Error).message));
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  // The chat is the one panel the order's own refresh does not cover, so it gets
+  // its own subscription: a message from the customer shows up without a reload.
+  useEffect(() => {
+    if (!id) return;
+    const channel = supabase
+      .channel(`basket-chat-${id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'order_proof_messages', filter: `order_id=eq.${id}` },
+        () => {
+          load();
+        },
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [id, load]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  async function act(key: string, run: () => Promise<void>, after?: () => void) {
+    setBusy(key);
+    setError(null);
+    try {
+      await run();
+      after?.();
+      await load();
+    } catch (caught) {
+      // كل دوسة في السلة ليها اسم، والتقرير بياخد الاسم ده عشان نعرف هو كان
+      // بيحاول يعمل إيه: يستلم، يسلم، يقبض، أو يرفض.
+      reportHandled(`courier ${key}`, caught);
+      setError(readableDbError((caught as Error).message));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (loading) return <Loading />;
+  if (!basket) {
+    return (
+      <Screen header={<AppBar onBack={() => router.replace('/courier')} />}>
+        <Note tone="danger">{error ?? t('basketGone')}</Note>
+      </Screen>
+    );
+  }
+
+  const stops = basket.shops;
+  const dropped = basket.dropped_stops ?? [];
+  const picked = stops.filter((stop) => stop.picked_up_at).length;
+  const allPicked = stops.length > 0 && picked === stops.length;
+  const currentStop = stops.find((stop) => !stop.picked_up_at) ?? null;
+  // Cash is per stop: only a shop he already picked up can have been paid, and
+  // collecting for one shop must never mark a shop he has not reached yet.
+  const cashStops = stops.filter((stop) => stop.payment_method === 'cash' && stop.picked_up_at);
+  const cashOpen = cashStops.filter((stop) => stop.payment_status !== 'cash_collected');
+  const cashToCollect = cashOpen.reduce((sum, stop) => sum + stop.subtotal_cents, 0);
+  const cashCollected = cashStops.length > 0 && cashOpen.length === 0;
+  // فلوسه وفلوس المحل في سطر واحد: المندوب واقف على باب ومحتاج يعرف الكاش
+  // اللي في إيده لمين من غير ما يجمع بنفسه.
+  const shopCashInHand = stops
+    .filter((stop) => stop.payment_status === 'cash_collected')
+    .reduce((sum, stop) => sum + stop.subtotal_cents, 0);
+  const feeInHand = feeTaken ? basket.delivery_fee_cents : 0;
+  const walletWaiting = stops.filter(
+    (stop) => stop.payment_method === 'wallet' && stop.payment_status !== 'transfer_confirmed',
+  );
+  const canDeliver = basket.status === 'delivering';
+  // The server refuses to close a trip with the fee unrecorded or a cash stop
+  // uncollected (DELIVERY_FEE_NOT_RECORDED / PAYMENT_NOT_CLOSED). QA hit that at
+  // the door, with the code typed and the food already handed over. The button
+  // now waits for the money step and says which one is missing.
+  const feeOpen = basket.mine && feeTaken === false && basket.delivery_fee_cents > 0;
+  const cashMissing = cashOpen.length > 0;
+  // سطر واحد بيقول اللي خلص واللي جاي، عشان الخطوة المخبية تفضل مسمّاة.
+  const doneSteps: string[] = [];
+  if (!cashMissing) doneSteps.push('كاش المحل');
+  if (feeTaken) doneSteps.push('أجرة التوصيل');
+  const stepLine = `${doneSteps.length > 0 ? `خلصت: ${doneSteps.join(' · ')}` : 'لسه ما بدأتش'} — جاي: ${
+    cashMissing ? 'كاش المحل' : feeOpen ? 'أجرة التوصيل' : 'الكود والتسليم'
+  }`;
+  const moneyBlocker: 'fee' | 'cash' | null = feeOpen ? 'fee' : cashOpen.length > 0 ? 'cash' : null;
+  // سبب واحد واضح للدوسة اللي مش هتعدّي، بيتكتب جنب الزرار مش في حتة تانية.
+  // السيرفر بيطلب الاتنين مع بعض: أجرة التوصيل متسجلة، وكاش كل محطة
+  // cash_collected. السطر بيسمّي كل اللي ناقص بالترتيب، مش أول واحد بس.
+  const missingBeforeDelivery: string[] = [];
+  if (feeOpen) missingBeforeDelivery.push(`أجرة التوصيل ${egp(basket.delivery_fee_cents)}`);
+  if (cashOpen.length > 0) missingBeforeDelivery.push(`كاش المحل ${egp(cashToCollect)}`);
+  const deliverBlocked: string | null =
+    code.length !== 4
+      ? 'اكتب الأربع أرقام اللي مع العميل. هو شايفهم على شاشة الأوردر.'
+      : missingBeforeDelivery.length > 0
+        ? `لسه ما اتسجلش: ${missingBeforeDelivery.join(' و')}. دوس الزرار بتاع كل واحد فوق، وبعدها سلّم.`
+        : null;
+
+  // الزرار اللي بيمشّي الشغل كان بيتوه تحت كارت العميل والشات، فالمندوب لازم
+  // ينزل بالصفحة عشان يلاقيه. دلوقتي الزرار اللي هو الخطوة الجاية للسلة دي
+  // مثبّت تحت الشاشة: خد السلة لو لسه مش بتاعته، والاستلام لو فيه محطة جاهزة.
+  // الزرار الأصلي في الكارت فاضل زي ما هو.
+  const nextPickup = basket.mine && numberOk
+    ? stops.find(
+        (stop) =>
+          !stop.picked_up_at &&
+          (stop.status === 'ready' ||
+            ((basket.kind === 'parcel' || basket.kind === 'buy_for_me') && stop.status === 'accepted')),
+      ) ?? null
+    : null;
+
+  const pinned = !basket.mine
+    ? {
+        key: 'claim',
+        label: t('takeBasket', { amount: egp(basket.delivery_fee_cents) }),
+        busy: busy === 'claim',
+        onPress: () => act('claim', () => claimBasket(basket.order_id)),
+      }
+    : nextPickup
+      ? {
+          key: nextPickup.order_shop_id,
+          label:
+            nextPickup.payment_method === 'cash'
+              ? basket.kind === 'shop'
+                ? t('pickedUpPaidShop', { amount: egp(nextPickup.subtotal_cents) })
+                : t('pickedUpPaid', { amount: egp(nextPickup.subtotal_cents) })
+              : t('pickedUp'),
+          busy: busy === nextPickup.order_shop_id,
+          onPress: () => act(nextPickup.order_shop_id, () => pickupStop(nextPickup.order_shop_id)),
+        }
+      : null;
+
+  return (
+    <Screen
+      header={<AppBar title={t('basket')} onBack={() => router.replace('/courier')} />}
+      footer={
+        pinned ? <Btn label={pinned.label} busy={pinned.busy} onPress={pinned.onPress} /> : undefined
+      }>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <H1>{`\u2066#${basket.code}\u2069`}</H1>
+        <Badge
+          label={basket.mine ? courierOrderWord(basket.status) : t('waitingForCourier')}
+          tone={basket.mine ? 'warn' : 'ok'}
+        />
+      </View>
+      {error ? <Note tone="danger">{error}</Note> : null}
+
+      {/* محل شال نفسه من السلة وهو ماسكها: لازم يعرف مين، وبالسبب اللي من
+          القايمة المقفولة مش بنص المحل. ولو السلة فضيت، الجملة مختلفة خالص:
+          دي مش «محل واحد شال نفسه»، دي الأوردر كله رجع. */}
+      {dropped.length > 0 ? (
+        <Card>
+          <H2 style={text}>{stops.length === 0 ? 'الأوردر رجع للناس' : 'محل شال نفسه من السلة'}</H2>
+          {dropped.map((stop) => (
+            <View key={stop.order_shop_id} style={{ gap: 2 }}>
+              <Row label={stop.name} value={customerSafeShopReason(stop.reason)} />
+            </View>
+          ))}
+          <P muted style={text}>
+            {stops.length === 0
+              ? 'مفيش حاجة فاضلة في السلة، فالأوردر رجع للناس ومش محتاج تعمل حاجة.'
+              : `فاضل ${stops.length} ${stops.length === 1 ? 'محل' : 'محلات'} في السلة، والشغل ماشي عليها.`}
+          </P>
+        </Card>
+      ) : null}
+
+      {basket.mine && !numberOk ? (
+        <>
+          <Note tone="warn">{t('numberNeededToPickup')}</Note>
+          <NumberConfirm phone={profile?.phone ?? null} confirmed={false} onChanged={recheckNumber} />
+        </>
+      ) : null}
+
+      <Card>
+        <H2 style={text}>{t('dropoff')}</H2>
+        {allPicked || basket.status === 'delivering' ? (
+          <StopActions lat={basket.dropoff.lat} lng={basket.dropoff.lng} phone={customer?.phone ?? null} label="افتح موقع العميل" />
+        ) : null}
+        <P>{basket.dropoff.address}</P>
+        {basket.dropoff.notes ? <P muted>{basket.dropoff.notes}</P> : null}
+        {customer?.name || customer?.phone ? (
+          <PhoneLink phone={customer?.phone ?? null} label={customer?.name ?? t('customerWord')} />
+        ) : null}
+        <Divider />
+        <Row label={t('pickups')} value={`${stops.length} · ${km(basket.straight_km)}`} />
+        <Row label={t('youEarn')} value={egp(basket.delivery_fee_cents)} strong />
+        <Row
+          label={t('payment')}
+          value={
+            basket.payment_mode === 'cash'
+              ? t('cashYouPayShops', { amount: egp(basket.cash_basket_cents) })
+              : t('transfersCustomerPays')
+          }
+        />
+        {/* A parcel has no payment choice to make, so the line would only say
+            "not chosen yet" and read like the courier is waiting on someone. */}
+        {basket.kind !== 'parcel' ? (
+          <Row
+            label={t('courierPayChoice')}
+            value={
+              basket.payment_mode === 'cash'
+                ? payChoice === 'wallet'
+                  ? // العميل حوّل تمن الأوردر للمحل على رقمه، فالمندوب بياخد أجرة
+                    // التوصيل بس. من غير السطر ده كان بيقرا «كاش» وبيطلب الإجمالي.
+                    `العميل حوّل تمن الأوردر للمحل — استلم أجرة التوصيل بس (${egp(basket.delivery_fee_cents)})`
+                  : t('cashToCourier')
+                : payChoice === 'wallet'
+                  ? t('payChoiceWallet')
+                  : payChoice === 'card'
+                    ? t('payChoiceCard')
+                    : t('payChoiceNone')
+            }
+          />
+        ) : null}
+      </Card>
+
+      <H2 style={text}>{t('pickupsInOrder')}</H2>
+      {(allPicked ? stops : currentStop ? [currentStop] : []).map((stop) => (
+        <Card key={stop.order_shop_id}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <H2>
+              {stop.position}. {stop.name}
+            </H2>
+            <Badge
+              label={stop.picked_up_at ? t('pickedUp') : shopStatus(stop.status)}
+              tone={stop.picked_up_at ? 'ok' : stop.status === 'ready' ? 'warn' : 'chip'}
+            />
+          </View>
+          {stop.picked_up_at ? null : (
+            <StopActions lat={stop.lat} lng={stop.lng} phone={stop.phone ?? null} label="افتح موقع الاستلام" />
+          )}
+          {basket.kind === 'parcel' && basket.parcel_description ? (
+            <P muted>{`وصف الطرد: ${basket.parcel_description}`}</P>
+          ) : null}
+          <P muted>{stop.address}</P>
+          {stop.phone ? <P muted>{`${t('shopPhone')}: ${stop.phone}`}</P> : null}
+          <Divider />
+          {stop.items.map((item, index) => (
+            <Row key={`${stop.order_shop_id}-${index}`} label={`${item.quantity} × ${item.name}`} value={egp(item.line_total_cents)} />
+          ))}
+          <Divider />
+          <Row label={t('subtotal')} value={egp(stop.subtotal_cents)} strong />
+          <Row
+            label={t('payment')}
+            value={
+              stop.payment_method === 'wallet'
+                ? `Transfer${stop.wallet_number ? ` → ${stop.wallet_number}` : ''} · ${paidLabel(stop, t)}`
+                : `${paidLabel(stop, t)} · ${egp(stop.subtotal_cents)}`
+            }
+          />
+          {basket.mine && stop.picked_up_at && stop.payment_method === 'cash' && stop.payment_status !== 'cash_collected' ? (
+            <Btn
+              label={t('collectThisStop', { amount: egp(stop.subtotal_cents) })}
+              // لما كارت التسليم بيبقى فيه نفس الخطوة كأساسية، الزرار هنا
+              // بيفضل موجود (مش بيتخبى) بس ثانوي، عشان ما يتنافسوش.
+              kind={canDeliver && cashMissing ? 'secondary' : 'ok'}
+              small
+              busy={busy === `collect:${stop.order_shop_id}`}
+              onPress={() => act(`collect:${stop.order_shop_id}`, () => collectCashStop(stop.order_shop_id))}
+            />
+          ) : null}
+          {basket.mine && stop.picked_up_at && stop.payment_method === 'cash' && stop.payment_status === 'cash_collected' ? (
+            <Badge label={t('collectedThisStop')} tone="ok" />
+          ) : null}
+          {basket.mine && !stop.picked_up_at && basket.kind === 'parcel' && !basket.parcel_photo_path ? (
+            <Btn
+              label="صوّر الطرد"
+              busy={busy === 'photo'}
+              disabled={!numberOk}
+              onPress={() =>
+                act('photo', async () => {
+                  const file = await pickImageFile();
+                  if (!file) return;
+                  const path = await proofUpload(basket.order_id, file);
+                  await parcelSetPhoto(stop.order_shop_id, path);
+                })
+              }
+            />
+          ) : null}
+          {basket.mine && !stop.picked_up_at && basket.kind === 'parcel' && basket.parcel_photo_path ? (
+            <>
+              <Badge label="صورة الطرد اتاخدت" tone="ok" />
+              {basket.parcel_confirmed_at ? (
+                <Badge label="الطرد مطابق للوصف" tone="ok" />
+              ) : (
+                <Btn
+                  label="الطرد مطابق للوصف"
+                  busy={busy === 'match'}
+                  disabled={!numberOk}
+                  onPress={() => act('match', () => parcelConfirmMatch(stop.order_shop_id))}
+                />
+              )}
+            </>
+          ) : null}
+          {basket.mine && !stop.picked_up_at && basket.kind === 'parcel' ? (
+            <>
+              <Divider />
+              {/* العميل هيقرا السبب، فبيختار من قايمة بدل ما يكتب كلام حر. */}
+              <P muted style={text}>العميل هيقرا السبب ده على شاشته:</P>
+              <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
+                {PARCEL_REFUSE_REASONS.map((line) => (
+                  <Btn
+                    key={line}
+                    small
+                    kind={refuseReason === line ? 'primary' : 'secondary'}
+                    label={line}
+                    onPress={() => setRefuseReason(line)}
+                  />
+                ))}
+              </View>
+              <Btn
+                label="ارفض الطرد"
+                kind="danger"
+                busy={busy === 'refuse'}
+                disabled={!numberOk || refuseReason.trim().length === 0}
+                onPress={() => act('refuse', () => parcelRefuse(stop.order_shop_id, refuseReason.trim()))}
+              />
+            </>
+          ) : null}
+          {basket.mine && !stop.picked_up_at && stop.status !== 'ready' && basket.kind === 'shop' ? (
+            <Note tone="warn">{t('stopNotReady')}</Note>
+          ) : null}
+          {/* سيب الأوردر: مندوب العجلة بتاعته باظت أو المحل مقفول، لازم يقدر
+              يرجّعه بدل ما يفضل معلق على دماغه لحد ما الإدارة تلغي بإيدها. */}
+          {COURIER_RELEASE_ENABLED && basket.mine && !stop.picked_up_at ? (
+            <>
+              <Divider />
+              {releasing ? (
+                <View style={{ gap: 8 }}>
+                  <P muted style={text}>إيه اللي حصل؟ السبب بيتسجل للإدارة، والعميل ما بيتقالهوش حاجة لحد ما مندوب تاني ياخد الأوردر.</P>
+                  <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
+                    {COURIER_RELEASE_REASONS.map((line) => (
+                      <Btn
+                        key={line}
+                        small
+                        kind={releaseReason === line ? 'primary' : 'secondary'}
+                        label={line}
+                        onPress={() => setReleaseReason(line)}
+                      />
+                    ))}
+                  </View>
+                  <Btn
+                    label="سيب الأوردر"
+                    kind="danger"
+                    busy={busy === 'release'}
+                    disabled={!releaseReason}
+                    onPress={() =>
+                      act('release', async () => {
+                        await releaseBasket(basket.order_id, releaseReason);
+                        router.replace('/courier' as never);
+                      })
+                    }
+                  />
+                  <Btn label="لا، هكممّل" kind="ghost" small onPress={() => setReleasing(false)} />
+                </View>
+              ) : (
+                <Btn label="مش قادر أكممّل، سيب الأوردر" kind="ghost" small onPress={() => setReleasing(true)} />
+              )}
+            </>
+          ) : null}
+          {basket.mine && !stop.picked_up_at && (stop.status === 'ready' || ((basket.kind === 'parcel' || basket.kind === 'buy_for_me') && stop.status === 'accepted')) ? (
+            <Btn
+              label={
+                stop.payment_method === 'cash'
+                  ? basket.kind === 'shop'
+                    ? t('pickedUpPaidShop', { amount: egp(stop.subtotal_cents) })
+                    : t('pickedUpPaid', { amount: egp(stop.subtotal_cents) })
+                  : t('pickedUp')
+              }
+              busy={busy === stop.order_shop_id}
+              disabled={!numberOk}
+              onPress={() => act(stop.order_shop_id, () => pickupStop(stop.order_shop_id))}
+            />
+          ) : null}
+        </Card>
+      ))}
+
+      {basket.mine && bill ? <BillCard bill={bill} /> : null}
+
+      {basket.mine ? (
+        <Card>
+          <ProofThread title={t('chatTitle')} messages={chat} />
+          <Field label={t('chatMessageLabel')} value={chatText} onChangeText={setChatText} />
+          <Btn
+            label={t('proofSend')}
+            kind="ghost"
+            busy={busy === 'chat'}
+            disabled={chatText.trim().length === 0 || !stops.length}
+            onPress={() =>
+              act('chat', async () => {
+                await orderProofAdd(stops[0].order_shop_id, chatText.trim(), null);
+                setChatText('');
+                setChat(await orderProofThread(basket.order_id).catch(() => []));
+              })
+            }
+          />
+        </Card>
+      ) : null}
+
+      {basket.mine && basket.status === 'delivered' && customerId ? (
+        <Card>
+          <RatingCard
+            title={t('rateCustomerTitle')}
+            body={t('rateCustomerBodyCourier')}
+            thanks={(stars) => t('rateCustomerThanks', { stars: String(stars) })}
+            current={customerRating[basket.order_id] ?? null}
+            onSubmit={async (stars, note) => {
+              await rateCustomer(basket.order_id, customerId, 'courier', null, stars, note);
+              setCustomerRating((prev) => ({ ...prev, [basket.order_id]: stars }));
+            }}
+          />
+        </Card>
+      ) : null}
+
+      <Card>
+        <H2 style={text}>{t('moneyTitle')}</H2>
+        {/* تأكيد البلاغ في أول الكارت: الزرارين بيختفوا بعد الدوس، ولو التأكيد
+            فضل في آخر الكارت (زي ما كان) المندوب الواقف على الباب مش بيشوفه
+            وبيحس إن مفيش حاجة حصلت. */}
+        {helpSent ? (
+          <Note tone="warn">
+            {helpSent === 'pay'
+              ? 'بلغنا الإدارة إن العميل مش راضي يدفع. الأوردر اتعلّم لهم، وحد من الفريق هيشوفه ويجيلك هنا. لو الأوردر اتلغى، المنصة بتتحمل اللي دفعته للمحل وأجرتك.'
+              : 'بلغنا الإدارة إن العميل مش راضي يدّي الكود. الأوردر اتعلّم لهم، وحد من الفريق هيشوفه ويجيلك هنا. متسيبش الأوردر غير لما حد يرد عليك.'}
+          </Note>
+        ) : null}
+        <Row label={t('items')} value={egp(basket.basket_total_cents)} />
+        {/* أجرة التوصيل سطر واحد بس: كانت مكتوبة مرتين بلافتين مختلفين،
+            فبتبان كأنها فلوسين أو خصم مكرر. */}
+        <Row
+          label={t('deliveryYours')}
+          value={feeTaken ? `${egp(basket.delivery_fee_cents)} · ${t('collectedLabel')}` : egp(basket.delivery_fee_cents)}
+        />
+        <Divider />
+        <Row label={t('customerPays')} value={egp(basket.total_cents)} strong />
+        <Row label={t('collectedFromCustomer')} value={cashCollected ? t('yes') : t('notYet')} />
+        {walletWaiting.length > 0 ? (
+          <Note>
+            {walletWaiting.length === 1 ? t('walletWaitingOne') : t('walletWaitingMany', { n: walletWaiting.length })}
+          </Note>
+        ) : null}
+        {basket.mine &&
+        feeTaken === false &&
+        basket.delivery_fee_cents > 0 &&
+        (basket.status === 'picking_up' || basket.status === 'delivering') ? (
+          <Btn
+            label={t('collectDeliveryFee', { amount: egp(basket.delivery_fee_cents) })}
+            kind="ok"
+            busy={busy === 'fee'}
+            onPress={() => act('fee', () => collectDeliveryFee(basket.order_id))}
+          />
+        ) : null}
+        {basket.mine && cashOpen.length > 0 ? (
+          <Btn
+            label={t('collectedAmount', { amount: egp(cashToCollect) })}
+            kind="ok"
+            busy={busy === 'collect'}
+            onPress={() => act('collect', () => collectCash(basket.order_id))}
+          />
+        ) : null}
+      </Card>
+
+      {!basket.mine ? (
+        <View style={{ gap: 8 }}>
+          <Btn
+            label={t('takeBasket', { amount: egp(basket.delivery_fee_cents) })}
+            busy={busy === 'claim'}
+            onPress={() => act('claim', () => claimBasket(basket.order_id))}
+          />
+          <Btn
+            label={t('notThisOne')}
+            kind="ghost"
+            busy={busy === 'reject'}
+            onPress={() => act('reject', () => rejectBasket(basket.order_id), () => router.replace('/courier'))}
+          />
+        </View>
+      ) : null}
+
+      {basket.mine && (shopCashInHand > 0 || feeInHand > 0) ? (
+        <Card>
+          <H2 style={text}>{'الفلوس اللي في إيدك'}</H2>
+          {/* الكارت ده والملاحظة اللي تحت لازم يقولوا نفس الكلام: لو كاش المحل
+              لسه ما اتحصّلش، الكارت بيقول «لسه هتحصّله» مش «٠ بيتسلّم». */}
+          {cashToCollect > 0 ? (
+            <Row label="كاش المحل — لسه هتحصّله من العميل" value={egp(cashToCollect)} />
+          ) : null}
+          {shopCashInHand > 0 ? (
+            <Row label="كاش المحل — في إيدك، بيتسلّم للمحل" value={egp(shopCashInHand)} />
+          ) : null}
+          <Row label="أجرة التوصيل — بتاعتك" value={feeInHand > 0 ? egp(feeInHand) : `${egp(basket.delivery_fee_cents)} (لسه)`} />
+          <Row label="الإجمالي في إيدك" value={egp(shopCashInHand + feeInHand)} strong />
+        </Card>
+      ) : null}
+
+      {basket.mine ? (
+        <Card>
+          <H2 style={text}>{t('handOver')}</H2>
+          <P muted>
+            {t('pickupsDone', { a: picked, b: stops.length })}
+          </P>
+          {!canDeliver ? (
+            <Note>{t('pickupAllFirst')}</Note>
+          ) : (
+            <>
+              {/* قاعدة صاحب المشروع: مفيش زرارين بيتنافسوا على نفس الدوسة.
+                  خطوة واحدة ظاهرة في المرة، واللي بعدها مكتوب باسمها، واللي خلص
+                  بيفضل ظاهر إنه خلص. الاستثناء الوحيد: كاش المحل والأجرة
+                  الاتنين مسموحين في أي ترتيب، فالتاني بيفضل موجود كزرار ثانوي
+                  — مش بيتخبى، بس مش بيتنافس. */}
+              <P muted style={text}>{stepLine}</P>
+              {cashMissing ? (
+                <Btn
+                  label={t('collectThisStop', { amount: egp(cashToCollect) })}
+                  kind="primary"
+                  busy={busy === `collect:${cashOpen[0]?.order_shop_id}`}
+                  onPress={() => act(`collect:${cashOpen[0].order_shop_id}`, () => collectCashStop(cashOpen[0].order_shop_id))}
+                />
+              ) : null}
+              {feeOpen ? (
+                <Btn
+                  label={t('collectDeliveryFee', { amount: egp(basket.delivery_fee_cents) })}
+                  kind={cashMissing ? 'secondary' : 'primary'}
+                  small={cashMissing}
+                  busy={busy === 'fee'}
+                  onPress={() => act('fee', () => collectDeliveryFee(basket.order_id))}
+                />
+              ) : null}
+              {/* الكود والتسليم آخر خطوة، وبيظهروا لما اللي قبلهم يخلص. */}
+              {!cashMissing && !feeOpen ? (
+                <>
+                  <Field
+                    label={t('deliveryCode')}
+                    value={code}
+                    onChangeText={(text) => setCode(text.replace(/[^0-9]/g, '').slice(0, 4))}
+                    keyboardType="number-pad"
+                    placeholder={t('fourDigits')}
+                  />
+                  {deliverBlocked ? <Note tone={nudge > 0 ? 'danger' : 'warn'}>{deliverBlocked}</Note> : null}
+                  <Btn
+                    label={t('delivered')}
+                    busy={busy === 'deliver'}
+                    onPress={() => {
+                      if (deliverBlocked) {
+                        setNudge((n) => n + 1);
+                        return;
+                      }
+                      act('deliver', () => deliverBasket(basket.order_id, code));
+                    }}
+                  />
+                </>
+              ) : (
+                <P muted style={text}>{'الكود والتسليم بيظهروا بعد ما اللي فوق يخلص.'}</P>
+              )}
+              {/* مخارج الطوارئ دايمًا موجودة، في أي مرحلة، ومش بتتنافس على
+                  نفس الدوسة مع الخطوة الأساسية. */}
+              {helpSent ? null : (
+                <>
+                  <P muted style={text}>{'مش قادر تخلّص؟ بلّغ الإدارة وهي هتتابع معاك.'}</P>
+                  <Btn
+                    label="العميل مش راضي يدفع — بلّغ الإدارة"
+                    kind="secondary"
+                    small
+                    busy={busy === 'help-pay'}
+                    onPress={() => act('help-pay', async () => {
+                      await flagDeliveryProblem(basket.order_id, 'customer_wont_pay');
+                      setHelpSent('pay');
+                    })}
+                  />
+                  <Btn
+                    label="العميل مش راضي يدّي الكود — بلّغ الإدارة"
+                    kind="secondary"
+                    small
+                    busy={busy === 'help-code'}
+                    onPress={() => act('help-code', async () => {
+                      await flagDeliveryProblem(basket.order_id, 'customer_wont_give_code');
+                      setHelpSent('code');
+                    })}
+                  />
+                </>
+              )}
+            </>
+          )}
+        </Card>
+      ) : null}
+    </Screen>
+  );
+}

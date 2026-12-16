@@ -1,0 +1,371 @@
+import { supabase } from './supabase';
+import { noteAction, reportError } from './errorReport';
+import type { Order } from './orders';
+
+export type CourierItem = {
+  name: string;
+  quantity: number;
+  line_total_cents: number;
+  note: string | null;
+};
+
+export type CourierStop = {
+  order_shop_id: string;
+  shop_id: string;
+  position: number;
+  name: string;
+  address: string;
+  phone: string | null;
+  lat: number;
+  lng: number;
+  status: 'pending' | 'accepted' | 'preparing' | 'ready' | 'rejected' | 'dropped';
+  subtotal_cents: number;
+  payment_method: 'cash' | 'wallet';
+  payment_status: string;
+  wallet_number: string | null;
+  picked_up_at: string | null;
+  items: CourierItem[];
+};
+
+export type CourierBasket = {
+  order_id: string;
+  code: string;
+  status: string;
+  mine: boolean;
+  shops_count: number;
+  straight_km: number | string;
+  chargeable_km: number;
+  delivery_fee_cents: number;
+  delivery_fee_collected: boolean;
+  basket_total_cents: number;
+  total_cents: number;
+  payment_mode: 'cash' | 'wallet';
+  kind?: 'shop' | 'parcel' | 'buy_for_me';
+  parcel_description?: string | null;
+  parcel_photo_path?: string | null;
+  parcel_confirmed_at?: string | null;
+  cash_basket_cents: number;
+  ready_at: string | null;
+  placed_at: string | null;
+  assigned_at: string | null;
+  dropoff: { address: string; lat: number; lng: number; notes: string | null };
+  shops: CourierStop[];
+  /**
+   * المحلات اللي شالت نفسها من السلة وهو ماسكها (0147). السبب كلام محل حر،
+   * فبيمر على القايمة المقفولة قبل ما يوصل للمندوب.
+   */
+  dropped_stops?: {
+    order_shop_id: string;
+    shop_id: string | null;
+    name: string;
+    status: string;
+    reason: string | null;
+    at: string;
+  }[];
+};
+
+export type CourierWallet = {
+  is_available: boolean;
+  is_suspended: boolean;
+  suspended_reason: string | null;
+  deliveries_total: number;
+  deliveries_today: number;
+  earning_open_cents: number;
+  earning_settled_cents: number;
+  cash_in_hand_cents: number;
+  cash_limit_cents: number;
+  capacity_stops: number;
+  active_stops: number;
+};
+
+/**
+ * Every courier account gets its own couriers row from here. The table itself
+ * stays ops-only; the function only ever writes the caller's own row.
+ */
+export async function registerCourier(): Promise<void> {
+  const { error } = await supabase.rpc('courier_register');
+  if (error) throw new Error(error.message);
+}
+
+export async function courierWallet(): Promise<CourierWallet> {
+  const { data, error } = await supabase.rpc('courier_wallet');
+  if (error) throw new Error(error.message);
+  return data as CourierWallet;
+}
+
+/** Ready baskets in the zone, each with every pickup and the drop-off. */
+export async function basketFeed(): Promise<CourierBasket[]> {
+  const { data, error } = await supabase.rpc('courier_basket_feed');
+  if (error) throw new Error(error.message);
+  return (data ?? []) as CourierBasket[];
+}
+
+export async function getBasket(orderId: string): Promise<CourierBasket> {
+  const { data, error } = await supabase.rpc('courier_basket', { p_order_id: orderId });
+  if (error) throw new Error(error.message);
+  // A basket id that no longer exists comes back as null instead of an error, so
+  // the dead-link screen stays the same without a failed request behind it.
+  if (!data) throw new Error('ORDER_NOT_FOUND');
+  return data as CourierBasket;
+}
+
+/**
+ * When the courier took the delivery fee in cash. `courier_basket` stopped
+ * returning `delivery_fee_collected`, so the screen asked a field that no
+ * longer exists and the fee button showed even after the fee was taken. This
+ * reads the ledger row itself, so the button and the deliver gate agree with
+ * the server's own guard.
+ */
+export async function deliveryFeeState(orderId: string): Promise<{ collected_at: string | null; delivery_fee_cents: number }> {
+  const { data, error } = await supabase.rpc('order_delivery_fee_state', { p_order_id: orderId });
+  if (error) throw new Error(error.message);
+  const row = (data ?? {}) as { collected_at?: string | null; delivery_fee_cents?: number };
+  return { collected_at: row.collected_at ?? null, delivery_fee_cents: row.delivery_fee_cents ?? 0 };
+}
+
+/** Takes the whole basket. The server checks capacity, basket count and cash. */
+/** The delivery fee is cash from the customer at handover; taking it settles his earning. */
+export async function collectDeliveryFee(orderId: string): Promise<void> {
+  const { error } = await supabase.rpc('courier_collect_delivery_fee', { p_order_id: orderId });
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * «العميل مش راضي يدفع» و«مش راضي يدّي الكود»: المندوب واقف على الباب ومحتاج
+ * حركة. الأولوية للعلم على الأوردر نفسه (courier_flag_delivery_problem)، وده
+ * اللي الأوبس بيشوفه على اللوحة. لو الدالة لسه ما نزلتش، بنبلّغ على قناة
+ * التقارير عشان الدوسة ما تبقاش ميتة، والجملة اللي المندوب بيقراها بتتقال
+ * بعد ما الاتنين يردّوا.
+ */
+export async function flagDeliveryProblem(
+  orderId: string,
+  reason: 'customer_wont_pay' | 'customer_wont_give_code',
+): Promise<void> {
+  noteAction(`delivery problem: ${reason}`);
+  const { error } = await supabase.rpc('courier_flag_delivery_problem', {
+    p_order_id: orderId,
+    p_reason: reason,
+  });
+  if (!error) return;
+  // الفشل ما يبقاش نجاح: قبل كده كنا بنسجّل الخطأ ونكمّل، فالشاشة كانت بتقول
+  // «بلغنا الإدارة» والبلاغ ما وصلش. دلوقتي بنسجّله ونرمي، فالشاشة بتوقف
+  // والزرارين بيفضلوا مكانهم والمندوب يشوف إن البلاغ ما اتسجلش.
+  await reportError({
+    message: 'courier delivery problem',
+    screen: `basket/${orderId}`,
+    note: `${reason} (order flag failed: ${error.message.slice(0, 80)})`,
+    source: 'auto',
+  });
+  throw new Error(error.message);
+}
+
+export async function claimBasket(orderId: string): Promise<void> {
+  const { error } = await supabase.rpc('courier_claim_basket', { p_order_id: orderId });
+  if (error) throw new Error(error.message);
+}
+
+export async function rejectBasket(orderId: string): Promise<void> {
+  const { error } = await supabase.rpc('courier_reject_basket', { p_order_id: orderId });
+  if (error) throw new Error(error.message);
+}
+
+export async function setAvailability(available: boolean): Promise<void> {
+  const { error } = await supabase.rpc('courier_set_availability', { p_available: available });
+  if (error) throw new Error(error.message);
+}
+
+export async function setCourierLocation(lat: number, lng: number): Promise<void> {
+  const { error } = await supabase.rpc('courier_set_location', { p_lat: lat, p_lng: lng });
+  if (error) throw new Error(error.message);
+}
+
+/** Picked up from one shop. For a cash shop this also records that he paid it. */
+export async function pickupStop(orderShopId: string): Promise<void> {
+  const { error } = await supabase.rpc('order_shop_pickup', { p_order_shop_id: orderShopId });
+  if (error) throw new Error(error.message);
+}
+
+/** Today's net delivery earnings, and every trip behind the number. */
+export type CourierDayTrip = {
+  order_id: string;
+  code: string;
+  delivered_at: string;
+  kind: string;
+  fee_cents: number;
+  fee_recorded: boolean;
+  fee_collected: boolean;
+  stops: number;
+};
+/** مشوار كان في إيده واتلغى: بيفضل في سجله، والأجرة باينة اتسجلت ولا لأ. */
+export type CourierDayCancelled = {
+  order_id: string;
+  code: string;
+  status: string;
+  cancel_reason: string | null;
+  closed_at: string;
+  fee_cents: number;
+  fee_recorded: boolean;
+  picked_stops: number;
+};
+
+export type CourierDay = {
+  day_start: string;
+  trips: CourierDayTrip[];
+  cancelled_trips?: CourierDayCancelled[];
+  trips_count: number;
+  earning_cents: number;
+  unrecorded_count: number;
+  unrecorded_cents: number;
+  cash_in_hand_cents: number;
+};
+
+/** The counter resets at Cairo midnight. A trip with no recorded fee is counted
+ *  out loud instead of quietly leaving the total short. */
+export async function courierDay(): Promise<CourierDay> {
+  const { data, error } = await supabase.rpc('courier_day');
+  if (error) throw new Error(error.message);
+  return data as CourierDay;
+}
+
+/** Cash taken from the customer at the door, plus the delivery earning. */
+export async function collectCash(orderId: string): Promise<void> {
+  const { error } = await supabase.rpc('payment_collect_cash', { p_order_id: orderId });
+  if (error) throw new Error(error.message);
+}
+
+/** One shop's cash, for the stop whose money he is holding right now. */
+export async function collectCashStop(orderShopId: string): Promise<void> {
+  const { error } = await supabase.rpc('payment_collect_cash_stop', { p_order_shop_id: orderShopId });
+  if (error) throw new Error(error.message);
+}
+
+/** Closes the basket with the 4-digit code the customer reads at the door. */
+export async function deliverBasket(orderId: string, code: string): Promise<void> {
+  const { error } = await supabase.rpc('order_transition', {
+    p_order_id: orderId,
+    p_target: 'delivered',
+    p_code: code,
+  });
+  if (error) throw new Error(error.message);
+}
+
+const CLOSED = ['delivered', 'cancelled', 'failed'];
+
+/** The baskets this courier is carrying right now, ready or not. */
+export async function myActiveBaskets(courierId: string): Promise<Order[]> {
+  const { data, error } = await supabase
+    .from('orders')
+    .select('*, order_shops(*, order_items(*), shops(id, name, logo_url, phone))')
+    .eq('courier_id', courierId)
+    .not('status', 'in', `(${CLOSED.map((s) => `"${s}"`).join(',')})`)
+    .order('assigned_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Order[];
+}
+
+/**
+ * زرار «سيب الأوردر» مايظهرش قبل ما الدالة تبقى موجودة في الداتابيز (0140).
+ * زرار بيرمي غلط أسوأ من زرار مش موجود: بنفتحه أول ما الهجرة تتنفذ.
+ */
+export const COURIER_RELEASE_ENABLED = true;
+
+/**
+ * أسباب إن المندوب يسيب أوردر. القايمة دي متطابقة مع اللي في الداتابيز
+ * (courier_release_order بترفض أي سبب مش منها)، فما ينفعش يتفرقوا.
+ */
+export const COURIER_RELEASE_REASONS = [
+  'العجلة باظت.',
+  'مش قادر أوصل للمحل.',
+  'المحل مقفول أو مش موجود.',
+  'المنطقة مش آمنة دلوقتي.',
+  'حاجة طارئة عندي.',
+] as const;
+
+/**
+ * بيسيب الأوردر ويرجّعه يستنى مندوب تاني. الدالة في السيرفر بتاعتة: لو
+ * الأوردر اتساب خلاص بترجع من غير غلط، فالدوسة التانية على نت وحش ما بتعملش
+ * حاجة وما بتكسرش الشاشة.
+ */
+export async function releaseBasket(orderId: string, reason: string): Promise<void> {
+  const { error } = await supabase.rpc('courier_release_order', {
+    p_order_id: orderId,
+    p_reason: reason,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * آخر أوردر كان مع المندوب واتقفل. 0142 بتعتمد على last_courier_id اللي بيفضل
+ * بعد الإلغاء، فبترجّع الأوردر حتى لو التليفون كان مقفول وقت الإلغاء.
+ */
+export type RecentClosedOrder = {
+  id: string;
+  code: string;
+  status: string;
+  cancel_reason: string | null;
+  updated_at: string;
+  /**
+   * الأجرة اللي اتسجلت له على الأوردر ده، بالقروش. صفر معناها إنه ما استحقش
+   * حاجة (اتلغى قبل الاستلام)، وأي رقم أكبر معناها إن المنصة دفعتهوله بعد
+   * الاستلام. الكارت بيفرق بين الحالتين بالرقم ده، مش بالتخمين.
+   */
+  earning_cents: number;
+};
+
+export async function recentClosedOrder(): Promise<RecentClosedOrder | null> {
+  const { data, error } = await supabase.rpc('courier_recent_closed');
+  if (error) throw new Error(error.message);
+  return (data as RecentClosedOrder | null) ?? null;
+}
+
+/** أوردر كان في إيد المندوب واتقفل: بنجيب حالته وسببه عشان نقوله إيه اللي حصل. */
+export async function closedOrderBrief(
+  orderId: string,
+): Promise<{ id: string; code: string; status: string; cancel_reason: string | null; updated_at: string | null } | null> {
+  const { data, error } = await supabase
+    .from('orders')
+    .select('id, code, status, cancel_reason, updated_at')
+    .eq('id', orderId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as { id: string; code: string; status: string; cancel_reason: string | null; updated_at: string | null } | null) ?? null;
+}
+
+/** The customer's name and number, for the courier carrying this basket. */
+export async function courierCustomerContact(
+  orderId: string,
+): Promise<{ name: string | null; phone: string | null } | null> {
+  const { data, error } = await supabase.rpc('courier_customer_contact', { p_order_id: orderId });
+  if (error) throw new Error(error.message);
+  return (data as { name: string | null; phone: string | null } | null) ?? null;
+}
+
+/** The parcel photo the pickup step will not go through without. */
+export async function parcelSetPhoto(orderShopId: string, imagePath: string): Promise<void> {
+  const { error } = await supabase.rpc('parcel_set_photo', {
+    p_order_shop_id: orderShopId,
+    p_image_path: imagePath,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** The courier says the parcel in his hand is the one that was described. */
+export async function parcelConfirmMatch(orderShopId: string): Promise<void> {
+  const { error } = await supabase.rpc('parcel_confirm_match', { p_order_shop_id: orderShopId });
+  if (error) throw new Error(error.message);
+}
+
+/** The parcel is not what was described: it is cancelled with the reason on it. */
+export async function parcelRefuse(orderShopId: string, reason: string): Promise<void> {
+  const { error } = await supabase.rpc('parcel_refuse', {
+    p_order_shop_id: orderShopId,
+    p_reason: reason,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** تنبيه «أوردر مستني في منطقتك»: بيخلي المندوب متاح ويرجّعله السلة. */
+export async function acceptAvailabilityNudge(orderId: string): Promise<void> {
+  const { error } = await supabase.rpc('courier_accept_nudge', { p_order_id: orderId });
+  if (error) throw new Error(error.message);
+}

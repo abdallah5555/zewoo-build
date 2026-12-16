@@ -1,0 +1,19 @@
+# Cloudflare Pages headers for the web app.
+
+# The service worker and the manifest must never be cached for long, or a
+# phone keeps an old one after a deploy.
+/sw.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: no-cache
+
+# Hashed build files never change under the same name.
+/_expo/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/icons/*
+  Cache-Control: public, max-age=604800
+
+/splash/*
+  Cache-Control: public, max-age=604800

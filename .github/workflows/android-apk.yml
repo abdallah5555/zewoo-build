@@ -1,0 +1,343 @@
+name: android-apk
+# بناء APK على مشغّل GitHub المجاني، بعد ما EAS وقف على خطة الحساب المجانية.
+# المفتاح بيتولد جوه التشغيل، فمفيش سر في الريبو، والـAPK بيتوقّع في الآخر
+# عشان يتركب على الموبايل. المفتاح نفسه بيطلع كـartifact عشان أي بناء جاي
+# يستخدم نفس المفتاح بدل ما الموبايل يطلب شيل وتنزيل تاني.
+on:
+  workflow_dispatch:
+  # أي تعديل في الملف ده بيشغّل بناء، عشان نقدر نطلب APK من غير توكن GitHub.
+  push:
+    paths:
+      - '.ci/build-apk'
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 90
+    # المتغيرين دول بيتحقنوا في الحزمة وقت البناء. الويب بياخدهم من
+    # web-build، وAPK ما كانش بياخدهم خالص: src/lib/env.ts بيرمي استثناء لو
+    # مش موجودين، والرمية دي بتحصل وقت تحميل الوحدة — قبل ما React يتركب وقبل
+    # ما أي معالج أخطاء يتسجل. النتيجة: شاشة الفتح الأصلية تترسم وبعدها
+    # التطبيق يقفل، من غير أي رسالة. ده كان سبب إن مفيش APK فتح أبداً.
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: https://jgodjcugfzwrxhunvwof.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impnb2RqY3VnZnp3cnhodW52d29mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1OTgzMjIsImV4cCI6MjExMjE3NDMyMn0.FdrVI9AcF6Z5aP6tovERZtjCw4iXxIaxYDZG7L3wGUo
+    steps:
+      - uses: actions/checkout@v4
+      # العنوان مش دليل، الـdiff هو الدليل. كوميت عنوانه «0.4.17» مرة عدّى
+      # والـapp.json جواه لسه 0.4.16/28، فالبناء طلع versionName 0.4.16 ونشر
+      # فوق apk-0.4.16. الخطوة دي بتقرا الرقم من جوه الملف في الشجرة اللي
+      # بتتبني فعلاً، وبترفض البناء قبل أي دقيقة gradle لو الرقم مش أعلى من
+      # آخر إصدار منشور (version و versionCode الاتنين).
+      - name: the version must be new
+        id: version_guard
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # الرسالة بتتكتب على فرع build-status كمان (مش في لوج Actions بس)،
+          # عشان أي فشل هنا يبقى مقروء من غير توكن GitHub.
+          exec > >(tee -a /tmp/guard.log) 2>&1
+          # وقت كل خطوة بيتكتب هنا، و«record what happened» بينشره على
+          # build-status. من غير أرقام مفيش طريقة نعرف أين الوقت بيروح.
+          echo "guard_start $(date -u +%s)" > /tmp/times.txt
+          VER=$(node -p "require('./app.json').expo.version")
+          CODE=$(node -p "require('./app.json').expo.android.versionCode")
+          echo "app.json in the built tree: version=$VER versionCode=$CODE"
+          if gh release view "apk-${VER}" >/dev/null 2>&1; then
+            echo "::error::apk-${VER} موجود بالفعل — النسخة دي اتنشرت قبل كده. غيّر version و versionCode في app.json قبل أي بناء."
+            exit 1
+          fi
+          LAST=$(gh release list --limit 100 --json tagName \
+            --jq '[.[].tagName|select(test("^apk-[0-9]+\\.[0-9]+\\.[0-9]+$"))|sub("^apk-";"")]|sort_by(split(".")|map(tonumber))|last // ""')
+          if [ -z "$LAST" ]; then
+            echo "no previous release; nothing to compare against"
+            exit 0
+          fi
+          LASTBODY=$(gh release view "apk-${LAST}" --json body --jq .body || true)
+          LASTCODE=$(printf '%s' "$LASTBODY" | sed -n 's/.*versionCode \([0-9][0-9]*\).*/\1/p' | head -1)
+          echo "last release: version=$LAST versionCode=${LASTCODE:-unknown}"
+          python3 - "$VER" "$CODE" "$LAST" "${LASTCODE:-0}" <<'PYEOF'
+          import sys
+          newv, newc = tuple(int(x) for x in sys.argv[1].split('.')), int(sys.argv[2])
+          oldv, oldc = tuple(int(x) for x in sys.argv[3].split('.')), int(sys.argv[4])
+          if newv <= oldv:
+              print(f"::error::app.json version {sys.argv[1]} مش أعلى من آخر إصدار {sys.argv[3]}")
+              sys.exit(1)
+          if newc <= oldc:
+              print(f"::error::app.json versionCode {sys.argv[2]} مش أعلى من {sys.argv[4]} في آخر إصدار {sys.argv[3]}")
+              sys.exit(1)
+          print("ok: the version in app.json is newer than the last release")
+          PYEOF
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: install
+        id: install
+        run: |
+          npm ci --no-audit --no-fund
+          echo "install $(date -u +%s)" >> /tmp/times.txt
+      # فحص الأنواع قبل أي بناء. babel بيشيل الأنواع من غير ما يفحصها، فخطأ نوع
+      # بيمشي في صمت لحد ما الشاشة تفشل وقت التشغيل — وده بالظبط اللي بيخلّي
+      # «البناء نجح» مش دليل إن الكود سليم. الخطوة دي بتوقف البناء بدل كده.
+      - name: typecheck
+        id: tsc
+        # اللوج بيتكتب في /tmp/tsc.log عشان خطوة «record what happened» تنشره على
+        # فرع build-status — من غير كده فشل tsc جوه البناء بيبقى بلا نص خطأ.
+        run: |
+          set -o pipefail
+          npm run typecheck 2>&1 | tee /tmp/tsc.log
+          echo "tsc $(date -u +%s)" >> /tmp/times.txt
+      - name: prebuild android
+        id: prebuild
+        run: |
+          npx expo prebuild --platform android --no-install
+          echo "prebuild $(date -u +%s)" >> /tmp/times.txt
+      # المفتاح واحد ثابت في الريبو (KEYSTORE.md). مفيش توليد هنا خلاص:
+      # لو الملف مش موجود البناء يقف، لأن APK بمفتاح تاني مش تحديث للتطبيق
+      # المتسطّب، ده تطبيق تاني جنبه.
+      # مفتاح التوقيع مش في الريبو ده — الريبو ده عام. المفتاح وكلماته في أسرار
+      # الريبو (KEYSTORE_B64 و KEYSTORE_PROPERTIES_B64) وبيتكتب هنا وقت البناء
+      # وبس، ويتشال في آخر الخطوة. ممنوع يتعمله artifact أو يتطبع في أي log.
+      - name: keystore from secrets
+        id: keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PROPERTIES_B64: ${{ secrets.KEYSTORE_PROPERTIES_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "${KEYSTORE_B64:-}" || { echo "::error::KEYSTORE_B64 is missing in this repo's secrets"; exit 1; }
+          test -n "${KEYSTORE_PROPERTIES_B64:-}" || { echo "::error::KEYSTORE_PROPERTIES_B64 is missing in this repo's secrets"; exit 1; }
+          mkdir -p certs
+          printf '%s' "$KEYSTORE_B64" | base64 -d > certs/zewoo-release.keystore
+          printf '%s' "$KEYSTORE_PROPERTIES_B64" | base64 -d > certs/zewoo-release.keystore.properties
+          chmod 600 certs/zewoo-release.keystore certs/zewoo-release.keystore.properties
+          test -s certs/zewoo-release.keystore || { echo "::error::the keystore decoded to nothing"; exit 1; }
+          echo "keystore materialised from secrets"
+          echo "keystore $(date -u +%s)" >> /tmp/times.txt
+
+      # كاش gradle: ٤٢ من ٤٣ دقيقة في البناء هي gradle، وأغلبها شغل بيتكرر
+      # حرفيًا كل مرة (الاعتماديات، وكومبايل الـC++ بتاع الـNew Architecture).
+      # المفتاح على package-lock وapp.json وملفات gradle، والـrestore-keys بترجع
+      # لأقرب كاش قديم لو المفتاح اتغيّر، فما بنخسرش الكاش كله على تغيير صغير.
+      # لازم بعد prebuild لأن ملفات android/ مش موجودة قبله.
+      - name: cache gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            android/app/.cxx
+          # المفتاح ما فيهوش app.json: الملف ده بيتغير في كل نسخة (version + versionCode)،
+          # فالمفتاح عمره ما كان بيتطابق والـexact hit كان مستحيل بالتصميم. اللي بيتحسب
+          # هنا هو الحاجات اللي نادرًا بتتغير: الاعتماديات، ملفات الـbuild المولّدة من
+          # قالب expo، إصدار الـgradle، وإصدار الـJDK (لأن كاش gradle ما بينفعش عبر JDK
+          # مختلف). تغيير النسخة بيعمل كوميت جديد، فمش محتاج يبقى في المفتاح.
+          key: gradle-${{ runner.os }}-jdk17-temurin-${{ hashFiles('package-lock.json', 'android/build.gradle', 'android/settings.gradle', 'android/app/build.gradle', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      # الكاش المحلي بتاع gradle نفسه: بيمنع إعادة تنفيذ الـtasks اللي مدخلاتها
+      # ما اتغيرتش، وده اللي بيقصّر البناء التاني.
+      - name: turn on the gradle build cache
+        run: |
+          set -euo pipefail
+          GP=android/gradle.properties
+          test -f "$GP"
+          if ! grep -q '^org.gradle.caching=true' "$GP"; then
+            printf '\norg.gradle.caching=true\n' >> "$GP"
+          fi
+          grep -n 'org.gradle.caching' "$GP"
+
+      - name: build release
+        id: gradle
+        run: cd android && ./gradlew assembleRelease --no-daemon --build-cache
+      # حارس: البناء ما يوصلش للناس وهو ناقص إعداده. من غير المتغيرين،
+      # src/lib/env.ts بيرمي استثناء وقت تحميل الوحدة والتطبيق يقفل على شاشة
+      # الفتح — وده بالظبط اللي ضيّع الليلة كلها، لأن الملف المعطوب كان شكله
+      # زي السليم بالظبط.
+      - name: the bundle must carry its configuration
+        run: |
+          set -euo pipefail
+          BUNDLE=$(find android -name 'index.android.bundle' | head -1)
+          test -n "$BUNDLE" || { echo "::error::no index.android.bundle in the build output"; exit 1; }
+          echo "bundle: $BUNDLE ($(stat -c%s "$BUNDLE") bytes)"
+          if ! grep -aq "jgodjcugfzwrxhunvwof" "$BUNDLE"; then
+            echo "::error::the bundle does not contain the Supabase project ref. EXPO_PUBLIC_SUPABASE_URL was missing when the bundle was built, and this APK would close on the splash. Not signing or shipping it."
+            exit 1
+          fi
+          echo "ok: the bundle carries the Supabase project ref"
+          echo "gradle $(date -u +%s)" >> /tmp/times.txt
+
+      - name: sign
+        id: sign
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          $BT/zipalign -f 4 "$APK" android/app/build/outputs/apk/release/aligned.apk
+          KS=certs/zewoo-release.keystore
+          STOREPASS=$(sed -n 's/^storePassword=//p' certs/zewoo-release.keystore.properties)
+          ALIAS=$(sed -n 's/^alias=//p' certs/zewoo-release.keystore.properties)
+          $BT/apksigner sign --ks "$KS" --ks-pass "pass:$STOREPASS" --ks-key-alias "$ALIAS" --key-pass "pass:$STOREPASS" \
+            --out android/app/build/outputs/apk/release/zewoo.apk \
+            android/app/build/outputs/apk/release/aligned.apk
+          $BT/apksigner verify --print-certs android/app/build/outputs/apk/release/zewoo.apk | head -5
+          echo "sign $(date -u +%s)" >> /tmp/times.txt
+      - name: write the fingerprint into assetlinks
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          FP=$($BT/apksigner verify --print-certs android/app/build/outputs/apk/release/zewoo.apk | grep -i 'SHA-256' | head -1 | sed 's/.*: //')
+          echo "fingerprint $FP"
+          python3 - "$FP" <<'PYEOF'
+          import json,sys
+          fp=sys.argv[1].strip()
+          p='public/.well-known/assetlinks.json'
+          d=json.load(open(p,encoding='utf-8'))
+          d[0]['target']['package_name']='com.abdallah5555.zewoo'
+          d[0]['target']['sha256_cert_fingerprints']=[fp]
+          json.dump(d,open(p,'w',encoding='utf-8'),indent=2,ensure_ascii=False)
+          open(p,'a',encoding='utf-8').write("\n")
+          PYEOF
+          git config user.name "zewoo-build"
+          git config user.email "build@zewoo.local"
+          git add public/.well-known/assetlinks.json
+          git commit -m "assetlinks: the fingerprint of the key that signed this APK" || true
+          git pull --rebase -q origin main || true
+          git push origin HEAD:main || echo "push skipped"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zewoo-apk
+          path: |
+            android/app/build/outputs/apk/release/zewoo.apk
+      # النسخة لازم تنزل ملف .apk جاهز يتسطّب على طول، واسم الملف لازم يكون
+      # فيه رقم الإصدار: التليفون بيحفظ الملف باسمه، ولما كل النسخ تبقى
+      # «zewoo.apk» بيبقى مستحيل تعرف اللي في التنزيلات أنهي نسخة — وده بالظبط
+      # اللي خلّى «هو ثبّت النسخة الصح ولا لأ» سؤال مفتوح.
+      - name: publish the .apk as a release asset
+        id: pub_private
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VER=$(node -p "require('./app.json').expo.version")
+          CODE=$(node -p "require('./app.json').expo.android.versionCode")
+          SRC=android/app/build/outputs/apk/release/zewoo.apk
+          test -f "$SRC"
+          cp "$SRC" "zewoo-${VER}.apk"
+          TAG="apk-${VER}"
+          # ممنوع نستبدل نسخة منشورة. --clobber هو اللي حط ملفين مختلفين تحت نفس
+          # الرقم (0.4.16 القديمة والجديدة) من غير ما حد ياخد باله. لو الـtag
+          # موجود، البناء يفشل بصوت عالي بدل ما يكتب فوقه.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::$TAG موجود بالفعل — مش بنستبدل نسخة منشورة. غيّر الإصدار في app.json قبل البناء."
+            exit 1
+          fi
+          gh release create "$TAG" --title "زيو دليفري ${VER}" --notes "الإصدار ${VER} (versionCode ${CODE}) — من الكوميت ${GITHUB_SHA:0:7}."
+          gh release upload "$TAG" "zewoo-${VER}.apk"
+          gh release edit "$TAG" --notes "الإصدار ${VER} (versionCode ${CODE}) — من الكوميت ${GITHUB_SHA:0:7}.
+          ملف واحد، يتسطّب على طول من غير فك ضغط."
+          echo "released zewoo-${VER}.apk under $TAG"
+          echo "pub_private $(date -u +%s)" >> /tmp/times.txt
+      # نفس الملف بيتحط كمان على الريبو العام اللي بيخدم رابط التحميل للناس.
+      # اسم الأصل ثابت «zewoo.apk» والـrelease بيتم علّمه latest، فالرابط
+      # releases/latest/download/zewoo.apk بيفضل صح مع كل نسخة من غير تعديل.
+      # مفتاح خاص بالريبو العام، مش التوكن الافتراضي: GITHUB_TOKEN مش بيكتب
+      # على ريبو تاني.
+      - name: publish to the public download repo
+        id: pub_public
+        env:
+          PUBLIC_RELEASE_TOKEN: ${{ secrets.PUBLIC_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PUBLIC_RELEASE_TOKEN:-}" ]; then
+            echo "PUBLIC_RELEASE_TOKEN is not set in this repo — skipping the copy to zewoo-app."
+            echo "الـAPK اتنشر على المستودع ده (zewoo-build) وهو مستودع عام، فالملف قابل للتنزيل من الـrelease هنا."
+            echo "النسخة على zewoo-app مش هتتحدّث لحد ما التوكن يتحط في أسرار المستودع ده."
+            echo "pub_public skipped $(date -u +%s)" >> /tmp/times.txt
+            exit 0
+          fi
+          export GH_TOKEN="$PUBLIC_RELEASE_TOKEN"
+          VER=$(node -p "require('./app.json').expo.version")
+          TAG="apk-${VER}"
+          SRC=android/app/build/outputs/apk/release/zewoo.apk
+          test -f "$SRC"
+          cp "$SRC" zewoo.apk
+          # مسودة → رفع → تأكيد إن الملف موجود → بعد كده بس تنشر وتبقى latest.
+          # كده مفيش لحظة يكون فيها latest إصدار فاضي (404 على الرابط الدائم).
+          # نفس القاعدة على الريبو العام: نسخة موجودة = فشل، مش استبدال.
+          if gh release view "$TAG" -R abdallah5555/zewoo-app >/dev/null 2>&1; then
+            echo "::error::$TAG موجود بالفعل على الريبو العام — مش بنستبدل نسخة منشورة."
+            exit 1
+          fi
+          gh release create "$TAG" -R abdallah5555/zewoo-app --draft --title "زيو دليفري ${VER}" --notes "أحدث نسخة من التطبيق."
+          gh release upload "$TAG" zewoo.apk -R abdallah5555/zewoo-app
+          ASSET_SIZE=$(gh release view "$TAG" -R abdallah5555/zewoo-app --json assets --jq '[.assets[]|select(.name=="zewoo.apk")|.size]|first // 0')
+          if [ "${ASSET_SIZE:-0}" -lt 1000000 ]; then
+            echo "zewoo.apk مش موجود على $TAG (size=${ASSET_SIZE:-0}) — الإصدار هيفضل مسودة ومش هيبقى latest" >&2
+            exit 1
+          fi
+          # علّمها latest عشان releases/latest/download/zewoo.apk تشاور عليها — بعد ما الملف اتأكد.
+          gh release edit "$TAG" -R abdallah5555/zewoo-app --draft=false --latest
+          echo "published zewoo.apk (${ASSET_SIZE} bytes) to the public repo under $TAG"
+          echo "pub_public $(date -u +%s)" >> /tmp/times.txt
+
+      # بدون الخطوة دي كل فشل في البناء بيبقى بلا سبب مقروء: الوركفلو ده مش
+      # بيكتب لوج في أي مكان. بنكتب حالة كل خطوة (steps) على فرع build-status،
+      # فأول خطوة وقعت بتبان من غير ما نحتاج صفحة Actions.
+      - name: record what happened
+        if: always()
+        env:
+          STEPS_JSON: ${{ toJSON(steps) }}
+        run: |
+          set -uo pipefail
+          {
+            echo "job_status=${{ job.status }}"
+            echo "sha=${GITHUB_SHA}"
+            echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "--- steps ---"
+            printf '%s\n' "$STEPS_JSON"
+            echo "--- tsc.log (tail) ---"
+            tail -c 3000 /tmp/tsc.log 2>/dev/null || echo "(no tsc.log)"
+            echo "--- guard.log (tail) ---"
+            tail -c 2000 /tmp/guard.log 2>/dev/null || echo "(no guard.log)"
+            echo "--- step seconds ---"
+            python3 - <<'PYT'
+            import os
+            path = '/tmp/times.txt'
+            if not os.path.exists(path):
+                print('(no timings)')
+            else:
+                rows = [line.split() for line in open(path) if line.strip()]
+                start = None
+                prev = None
+                for row in rows:
+                    if len(row) < 2 or not row[1].isdigit():
+                        continue
+                    name, ts = row[0], int(row[1])
+                    if start is None:
+                        start = ts
+                        prev = ts
+                        print(f'{name}: 0s (start)')
+                        continue
+                    print(f'{name}: {ts - prev}s')
+                    prev = ts
+                if start is not None and prev is not None:
+                    print(f'--- total so far: {prev - start}s ---')
+            PYT
+          } > /tmp/status.txt
+          cd "$(mktemp -d)"
+          git init -q
+          git config user.name "Zewoo CI"
+          git config user.email "ci@zewoo.local"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git checkout -q -b build-status
+          cp /tmp/status.txt .
+          git add status.txt
+          git commit -q -m "build status ${GITHUB_SHA}"
+          git push -f -q origin build-status || echo "status push failed"
