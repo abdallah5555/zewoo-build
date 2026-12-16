@@ -42,6 +42,20 @@ jobs:
       EXPO_PUBLIC_SUPABASE_URL: https://jgodjcugfzwrxhunvwof.supabase.co
       EXPO_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impnb2RqY3VnZnp3cnhodW52d29mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1OTgzMjIsImV4cCI6MjExMjE3NDMyMn0.FdrVI9AcF6Z5aP6tovERZtjCw4iXxIaxYDZG7L3wGUo
     steps:
+      # أثر التشغيل: صف في ci_trace لكل خطوة، عشان نعرف الجوب واقف فين من غير
+      # ما حد يفتح GitHub ولا توكن. أسماء الأسرار بس — مفيش أي قيمة بتتكتب.
+      - name: trace · start
+        if: always()
+        continue-on-error: true
+        run: |
+          cat > /tmp/trace.json <<JSONEOF
+          {"job":"ota-publish","step":"start","status":"info","note":"run $GITHUB_RUN_ID sha $GITHUB_SHA event $GITHUB_EVENT_NAME"}
+          JSONEOF
+          curl -s -m 15 -X POST "$EXPO_PUBLIC_SUPABASE_URL/rest/v1/ci_trace" \
+            -H "apikey: $EXPO_PUBLIC_SUPABASE_ANON_KEY" \
+            -H "authorization: Bearer $EXPO_PUBLIC_SUPABASE_ANON_KEY" \
+            -H "content-type: application/json" --data @/tmp/trace.json > /dev/null
+
       - uses: actions/checkout@v4
 
       - name: check the two secrets
@@ -53,6 +67,18 @@ jobs:
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: trace · secrets-check
+        if: always()
+        continue-on-error: true
+        run: |
+          cat > /tmp/trace.json <<JSONEOF
+          {"job":"ota-publish","step":"secrets-check","status":"ready=${{ steps.gate.outputs.ready }}","note":"OTA_KEY_B64=${{ secrets.OTA_KEY_B64 != '' }} CERTIFICATE_PEM_B64=${{ secrets.CERTIFICATE_PEM_B64 != '' }} OTA_SIGNING_PASSPHRASE=${{ secrets.OTA_SIGNING_PASSPHRASE != '' }} CLOUDFLARE_API_TOKEN=${{ secrets.CLOUDFLARE_API_TOKEN != '' }} ready=${{ steps.gate.outputs.ready }}"}
+          JSONEOF
+          curl -s -m 15 -X POST "$EXPO_PUBLIC_SUPABASE_URL/rest/v1/ci_trace" \
+            -H "apikey: $EXPO_PUBLIC_SUPABASE_ANON_KEY" \
+            -H "authorization: Bearer $EXPO_PUBLIC_SUPABASE_ANON_KEY" \
+            -H "content-type: application/json" --data @/tmp/trace.json > /dev/null
 
       - uses: actions/setup-node@v4
         if: steps.gate.outputs.ready == 'true'
@@ -100,8 +126,21 @@ jobs:
           fi
 
       - name: export the JS bundle
+        id: exportbundle
         if: steps.gate.outputs.ready == 'true'
         run: npx expo export --platform android --output-dir /tmp/exp-android
+
+      - name: trace · export
+        if: always()
+        continue-on-error: true
+        run: |
+          cat > /tmp/trace.json <<JSONEOF
+          {"job":"ota-publish","step":"export","status":"${{ steps.exportbundle.outcome }}","note":"بناء حزمة الـJS (expo export)"}
+          JSONEOF
+          curl -s -m 15 -X POST "$EXPO_PUBLIC_SUPABASE_URL/rest/v1/ci_trace" \
+            -H "apikey: $EXPO_PUBLIC_SUPABASE_ANON_KEY" \
+            -H "authorization: Bearer $EXPO_PUBLIC_SUPABASE_ANON_KEY" \
+            -H "content-type: application/json" --data @/tmp/trace.json > /dev/null
 
       - name: does the shipped APK carry this runtime?
         id: shipped
@@ -124,12 +163,21 @@ jobs:
           RUNTIME=$(node -p "require('./app.json').expo.runtimeVersion")
           rm -rf /tmp/shipped && mkdir -p /tmp/shipped
           if ! gh release download --repo "$BUILD_REPO" --pattern apk-runtime.json --dir /tmp/shipped; then
+            printf '%s' '{"job":"ota-publish","step":"gateway","status":"error","note":"مفيش أصل apk-runtime.json على آخر release في abdallah5555/zewoo-build"}' > /tmp/trace.json
+            curl -s -m 15 -X POST "$EXPO_PUBLIC_SUPABASE_URL/rest/v1/ci_trace" -H "apikey: $EXPO_PUBLIC_SUPABASE_ANON_KEY" -H "authorization: Bearer $EXPO_PUBLIC_SUPABASE_ANON_KEY" -H "content-type: application/json" --data @/tmp/trace.json > /dev/null || true
             echo "::error::مفيش أصل apk-runtime.json على آخر release في $BUILD_REPO — مش بننشر تحديث من غير ما نعرف الـAPK اللي اتنشر بيحمل أي runtimeVersion."
             exit 1
           fi
           SHIPPED=$(node -p "require('/tmp/shipped/apk-runtime.json').runtimeVersion")
           SHIPPED_VER=$(node -p "require('/tmp/shipped/apk-runtime.json').version ?? '?'")
           echo "shipped APK $SHIPPED_VER · runtimeVersion $SHIPPED · bundle runtimeVersion $RUNTIME"
+          python3 - "$SHIPPED_VER" "$SHIPPED" "$RUNTIME" <<'PYEOF' > /tmp/trace.json
+          import json,sys
+          v,sh,ru=sys.argv[1:4]
+          print(json.dumps({"job":"ota-publish","step":"gateway","status":"match=true" if ru==sh else "match=false",
+            "note":f"release_asset=apk-runtime.json shipped_version={v} shipped_runtime={sh} bundle_runtime={ru}"}))
+          PYEOF
+          curl -s -m 15 -X POST "$EXPO_PUBLIC_SUPABASE_URL/rest/v1/ci_trace" -H "apikey: $EXPO_PUBLIC_SUPABASE_ANON_KEY" -H "authorization: Bearer $EXPO_PUBLIC_SUPABASE_ANON_KEY" -H "content-type: application/json" --data @/tmp/trace.json > /dev/null || true
           if [ "$RUNTIME" != "$SHIPPED" ]; then
             echo "::warning title=OTA publish skipped::الحزمة runtimeVersion $RUNTIME والـAPK اللي اتنشر ($SHIPPED_VER) runtimeVersion $SHIPPED — مفيش نشر. ده متوقع لحد ما الـAPK الجديد يتركّب."
             echo "match=false" >> "$GITHUB_OUTPUT"
@@ -150,7 +198,20 @@ jobs:
           echo "runtime=$RUNTIME" >> "$GITHUB_OUTPUT"
           node scripts/updates/publish.mjs --export /tmp/exp-android --channel preview --key /tmp/delivery-keys/private-key.pem --shipped-runtime "${{ steps.shipped.outputs.runtime }}" --shipped-source "apk-runtime.json من release الـAPK"
 
+      - name: trace · sign
+        if: always()
+        continue-on-error: true
+        run: |
+          cat > /tmp/trace.json <<JSONEOF
+          {"job":"ota-publish","step":"sign","status":"${{ steps.pub.outcome }}","note":"توقيع المانيفست وتسجيله في ota_publishes"}
+          JSONEOF
+          curl -s -m 15 -X POST "$EXPO_PUBLIC_SUPABASE_URL/rest/v1/ci_trace" \
+            -H "apikey: $EXPO_PUBLIC_SUPABASE_ANON_KEY" \
+            -H "authorization: Bearer $EXPO_PUBLIC_SUPABASE_ANON_KEY" \
+            -H "content-type: application/json" --data @/tmp/trace.json > /dev/null
+
       - name: deploy the updates site
+        id: deploy
         if: steps.gate.outputs.ready == 'true' && steps.shipped.outputs.match == 'true'
         working-directory: updates-site
         env:
@@ -210,3 +271,27 @@ jobs:
       - name: remove the temporary key
         if: always()
         run: rm -rf /tmp/delivery-keys /tmp/pass.txt /tmp/exp-android certs /tmp/shipped
+
+      - name: trace · upload
+        if: always()
+        continue-on-error: true
+        run: |
+          cat > /tmp/trace.json <<JSONEOF
+          {"job":"ota-publish","step":"upload","status":"${{ steps.deploy.outcome }}","note":"رفع الموقع على Cloudflare Pages (delivery-updates)"}
+          JSONEOF
+          curl -s -m 15 -X POST "$EXPO_PUBLIC_SUPABASE_URL/rest/v1/ci_trace" \
+            -H "apikey: $EXPO_PUBLIC_SUPABASE_ANON_KEY" \
+            -H "authorization: Bearer $EXPO_PUBLIC_SUPABASE_ANON_KEY" \
+            -H "content-type: application/json" --data @/tmp/trace.json > /dev/null
+
+      - name: trace · done
+        if: always()
+        continue-on-error: true
+        run: |
+          cat > /tmp/trace.json <<JSONEOF
+          {"job":"ota-publish","step":"done","status":"${{ job.status }}","note":"نهاية التشغيل"}
+          JSONEOF
+          curl -s -m 15 -X POST "$EXPO_PUBLIC_SUPABASE_URL/rest/v1/ci_trace" \
+            -H "apikey: $EXPO_PUBLIC_SUPABASE_ANON_KEY" \
+            -H "authorization: Bearer $EXPO_PUBLIC_SUPABASE_ANON_KEY" \
+            -H "content-type: application/json" --data @/tmp/trace.json > /dev/null

@@ -6,6 +6,11 @@ import { useI18n } from '../lib/i18n';
 import { color } from '../design/tokens';
 
 /**
+ * القاعدة التالتة: **مفيش ضغطة تضيع في السكوت**. أي دوسة يا إما بتنفّذ، يا إما
+ * الشاشة بتقول ليه لأ — وزرار مقفول بيبان مقفول، مش زرار بيدوس ويطنّش.
+ * واللوحة اللي بتفتح تحت حدود الشاشة = دوسة في السكوت: عشان كده `modal` هو
+ * الافتراضي على الويب، واللي بيسيبها جوّه الصف لازم يكون عارف ليه.
+ *
  * An action that cannot be undone does not fire on the tap that started it.
  *
  * The first tap only opens a panel that names exactly what is about to happen —
