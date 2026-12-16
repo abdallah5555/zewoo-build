@@ -16,6 +16,7 @@ import { useI18n } from '../../../src/lib/i18n';
 import { readableDbError } from '../../../src/lib/messages';
 import { areaLine, zoneName, getShop, listProducts, myShopsList, shopProductSold, type Product, type Shop, productPrepMinutes, verifiedShops } from '../../../src/lib/shops';
 import { shopOpenNow } from '../../../src/lib/shopHours';
+import { reportError } from '../../../src/lib/errorReport';
 import { ProductBadges, ProductPrice, ProductTile } from '../../../src/components/ProductSignals';
 import { Text } from '../../../src/components/Text';
 import { Icon } from '../../../src/components/Icon';
@@ -58,7 +59,27 @@ export default function ShopScreen() {
       setProducts(loadedProducts);
       // شارة «موثّق»: قراية منفصلة ومسامحة — لو فشلت الشارة تغيب وخلاص.
       setVerified(loadedShop ? (await verifiedShops([loadedShop.id]).catch(() => new Set<string>())).has(loadedShop.id) : false);
-      setOpenNow(loadedShop ? await shopOpenNow(loadedShop.id).catch(() => null) : null);
+      // «مش عارف» (الدالة رجعت null أو وقعت) تفضل «مش عارف»: الشاشة ما تقولش
+      // «مقفول» والزرار ما يتقفلش. السبب إن عطل واحد في الدالة كان بيقفل كل
+      // المحلات في نفس اللحظة. بنسجّلها كاقتراح (مش «مشكلة») عشان نعرف إن الفحص
+      // واقع من غير ما نضرب تنبيهات الأوبس في تليجرام على كل فتح صفحة.
+      let openState: boolean | null = null;
+      if (loadedShop) {
+        try {
+          openState = await shopOpenNow(loadedShop.id);
+        } catch {
+          openState = null;
+        }
+        if (openState === null) {
+          void reportError({
+            message: 'shop open state unknown',
+            note: `shop=${loadedShop.id}`,
+            source: 'auto',
+            type: 'suggestion',
+          }).catch(() => undefined);
+        }
+      }
+      setOpenNow(openState);
       setSold(await shopProductSold(id).catch(() => ({})));
       if (loadedShop?.seller_kind === 'home_kitchen') {
         setDayRows(await todayRows(loadedProducts.map((product) => product.id)));

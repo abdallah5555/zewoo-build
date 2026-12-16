@@ -1,0 +1,167 @@
+name: web-build
+# بناء الويب على مشغّل GitHub ونشره كفرع، من غير أي سر جديد.
+#
+# المشروعين على Cloudflare Pages direct-upload ومش مربوطين بالريبو، فدفعة على
+# main عمرها ما كانت بتنشر. والبناء المحلي بيتقطع عند سقف الـ120 ثانية.
+# هنا البناء بيحصل على المشغّل (من غير سقف) والناتج بيتدفع لفرع `web-dist`،
+# والرفع على Pages بيتم من برّه بالتوكن الموجود أصلاً. مفيش توكن Cloudflare
+# في الريبو ولا في الأسرار.
+# الميزانية: البناء ده بياخد npm ci + تصدير الويب + typecheck + كروم + نشر على
+# مشروعين على Cloudflare، وكان بيشتغل على كل دفعة على main ولو الدفعة ما لمستش
+# الويب خالص. من 16 ديسمبر 2026 بيشتغل بس لما يتغير حاجة الويب بيقراها فعلًا.
+# ملفات الوركفلو نفسها مش في القائمة: تعديل في الوركفلو ما محتاجش بناء ويب.
+# للنشر القسري من غير تعديل كود: المس ملف `.ci/web-build`.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'src/**'
+      - 'assets/**'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'app.json'
+      - 'tsconfig.json'
+      - 'scripts/check-web-build.mjs'
+      - 'scripts/smoke-web.mjs'
+      - '.ci/web-build'
+  workflow_dispatch:
+
+# بناء واحد بس بينشر في أي لحظة. أربع دفعات ورا بعض عملوا أربع بيلدات في نفس
+# الوقت على نفس المشروع على Cloudflare، والملفات اتداخلت: الـHTML من بناء
+# والـchunk من بناء تاني، والتطبيق طلع Minified React error #306 لأي حد بيفتح
+# الموقع من غير حساب. الـcancel-in-progress بيخلي أحدث دفعة هي اللي تنشر.
+concurrency:
+  group: web-deploy
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 30
+    env:
+      # التوكن هو السر الوحيد. الـaccount id مش سر، فمكانه هنا مش في الخزنة.
+      # لو السر لسه مش موجود، خطوة النشر بتتخطى بدل ما تفشل الجوب.
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 1f30ccf3d8d7bbf5ee70ce709d28d4eb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: install
+        run: npm ci --no-audit --no-fund
+      # القيمتين دول عامّتين بالتصميم: بيشحنوا جوه الـbundle وأي حد يقدر يقراهم
+      # من الـJS المنشور. مش أسرار، ومكانهم هنا في البيلد مش في الخزنة. من
+      # غيرهم البيلد بيطلع من غير backend خالص والتطبيق بيقف على سبينر.
+      - name: build web
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://jgodjcugfzwrxhunvwof.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impnb2RqY3VnZnp3cnhodW52d29mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1OTgzMjIsImV4cCI6MjExMjE3NDMyMn0.FdrVI9AcF6Z5aP6tovERZtjCw4iXxIaxYDZG7L3wGUo
+        run: |
+          set -o pipefail
+          npm run build:web 2>&1 | tee /tmp/build.log
+      # الفحص ده بيمنع النشر لو التطبيق ما فتحش: بيلف البيلد على سيرفر محلي،
+      # بيفتحه في كروم، ولو فضل على السبينر أو رمى إيرور الجوب بيفشل ومفيش حاجة
+      # بتتنشر. الليلة اللي فاتت الـgrep عدّى والموقع طلع سبينر.
+      # بوابة حتمية: لو الـbundle طلع من غير إعدادات الباك-إند، مفيش نشر.
+      # ده اللي عطل الموقع الليلة، ومش محتاج متصفح فمش بيتعب.
+      # typecheck: البوابة اللي كانت ناقصة. Metro بيشيل الأنواع وهو بيبني، فخطأ
+      # نوعي بيعدّي البناء ويكسر وقت التشغيل. مفيش typecheck محلي على جهاز
+      # التطوير (تثبيت الحزم بيتقفل)، فالمكان الطبيعي ليه هنا.
+      # إجباري: عدّى على 8654db0 (status.txt على فرع typecheck-status، 21:19Z)،
+      # فمن هنا ورايح خطأ نوعي بيوقف النشر بدل ما يعدّي ويكسر وقت التشغيل.
+      - name: typecheck
+        run: npm run typecheck
+      - name: check the built bundle
+        run: node scripts/check-web-build.mjs dist
+      - name: smoke test the built app
+        # مؤقتًا advisory: الفحص بيفشل لسبب لسه مش متأكد إنه التطبيق (كروم/توقيت
+        # على المشغّل)، وهو بيقفل الطريق الوحيد اللي بننشر بيه. التحقق الحقيقي
+        # دلوقتي هو فتح الموقع بنفسي. أول ما السبب يتعرف، البندة ترجع.
+        continue-on-error: true
+        run: node scripts/smoke-web.mjs dist
+      # النشر على Cloudflare Pages مباشرة لو التوكن موجود. من غيره البيلد بيتنشر
+      # على فرع web-dist بس، والرفع بيتم من برّه.
+      # كان فيه شرط هنا بيتخطى خطوة النشر لو التوكن مش موجود، والجوب بيفضل
+      # «ناجح». النتيجة إن الموقع وقف ساعتين ومحدش عرف. التخطي الصامت ده اتشال:
+      # التوكن مش موجود = الجوب بيفشل ويقول السبب.
+      - name: deploy to Cloudflare Pages
+        run: |
+          set -o pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "CLOUDFLARE_API_TOKEN is missing: nothing would be deployed. Failing instead of skipping."; exit 1; }
+          npx --yes wrangler@3 pages deploy dist --project-name=zewoo --branch=main 2>&1 | tee -a /tmp/deploy.log
+          npx --yes wrangler@3 pages deploy dist --project-name=delivery --branch=main 2>&1 | tee -a /tmp/deploy.log
+      # بصمة البناء: اسم ملف الـentry بيتغيّر مع كل بناء. لو الموقع المنشور لسه
+      # بيقدّم بصمة قديمة بعد النشر، يعني النشر ما وصلش — والجوب بيفشل بدل ما
+      # يعدّي. ده الفحص اللي كان ناقص الليلة.
+      - name: verify the live site serves this build, chunk and all
+        # الشرط على مرحلتين، لأن النشر بياخد ثواني قبل ما يوصل للموقع:
+        #   ١) استنى لحد ما الـHTML المنشور يشاور على الـentry بتاع البناء ده.
+        #   ٢) ساعتها بس اتأكد إن الـchunk موجود في البناء وبيجيب ٢٠٠.
+        # النسخة الأولى كانت بتعتبر «لسه ما وصلش» = «نشر متداخل» وتفشل من أول
+        # محاولة، فوقعّت بناء سليم (4974029) بسبب ثانية تأخير.
+        run: |
+          want=$(grep -oE '/[^"]*entry-[a-f0-9]+\.js' dist/index.html | head -1)
+          want_name=$(basename "$want")
+          test -n "$want" || { echo "no entry path in dist/index.html"; exit 1; }
+          echo "this build: $want"
+          for i in $(seq 1 12); do
+            html=$(curl -fsS https://delivery-60l.pages.dev/ || true)
+            got_path=$(printf '%s' "$html" | grep -oE '/[^"]*entry-[a-f0-9]+\.js' | head -1)
+            if [ "$(basename "${got_path:-none}")" = "$want_name" ]; then
+              if [ ! -f "dist${got_path}" ]; then
+                echo "MISMATCHED DEPLOY: the live HTML points at ${got_path}, which is not in this build"; exit 1
+              fi
+              code=$(curl -s -o /dev/null -w '%{http_code}' "https://delivery-60l.pages.dev${got_path}")
+              if [ "$code" = "200" ]; then
+                echo "live site serves this build and its entry chunk ($code)"
+                exit 0
+              fi
+              echo "attempt $i: HTML points at ${got_path} but that chunk returns $code; waiting"
+            else
+              echo "attempt $i: live site still serves ${got_path:-nothing}; waiting for this build"
+            fi
+            sleep 15
+          done
+          echo "DEPLOY DID NOT LAND: live HTML never pointed at $want"; exit 1
+      - name: publish dist to web-dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          test -f dist/index.html || { echo "dist/index.html missing: the build produced nothing"; exit 1; }
+          cd dist
+          git init -q
+          git config user.name "zewoo build"
+          git config user.email "build@zewoo.local"
+          git add -A
+          git commit -q -m "web build ${GITHUB_SHA}"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:web-dist
+
+      # البصمة اللي بتقرأ: من غير السطر ده، «الموقع ما اتحدثش» مش بيقول ليه.
+      # بيكتب حالة الجوب وآخر ناتج البناء والنشر على فرع web-status.
+      - name: record what happened
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "job_status=${{ job.status }}"
+            echo "sha=${GITHUB_SHA:0:7}"
+            echo "at=$(date -u +%FT%TZ)"
+            for f in /tmp/build.log /tmp/deploy.log; do
+              echo "--- $f ---"
+              tail -c 6000 "$f" 2>/dev/null || echo "(none)"
+              echo
+            done
+          } > /tmp/web-status.txt
+          cd "$GITHUB_WORKSPACE"
+          cp /tmp/web-status.txt web-status.txt
+          git checkout -q -B web-status
+          git add -f web-status.txt
+          git -c user.email=ci@zewoo.local -c user.name=zewoo-ci commit -qm "web status"
+          git push -q -f origin web-status

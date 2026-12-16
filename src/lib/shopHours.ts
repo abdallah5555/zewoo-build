@@ -111,10 +111,19 @@ export async function clearShopHours(shopId: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-/** نفس حساب الحارس بالظبط، من السيرفر. */
-export async function shopOpenNow(shopId: string): Promise<boolean> {
+/**
+ * نفس حساب الحارس بالظبط، من السيرفر. بيرجّع `null` لما السيرفر ما يردّش حالة
+ * معروفة — وده **مش** «مقفول».
+ *
+ * ليه: قبل كده `data === true` كانت بتحوّل أي رد مش `true` (بما فيه `null`)
+ * لـ«مقفول». يعني عطل واحد في الدالة كان بيقفل كل المحلات في التطبيق في نفس
+ * اللحظة، والعميل يشوف «مقفول دلوقتي» على محل شغال. «مش عارف» تفضل «مش عارف»،
+ * والسيرفر لسه بيرفض الأوردر بـ`SHOP_CLOSED_NOW` لما يعرف فعلًا إنه مقفول.
+ */
+export async function shopOpenNow(shopId: string): Promise<boolean | null> {
   const { data, error } = await supabase.rpc('shop_open_now', { p_shop_id: shopId });
   if (error) throw new Error(error.message);
+  if (data === null || data === undefined) return null;
   return data === true;
 }
 
@@ -138,6 +147,10 @@ export async function shopsOpenNow(ids: string[]): Promise<Map<string, boolean>>
   if (unique.length === 0) return new Map();
   const { data, error } = await supabase.rpc('shops_open_now', { p_ids: unique });
   if (error) return new Map();
-  const rows = (data ?? []) as { shop_id: string; open_now: boolean }[];
-  return new Map(rows.map((row) => [row.shop_id, row.open_now === true]));
+  const rows = (data ?? []) as { shop_id: string; open_now: boolean | null }[];
+  // صف بحالة `null` معناه «مش عارف»، مش «مقفول»: بنسيبه بره الخريطة عشان الشارة
+  // تطلع «—» مش «مقفول دلوقتي». نفس قاعدة صفحة المحل.
+  return new Map(
+    rows.filter((row) => row.open_now === true || row.open_now === false).map((row) => [row.shop_id, row.open_now === true]),
+  );
 }
