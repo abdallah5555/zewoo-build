@@ -173,6 +173,17 @@ const manifestBody = JSON.stringify(manifest);
 await writeFile(path.join(manifestDir, `${runtime}.json`), manifestBody);
 await writeFile(path.join(outDir, 'updates', `${id}.json`), manifestBody);
 
+// التطبيق بيبعت اسم القناة اللي في إعداده، وإحنا مش عارفينه وقت البناء. لو بعت
+// «production» والدالة مالقيتش ملف بالقناة دي، بترجع فاضي والتحديث ما بيوصلش
+// من غير أي رسالة. فالمانيفست بيتكتب على القناتين **بنفس البايتات ونفس الـid**.
+const CHANNEL_ALIASES = ['preview', 'production'];
+for (const alias of CHANNEL_ALIASES) {
+  if (alias === channel) continue;
+  const dir = path.join(outDir, 'manifests', alias);
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, `${runtime}.json`), manifestBody);
+}
+
 // توقيع المانيفست بالمفتاح الخاص. الهيدر اللي السيرفر بيرجّعه اسمه expo-signature
 // وبيكون بالشكل: sig="<base64>", keyid="main", alg="rsa-v1_5-sha256"
 let signatureHeader = null;
@@ -188,11 +199,21 @@ if (keyPath) {
   signatureHeader = `sig="${sig}", keyid="${keyId}", alg="${KEY_ALG}"`;
   await writeFile(path.join(manifestDir, `${runtime}.sig`), signatureHeader);
   await writeFile(path.join(outDir, 'updates', `${id}.sig`), signatureHeader);
+  for (const alias of CHANNEL_ALIASES) {
+    if (alias === channel) continue;
+    const dir = path.join(outDir, 'manifests', alias);
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, `${runtime}.sig`), signatureHeader);
+  }
 } else {
   // نشر من غير مفتاح: لازم نشيل أي توقيع قديم، وإلا السيرفر هيبعت توقيع
   // مش بتاع المانيفست الجديد والتطبيق هيرفض التحديث من غير ما حد يفهم ليه.
   const { rm } = await import('node:fs/promises');
   await rm(path.join(manifestDir, `${runtime}.sig`), { force: true });
+  for (const alias of CHANNEL_ALIASES) {
+    if (alias === channel) continue;
+    await rm(path.join(outDir, 'manifests', alias, `${runtime}.sig`), { force: true });
+  }
 }
 
 const historyPath = path.join(manifestDir, `${runtime}.history.json`);

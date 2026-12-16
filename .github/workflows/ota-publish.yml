@@ -25,6 +25,8 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'app.json'
+      - 'scripts/updates/**'
+      - 'updates-site/**'
   workflow_dispatch:
 
 concurrency:
