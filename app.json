@@ -119,6 +119,6 @@
         "alg": "rsa-v1_5-sha256"
       }
     },
-    "runtimeVersion": "1"
+    "runtimeVersion": "0.4.23"
   }
 }

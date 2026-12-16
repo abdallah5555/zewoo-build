@@ -26,6 +26,15 @@ on:
       - 'package-lock.json'
       - 'app.json'
   workflow_dispatch:
+    inputs:
+      runtime_override:
+        description: 'انشر لـruntime معيّن بدل اللي جوه الـAPK المنشور (مثال: 0.4.23). سيبها فاضية في الحالة العادية.'
+        required: false
+        default: ''
+      channel_override:
+        description: 'القناة: preview أو production. فاضية = preview.'
+        required: false
+        default: ''
 
 concurrency:
   group: ota-publish
@@ -128,6 +137,11 @@ jobs:
             exit 1
           fi
           SHIPPED=$(node -p "require('/tmp/shipped/apk-runtime.json').runtimeVersion")
+          OVERRIDE='${{ inputs.runtime_override }}'
+          if [ -n "$OVERRIDE" ]; then
+            echo "::warning title=OTA runtime override::بننشر على runtime $OVERRIDE بتجاوز صريح، والـAPK المنشور على $SHIPPED."
+            SHIPPED="$OVERRIDE"
+          fi
           SHIPPED_VER=$(node -p "require('/tmp/shipped/apk-runtime.json').version ?? '?'")
           echo "shipped APK $SHIPPED_VER · runtimeVersion $SHIPPED · bundle runtimeVersion $RUNTIME"
           if [ "$RUNTIME" != "$SHIPPED" ]; then
@@ -148,7 +162,7 @@ jobs:
         run: |
           RUNTIME=$(node -p "require('./app.json').expo.runtimeVersion")
           echo "runtime=$RUNTIME" >> "$GITHUB_OUTPUT"
-          node scripts/updates/publish.mjs --export /tmp/exp-android --channel preview --key /tmp/delivery-keys/private-key.pem --shipped-runtime "${{ steps.shipped.outputs.runtime }}" --shipped-source "apk-runtime.json من release الـAPK"
+          node scripts/updates/publish.mjs --export /tmp/exp-android --channel "${{ inputs.channel_override || 'preview' }}" --key /tmp/delivery-keys/private-key.pem --shipped-runtime "${{ steps.shipped.outputs.runtime }}" --shipped-source "apk-runtime.json من release الـAPK"
 
       - name: deploy the updates site
         if: steps.gate.outputs.ready == 'true' && steps.shipped.outputs.match == 'true'
