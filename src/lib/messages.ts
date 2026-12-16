@@ -430,6 +430,28 @@ export function readableDbError(raw: string | null | undefined): string {
       'سجّل أجرة التوصيل الأول، وبعدها الأوردر يقفل.',
     );
   }
+  // بيانات الموتوسيكل: السيرفر بيرفض الحفظ كله لو النوع ناقص، فالرسالة
+  // بتقول الخطوة اللي بعدها بدل ما تقول كود.
+  if (key === 'VEHICLE_MODEL_REQUIRED') {
+    return say('Write the motorcycle model first.', 'اكتب نوع الموتوسيكل الأول، وبعدها رقم اللوحة.');
+  }
+  if (key === 'VEHICLE_MODEL_TOO_LONG') {
+    return say('The model name is too long.', 'اسم الموتوسيكل طويل أوي. اكتبه أقصر.');
+  }
+  if (key === 'PLATE_TOO_LONG') {
+    return say('That plate number is too long.', 'رقم اللوحة طويل أوي. اكتبه زي ما هو على اللوحة.');
+  }
+  // الحجم أكبر من حد الباكت (١٠ ميجا): بنقول الحد قبل ما يعيد المحاولة.
+  if (key.startsWith('UPLOAD_TOO_LARGE')) {
+    return say(
+      'This photo is bigger than the limit (10 MB). Pick a smaller one.',
+      'الصورة أكبر من الحد (١٠ ميجا). جرّب صورة أصغر.',
+    );
+  }
+  // فشل رفع من السيرفر: أي فشل بيقول للمستخدم إن الصورة ما اترفعتش ويفضل مكانه.
+  if (key.startsWith('UPLOAD_FAILED')) {
+    return say('The photo did not upload. Try again.', 'الصورة ما اترفعتش، جرّب تاني.');
+  }
   // رفع مستند فشل قبل ما يوصل للسيرفر: دي حالة الملف بس.
   if (key === 'UPLOAD_READ_FAILED' || key.includes('ERR_FILE_NOT_FOUND')) {
     return say(

@@ -1,0 +1,12 @@
+{
+  "runtimeVersion": "0.4.3",
+  "version": "0.4.2",
+  "versionCode": 15,
+  "apk_sha256": "a9867132386584aed3b751663212ca21d82f6b9d6b7858bda73a1e7a025c41e0",
+  "apk_bytes": 103836474,
+  "built_from_commit": "c055341",
+  "android_apk_run_id": 49444559443,
+  "release": "https://github.com/abdallah5555/delivery/releases/tag/apk-0.4.2",
+  "shipped_at": "2026-12-15T03:09:00Z",
+  "note": "الـAPK الوحيد اللي حد أكد إنه فتح على موبايله: 0.4.2، runtimeVersion 0.4.3، اللي اتبعت له 05:10 ورد 05:32 إن التطبيق فتح. 0.4.5 و0.4.6 اتبنوا واتنشروا كملفات بس محدش أكد إنهم اشتغلوا، فمش مسجلين هنا. بيتحدّث بإيد لما حد يقول إن نسخة فتحت."
+}

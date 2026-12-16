@@ -121,7 +121,7 @@ export function ReviewStatus({
                     موافقة عمرها ما هتيجي. */}
                 {docs.some((d) => d.kind === item.kind) ? (
                   <Note tone="warn">
-                    المستند ده مطلوب عشان حسابك يتوافق، فمش هتقدر تتوافق من غيره. لو معاك، ارفعه من هنا.
+                    المستند ده مطلوب، ومش معاك. هيتبعت للمراجعة، والقرار بيرجع لفريقنا — لو لقيته بعدين، ارفعه من هنا في أي وقت.
                   </Note>
                 ) : null}
               </>
@@ -171,6 +171,9 @@ export function DocumentList({ role, vehicle, homeKitchen, state, onChanged }: {
     : SHOP_OPTIONAL_DOCS;
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // خطأ لكل خانة لوحدها. قبل كده كان خطأ واحد مشترك: أي محاولة جديدة
+  // بتمسحه، وفشل صورة فوق في القايمة كان بيختفي لما المستخدم يجرّب اللي بعدها.
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const sections =
     role === 'courier'
       ? courierDocGroups(vehicle ?? 'motorcycle')
@@ -214,6 +217,16 @@ export function DocumentList({ role, vehicle, homeKitchen, state, onChanged }: {
   // نفس قايمة المطلوب اللي السيرفر بيستخدمها — مصدر واحد للحقيقة.
   const requiredKinds = docs.map((d) => d.kind);
 
+  const clearError = (kind: string) =>
+    setErrors((prev) => {
+      if (!(kind in prev)) return prev;
+      const next = { ...prev };
+      delete next[kind];
+      return next;
+    });
+  const failError = (kind: string, caught: unknown) =>
+    setErrors((prev) => ({ ...prev, [kind]: readableDbError((caught as Error)?.message) }));
+
   async function pick(kind: string) {
     // بنفتح المنتقي قبل أي حاجة تانية، زي زرار اللوجو بالظبط: المتصفح بيفتح
     // نافذة الملفات من نفس الدوسة، وأي شغل قبلها (state update) بيخلي الدوسة
@@ -221,14 +234,14 @@ export function DocumentList({ role, vehicle, homeKitchen, state, onChanged }: {
     // المسارين، وده اللي جربناه.
     const picking = pickImage({ quality: 0.7 });
     setBusy(kind);
-    setError(null);
+    clearError(kind);
     try {
       const picked = await picking;
       if (!picked) return;
       await uploadDocument(kind, picked.uri, picked.mimeType, picked.file);
       onChanged();
     } catch (caught) {
-      setError(readableDbError((caught as Error).message));
+      failError(kind, caught);
     } finally {
       setBusy(null);
     }
@@ -240,12 +253,12 @@ export function DocumentList({ role, vehicle, homeKitchen, state, onChanged }: {
    */
   async function pickFile(kind: string, file: File) {
     setBusy(kind);
-    setError(null);
+    clearError(kind);
     try {
       await uploadDocument(kind, URL.createObjectURL(file), file.type || null, file);
       onChanged();
     } catch (caught) {
-      setError(readableDbError((caught as Error).message));
+      failError(kind, caught);
     } finally {
       setBusy(null);
     }
@@ -253,12 +266,12 @@ export function DocumentList({ role, vehicle, homeKitchen, state, onChanged }: {
 
   async function decline(kind: string) {
     setBusy(kind);
-    setError(null);
+    clearError(kind);
     try {
       await declineDocument(kind);
       onChanged();
     } catch (caught) {
-      setError(readableDbError((caught as Error).message));
+      failError(kind, caught);
     } finally {
       setBusy(null);
     }
@@ -281,6 +294,9 @@ export function DocumentList({ role, vehicle, homeKitchen, state, onChanged }: {
           : t('documentsBody')}
       </P>
       {error ? <Note tone="danger">{error}</Note> : null}
+      {role !== 'shop' ? (
+        <P muted style={text}>أقصى حجم للصورة ١٠ ميجا. لو أكبر من كده، صوّرها تاني بجودة أقل.</P>
+      ) : null}
       {leftTotal > 0 ? (
         <Note tone="warn">{t('docsRemainingTotal', { n: leftTotal, total: requiredDocs.length })}</Note>
       ) : null}
@@ -318,7 +334,9 @@ export function DocumentList({ role, vehicle, homeKitchen, state, onChanged }: {
                   موجود وحد رفضه، لأن «مرفوض» على حاجة عمرها ما اترفعت
                   بتقرا كأنه هو اللي اترفض. */}
               {declined ? (
-                <Badge label={t('docDeclined')} tone="muted" />
+                // «معنديش» حالة مسجّلة، مش خانة فاضية: ليها لون واسم،
+                // والزرار اللي تحتها بيرجّعها لو غيّر رأيه.
+                <Badge label={t('docDeclinedSaved')} tone="warn" />
               ) : sent ? (
                 <Badge
                   label={
@@ -332,6 +350,7 @@ export function DocumentList({ role, vehicle, homeKitchen, state, onChanged }: {
                 />
               ) : null}
             </View>
+            {errors[doc.kind] ? <Note tone="danger">{errors[doc.kind]}</Note> : null}
             {sent?.status === 'rejected' ? (
               <P muted style={text}>
                 {t('itemActionRejected')}
@@ -347,11 +366,11 @@ export function DocumentList({ role, vehicle, homeKitchen, state, onChanged }: {
                     المستند يبان ميت والتاني (اللوجو/صور الأصناف) شغّال. */}
                 {Platform.OS === 'web' ? (
                   <View style={{ position: 'relative' }}>
-                    <Btn small kind="ghost" label={sent && !declined ? t('docReplace') : t('docUpload')} busy={busy === doc.kind} onPress={() => {}} />
+                    <Btn small kind={declined ? 'primary' : 'ghost'} label={declined ? t('docUndoDecline') : sent ? t('docReplace') : t('docUpload')} busy={busy === doc.kind} onPress={() => {}} />
                     <input
                       type="file"
                       accept="image/*"
-                      aria-label={sent && !declined ? t('docReplace') : t('docUpload')}
+                      aria-label={declined ? t('docUndoDecline') : sent ? t('docReplace') : t('docUpload')}
                       disabled={busy === doc.kind}
                       onChange={(event) => {
                         const file = event.currentTarget.files && event.currentTarget.files[0];
@@ -370,7 +389,7 @@ export function DocumentList({ role, vehicle, homeKitchen, state, onChanged }: {
                     />
                   </View>
                 ) : (
-                  <Btn small kind="ghost" label={sent && !declined ? t('docReplace') : t('docUpload')} busy={busy === doc.kind} onPress={() => pick(doc.kind)} />
+                  <Btn small kind={declined ? 'primary' : 'ghost'} label={declined ? t('docUndoDecline') : sent ? t('docReplace') : t('docUpload')} busy={busy === doc.kind} onPress={() => pick(doc.kind)} />
                 )}
               </View>
               {doc.licence && !declined ? (

@@ -307,7 +307,29 @@ export async function uploadDocument(
   const { error: uploadError } = await supabase.storage
     .from('documents')
     .upload(path, blob, { upsert: true, contentType: type });
-  if (uploadError) throw uploadError;
+  if (uploadError) {
+    // أي فشل رفع لازم يطلع للمستخدم بجملة عربية على نفس الخانة، مش صامت.
+    // الحجم أكبر من حد الباكت (١٠ ميجا) له رسالته، والباقي «جرّب تاني».
+    const detail = String(uploadError.message ?? '');
+    if (/exceeded the maximum allowed size|too large|payload|413/i.test(detail)) {
+      throw new Error('UPLOAD_TOO_LARGE');
+    }
+    throw new Error(`UPLOAD_FAILED ${detail}`.trim());
+  }
+
+  // قبل ما نكتب الصف: نتأكد إن الملف موجود فعلًا في التخزين. صف مستند من غير
+  // ملف بيطمّن المندوب ويخلّي المراجع يكتشف إن مفيش حاجة — ده أسوأ من رسالة
+  // فشل. بنفشل بس لما نعرف يقينًا إن الملف مش موجود: لو التخزين رفض القراءة
+  // نفسها، بنكمّل زي الأول.
+  const { data: listed, error: listError } = await supabase.storage
+    .from('documents')
+    .list(userId, { limit: 100, search: `${kind}.` });
+  if (!listError && Array.isArray(listed)) {
+    const name = `${kind}.${ext}`;
+    if (!listed.some((row) => row.name === name)) {
+      throw new Error('UPLOAD_FAILED الملف مش في التخزين بعد الرفع');
+    }
+  }
 
   const { error } = await supabase.rpc('save_my_document', { p_kind: kind, p_path: path });
   if (error) throw error;

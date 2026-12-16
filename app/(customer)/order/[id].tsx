@@ -24,6 +24,7 @@ import {
   orderCancelWho,
   orderCourierContact,
   orderDeliveryFeeState,
+  orderIdByCode,
   orderPaymentChoice,
   orderShopPayment,
   orderTransition,
@@ -98,7 +99,11 @@ export default function OrderDetail() {
     if (!id) return;
     try {
       setError(null);
-      const found = await getOrder(id);
+      // اللينك ممكن يبقى بكود الأوردر (#PJSF) زي ما بيتبعت في الرسايل، مش
+      // بالـuuid. من غير التحويل ده الشاشة بتقول «مش متاح» لصاحب الأوردر.
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      const realId = isUuid ? id : await orderIdByCode(id);
+      const found = realId ? await getOrder(realId) : null;
       setOrder(found);
       setCode(found ? await getOrderCode(found.id) : null);
       setCourier(found?.courier_id ? await orderCourierContact(found.id).catch(() => null) : null);
@@ -364,6 +369,18 @@ export default function OrderDetail() {
         {dayTime(order.placed_at)}
       </P>
       {error ? <Note tone="danger">{error}</Note> : null}
+      {/* سبب الإلغاء بالنص اللي جاي من السيرفر — مش كود. الأوردر اللي المحل
+          ما ردش عليه بيقول للعميل إنه اتلغى وإن مفيش دفع، والزرار بيرجّعه
+          للمحل نفسه بضغطة بدل ما يدوّر عليه تاني. */}
+      {dead && order.cancel_reason ? <Note tone="danger">{order.cancel_reason}</Note> : null}
+      {/* حالة انتظار واضحة بدل شاشة ساكتة: العميل يعرف مين اللي متأخر،
+          ويعرف إن الأوردر بيتلغي لوحده لو المحل ما ردش. */}
+      {order.status === 'placed' ? (
+        <Note tone="warn">بنستنى المحل يرد على الأوردر. لو ما ردش، الأوردر بيتلغي لوحده ومحصلش أي دفع.</Note>
+      ) : null}
+      {order.status === 'cancelled' && firstShopId ? (
+        <Btn label="اطلبه تاني" onPress={() => router.push(`/shop/${firstShopId}` as never)} />
+      ) : null}
       {/* أوردر ملغي أو خلص خلاص: مفيش حاجة بتتحرك ومفيش مندوب جاي، فطمأنة
           الإشعارات فوقه كانت بتوعد بحاجة مش موجودة. */}
       {!dead && order.status !== 'delivered' ? (

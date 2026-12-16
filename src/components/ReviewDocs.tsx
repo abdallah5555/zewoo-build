@@ -102,6 +102,11 @@ export function ReviewDocs({
   const pendingDocs = docs.filter(
     (doc) => doc.status !== 'approved' && doc.path && doc.path !== 'declined',
   );
+  // «معنديش» مش مستند مستني قرار، بس لازم يتقال في وش المراجع وقت القبول
+  // الجماعي: صاحب الحساب شغال من غير الرخصة دي، وده قرار إنسان.
+  const declinedDocs = docs.filter(
+    (doc) => doc.path === 'declined' || (doc as { status?: string }).status === 'declined',
+  );
 
   /**
    * قبول الكل: المراجع اللي عنده ١٢ مستند كان بيدوس ٢٤ دوسة، وده بيخليه
@@ -113,18 +118,27 @@ export function ReviewDocs({
     setBusy('all');
     setError(null);
     setDone(null);
-    try {
-      for (const doc of pendingDocs) {
+    // يا الكل يا الشاشة تقول الحقيقة: قبل كده أول مستند بيفشل كان بيوقف
+    // اللفة، والزر يقول «تم» على ٤ من ١٢. المراجع على عجلة كان بيمشي.
+    let approved = 0;
+    const failed: string[] = [];
+    for (const doc of pendingDocs) {
+      try {
         await opsSetDocumentReview(doc.id, 'approved', null);
+        approved += 1;
+      } catch (caught) {
+        failed.push(`${name(doc.kind)}: ${readableDbError((caught as Error).message)}`);
       }
-      setDone(t('docApproveDone'));
-      onChanged();
-    } catch (caught) {
-      setError(readableDbError((caught as Error).message));
-      onChanged();
-    } finally {
-      setBusy(null);
     }
+    if (failed.length === 0) {
+      setDone(t('docApproveDone'));
+    } else {
+      setError(
+        `اتقبل ${approved} من ${pendingDocs.length} — الباقي ما اتقبلش. ${failed.slice(0, 3).join(' · ')} جرّب تاني.`,
+      );
+    }
+    onChanged();
+    setBusy(null);
   }
 
   async function setVerdict(docId: string, status: 'approved' | 'rejected', note: string | null) {
@@ -156,7 +170,13 @@ export function ReviewDocs({
         <ConfirmAction
           trigger={`اقبل كل المستندات (${pendingDocs.length})`}
           title={`هتقبل ${pendingDocs.length} مستند؟`}
-          warning="بعد القبول، اللي قدامك رفض بس، والرفض مش رجوع عن القبول."
+          warning={
+            declinedDocs.length
+              ? `فيه ${declinedDocs.length} ${declinedDocs.length === 1 ? 'مستند' : 'مستندات'} صاحب الحساب قال إنه مش معاه (${declinedDocs
+                  .map((doc) => name(doc.kind))
+                  .join(' · ')}). متأكد إنك موافق؟ ده قرار إنسان مش ضغطة زر جماعية.`
+              : 'بعد القبول، اللي قدامك رفض بس، والرفض مش رجوع عن القبول.'
+          }
           confirmLabel={`اقبل ${pendingDocs.length}`}
           kind="ok"
           modal

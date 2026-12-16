@@ -66,6 +66,13 @@ export default function ShopOrders() {
   const [customerRatings, setCustomerRatings] = useState<Record<string, number>>({});
   const [day, setDay] = useState<ShopDay | null>(null);
   const [stateTab, setStateTab] = useState<'new' | 'prep' | 'ready' | 'waiting'>('new');
+  // ساعة الشاشة: العدّاد لازم ينزل لوحده. من غيرها الرقم بيفضل زي ما هو لحد
+  // ما الشاشة تعمل تحديث، وصاحب المحل بيحسب على رقم غلط.
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
   const TAB_LABEL: Record<'new' | 'prep' | 'ready' | 'waiting', string> = {
     new: 'جديد',
     prep: 'بيتجهز',
@@ -352,8 +359,12 @@ export default function ShopOrders() {
       {shown.map((row) => {
         // عمر الأوردر باين على السطر: اللي مستني من ساعة مش زي اللي لسه واصل.
         const placedAt = row.orders?.placed_at ?? null;
-        const waitedMs = placedAt ? Date.now() - new Date(placedAt).getTime() : 0;
+        const waitedMs = placedAt ? nowMs - new Date(placedAt).getTime() : 0;
         const stale = row.status === 'pending' && waitedMs > 30 * 60 * 1000;
+        // نفس مهلة السيرفر: ١٥ دقيقة من غير رد = إلغاء تلقائي (0273).
+        const SHOP_REPLY_MS = 15 * 60 * 1000;
+        const leftMs = placedAt ? SHOP_REPLY_MS - waitedMs : 0;
+        const leftMinutes = Math.ceil(leftMs / 60000);
         return (
         <Fragment key={row.id}>
       <Card>
@@ -378,7 +389,11 @@ export default function ShopOrders() {
                 الأوردر ده شايل كام محل وإمتى اتعمل. الحالة الداخلية كانت بتطبع
                 هنا كأنها جملة مفيدة، وهي مش مفيدة لصاحب المحل. */}
             {dayTime(row.orders?.placed_at)} · {row.orders?.code ? orderCode(row.orders.code) : ''}
-            {row.status === 'pending' && placedAt ? ` · مستني من ${Math.max(1, Math.round((Date.now() - new Date(placedAt).getTime()) / 60000))} دقيقة` : ''}
+            {row.status === 'pending' && placedAt
+              ? leftMs > 0
+                ? ` · العميل مستني — فاضل ${Math.max(1, leftMinutes)} دقيقة والأوردر هيتلغي`
+                : ' · الوقت خلص — الأوردر بيتلغي'
+              : ''}
           </P>
           <Divider />
           {(row.order_items ?? []).map((item) => (

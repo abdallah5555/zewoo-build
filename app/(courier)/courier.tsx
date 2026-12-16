@@ -78,6 +78,10 @@ export default function CourierHome() {
   // الأوردر اللي كان في إيده واتقفل: بنقوله بدل ما يختفي من الشاشة في سكوت.
   const [lost, setLost] = useState<{ id: string; code: string; line: string; earningCents: number; at: string | null } | null>(null);
   const dismissedLost = useRef<string | null>(null);
+  // آخر حاجة اتحفظت من بيانات الموتوسيكل. الحفظ كان على فقد التركيز بس،
+  // فمندوب كتب اللوحة الأول (أو قفل الشاشة على طول) كان بيضيّع الاتنين:
+  // السيرفر بيرفض الحفظ كله لو نوع الموتوسيكل فاضي.
+  const savedDetails = useRef<string>('');
 
   const load = useCallback(async () => {
     try {
@@ -163,6 +167,25 @@ export default function CourierHome() {
   // which the database sends when an order becomes ready (a courier cannot see
   // other people's order rows, so row events never reach him), and row changes
   // on his own baskets.
+  // حفظ بيانات الموتوسيكل بعد ما الكتابة تهدى: نداء واحد بيبعت النوع
+  // والموديل واللوحة مع بعض. لو النوع فاضي بنقول للمندوب بجملة عربية بدل
+  // ما السيرفر يرفض كل حاجة ويرجّع كود.
+  useEffect(() => {
+    if (vehicle !== 'motorcycle') return;
+    const model = vehicleModel.trim();
+    if (!model) return;
+    const key = `${model}|${plate.trim()}`;
+    if (key === savedDetails.current) return;
+    const timer = setTimeout(() => {
+      saveCourierDetails(vehicle, model, plate, plateSupported)
+        .then(() => {
+          savedDetails.current = key;
+        })
+        .catch((caught) => setError(readableDbError((caught as Error).message)));
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [vehicle, vehicleModel, plate, plateSupported]);
+
   useEffect(() => {
     // قناة واحدة للأسطول في الجلسة كلها. قبل كده كان كل تركيب للشاشة بيعمل
     // قناة بنفس الاسم، و supabase بيرجّع القناة الموجودة لو الاسم متكرر، فأي

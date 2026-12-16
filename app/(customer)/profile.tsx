@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 
 import { Btn, Card, H1, H2, ListRow, Note, P, Row, Screen } from '../../src/components/ui';
 import { LegalLinks } from '../../src/components/LegalLinks';
-import { appVersionLabel } from '../../src/lib/appVersion';
+import { appRuntimeLabel, appVersionLabel } from '../../src/lib/appVersion';
 import { BiometricSetting } from '../../src/components/BiometricSetting';
 import { DeleteAccount } from '../../src/components/DeleteAccount';
 import { RoleTabs } from '../../src/components/RoleTabs';
@@ -61,6 +61,7 @@ export default function CustomerProfile() {
 
       <Btn label={t('signOut')} kind="secondary" onPress={() => signOut()} />
       <Row label="النسخة" value={appVersionLabel()} />
+      <Row label="نسخة التشغيل" value={appRuntimeLabel()} />
     </Screen>
   );
 }

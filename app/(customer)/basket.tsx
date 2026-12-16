@@ -27,6 +27,9 @@ export default function BasketScreen() {
   const { t, text, row, ltr, count } = useI18n();
   const { profile } = useAuth();
   const [numberOk, setNumberOk] = useState(profile?.number_confirmed === true);
+  // «أوردر واحد قبل تأكيد الرقم»: بنعدّ أوردرات العميل من السيرفر، مش من علم
+  // محلي. null = لسه بنقرا.
+  const [ordersBefore, setOrdersBefore] = useState<number | null>(null);
   const [addressText, setAddressText] = useState(basket.address?.text ?? '');
   const [notes, setNotes] = useState('');
   const [payment, setPayment] = useState<'cash' | 'wallet'>('cash');
@@ -64,6 +67,24 @@ export default function BasketScreen() {
   useEffect(() => {
     if (profile?.number_confirmed) setNumberOk(true);
   }, [profile?.number_confirmed]);
+
+  // القرار بيتاخد من عدد الأوردرات اللي على السيرفر. لو القراءة نفسها فشلت
+  // بنفترض صفر — السيرفر مش بيمنع أوردر أول أصلاً، ومش هنعمل زرار ميت من غير سبب.
+  useEffect(() => {
+    if (!profile?.id || numberOk) return;
+    let alive = true;
+    supabase
+      .from('orders')
+      .select('id', { count: 'exact', head: true })
+      .eq('customer_id', profile.id)
+      .then(({ count, error }) => {
+        if (!alive) return;
+        setOrdersBefore(error ? 0 : count ?? 0);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [profile?.id, numberOk]);
   const shopKey = basket.shopOrder.join(',');
   // النقطة بتاعة نص معيّن. لو النص اتغير، النقطة القديمة مالهاش معنى: بنشيلها
   // وبنطلب موقع جديد، بدل ما الأوردر يمشي بنقطة بتاعة عنوان تاني.
@@ -346,6 +367,10 @@ export default function BasketScreen() {
     );
   }
 
+  // الرقم مش متأكد وعنده أوردر قبل كده: الأوردر الواحد المسموح اتستعمل.
+  const allowanceUsed = !numberOk && (ordersBefore ?? 0) > 0;
+  const canPlace = numberOk || !allowanceUsed;
+
   const cashTooBig =
     quote?.ok && quote.max_cash_basket_cents != null && (quote.basket_total_cents ?? 0) > quote.max_cash_basket_cents;
 
@@ -354,9 +379,15 @@ export default function BasketScreen() {
       header={<AppBar title={t('basket')} onBack={() => router.back()} />}
       footer={
         <Btn
-          label={quote?.ok ? `${t('placeOrder')} · ${egp(quote.total_cents)}` : t('placeOrder')}
+          label={
+            !canPlace
+              ? t('confirmNumberFirst')
+              : quote?.ok
+                ? `${t('placeOrder')} · ${egp(quote.total_cents)}`
+                : t('placeOrder')
+          }
           busy={placing}
-          disabled={placing || !quote?.ok || !numberOk || (payment === 'cash' && Boolean(cashTooBig))}
+          disabled={placing || !quote?.ok || !canPlace || (payment === 'cash' && Boolean(cashTooBig))}
           onPress={submit}
         />
       }>
@@ -371,7 +402,9 @@ export default function BasketScreen() {
 
       {!numberOk ? (
         <>
-          <Note tone="warn">{t('numberUnverifiedOneOrder')}</Note>
+          <Note tone={allowanceUsed ? 'danger' : 'warn'}>
+            {allowanceUsed ? t('numberUnverifiedUsed') : t('numberUnverifiedOneOrder')}
+          </Note>
           <NumberConfirm phone={profile?.phone ?? null} confirmed={false} onChanged={recheckNumber} />
         </>
       ) : null}

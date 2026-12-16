@@ -227,6 +227,18 @@ export async function placeOrder(input: PlaceOrderInput): Promise<Order> {
 // snapshot الفاتورة (order_bill)، والمندوب من نفس المكان.
 const ORDER_SELECT = '*, order_shops(*, order_items(*), shops(id, name, logo_url, phone))';
 
+/** كود الأوردر (#PJSF) -> الـuuid. اللينك المباشر /order/PJSF كان بيرجع
+ *  «الطلب ده مش متاح» لأن الشاشة بتقرا بالـuuid بس، والقراءة نفسها مسموحة
+ *  لصاحب الأوردر (متأكدين: نفس الحساب بيقرا أوردره بـ200 بالكود وبالـuuid).
+ *  فبنحوّل الكود لـuuid قبل القراءة بدل ما نرجّع صفحة فاضية. */
+export async function orderIdByCode(code: string): Promise<string | null> {
+  const clean = code.trim().replace(/^#/, '').toUpperCase();
+  if (!clean) return null;
+  const { data, error } = await supabase.from('orders').select('id').eq('code', clean).maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as { id: string } | null)?.id ?? null;
+}
+
 export async function getOrder(orderId: string): Promise<Order | null> {
   const { data, error } = await supabase.from('orders').select(ORDER_SELECT).eq('id', orderId).maybeSingle();
   if (error) throw new Error(error.message);

@@ -40,7 +40,7 @@ import {
   type OpsReview,
 } from '../../src/lib/ops';
 import { opsCouriers } from '../../src/lib/opsAdmin';
-import { SHOP_CATEGORIES, SHOP_DOCS, VEHICLES, approveBlockers, courierDocs } from '../../src/lib/review';
+import { SHOP_CATEGORIES, SHOP_DOCS, VEHICLES, approveBlockers, courierDocs, requiredDocs } from '../../src/lib/review';
 import { COURIER_REVIEW_REJECT_REASONS, SHOP_REVIEW_REJECT_REASONS } from '../../src/lib/orders';
 import { ReviewDocs, type OpsDoc } from '../../src/components/ReviewDocs';
 import { ConfirmAction } from '../../src/components/ConfirmAction';
@@ -223,11 +223,22 @@ export default function OpsScreen() {
   // basket and each status change arrives here and refreshes the board without
   // a manual pull.
   useEffect(() => {
+    // كل تغيير في الأوردر كان بيعمل load كامل. تحت حمل (٥٠ أوردر في اللحظة)
+    // ده بيبقى عشرات الاستعلامات المتزامنة، وواحد منهم بيعدي الـstatement
+    // timeout فتطلع اللوحة فاضية. بنلمّ التحديثات في واحد كل ٢.٥ ثانية.
+    let timer: ReturnType<typeof setTimeout> | null = null;
     const channel = supabase
       .channel('ops-board')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          timer = null;
+          load();
+        }, 2500);
+      })
       .subscribe();
     return () => {
+      if (timer) clearTimeout(timer);
       supabase.removeChannel(channel);
     };
   }, [load]);
@@ -379,10 +390,12 @@ export default function OpsScreen() {
 
   if (loading) return <Loading label={t('loadingBoard')} />;
   if (!board) {
+    // شاشة فاضية بسطر خطأ = طريق مسدود. لازم زرار تحديث جنبه.
     return (
       <Screen>
         <Note tone="danger">{error ?? t('boardUnavailable')}</Note>
         <View style={styles.gap} />
+        <Btn label={t('refresh')} onPress={() => { setLoading(true); load(); }} />
       {focus === null || focus === 'deletions' ? (
         <Card>
           <H2 style={text}>{`${t('opsDeletionsTitle')} · ${deletions.length}`}</H2>
@@ -784,7 +797,12 @@ export default function OpsScreen() {
               kind: d.kind,
               status: d.path === 'declined' ? 'declined' : d.status,
             }));
-            const blockers = approveBlockers(SHOP_DOCS, shopDocStates, shop.number_confirmed, shop.category);
+            // المحل مالوش مستند إجباري: بطاقة صاحب المحل اختيارية (0245) وبتدّي
+            // شارة «موثّق» بس. كان هنا `SHOP_DOCS` — وهي فيها `owner_id` الوحيد —
+            // فكل محل من غير بطاقة كان «وافق» مقفول عليه بـ«ناقص بطاقة صاحب
+            // المحل»، وده ضد القرار. القايمة الإجبارية للمحل فاضية، وفئة المحل
+            // هي اللي بتقفل الزرار.
+            const blockers = approveBlockers(requiredDocs('shop'), shopDocStates, shop.number_confirmed, shop.category);
             // الرقم مش قفل على الموافقة: المستندات وفئة المحل هما اللي بيمنعوا.
             // الداتا (`_recompute_review`) مش بتقرا number_confirmed أصلاً، فالزرار
             // المقفول كان سياسة مالهاش سند في الداتا، وحد يقدر يوافق من مسار
@@ -963,6 +981,19 @@ export default function OpsScreen() {
                   return `${shown} من ${total} ${photosWord(total)} · ${courier.number_confirmed ? 'الرقم متأكد' : 'الرقم مش متأكد'}`;
                 })()}
               </P>
+              {/* «معنديش» لازم يبان في وش الكارت، مش جوه قايمة ١٢ مستند.
+                  المراجع مستعجل، واللي بيمنع الموافقة لازم يكون مقروء من بعيد. */}
+              {(() => {
+                const said = courierDocRows.filter((d) => d.path === 'declined' || d.status === 'declined');
+                if (!said.length) return null;
+                return (
+                  <Note tone="warn">
+                    {`المندوب قال «معنديش» على ${said.length} مستند: ${said
+                      .map((d) => labels[d.kind] ?? d.kind)
+                      .join(' · ')} — مفيش ملف يتفتح، وده اللي بيمنع الموافقة.`}
+                  </Note>
+                );
+              })()}
               <ReviewDocs
                 docs={courierDocRows}
                 required={courier.required ?? required.map((d) => d.kind)}
