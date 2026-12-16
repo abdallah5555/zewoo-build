@@ -25,7 +25,7 @@
         "monochromeImage": "./assets/brand/icon-silhouette-1024.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 35,
+      "versionCode": 36,
       "permissions": [
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION",
