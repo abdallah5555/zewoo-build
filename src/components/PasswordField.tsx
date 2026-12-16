@@ -96,5 +96,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   toggle: { paddingHorizontal: 12, paddingVertical: 8 },
-  toggleText: { color: color.primary, fontSize: 14, fontWeight: '600' },
+  // محايد مش أحمر: الأحمر في التطبيق معناه خطأ، وكلمة حمرا جنب خانة فاضية
+  // بتتقرا كتحذير على الخانة قبل ما حد يكتب حرف.
+  toggleText: { color: c.muted, fontSize: 14, fontWeight: '600' },
 });
