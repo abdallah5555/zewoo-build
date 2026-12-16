@@ -1,15 +1,30 @@
-import { useMemo, useRef, useState } from 'react';
-import { Image, PanResponder, Pressable, TextInput, View, type LayoutChangeEvent } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Image, PanResponder, Platform, Pressable, TextInput, View, type LayoutChangeEvent } from 'react-native';
 
 import { looksLikeLink, parseCoords, searchPlace, type Place } from '../lib/geocode';
+import { NO_TILES, loadMapConfig, type MapConfig } from '../lib/mapConfig';
 import { useI18n } from '../lib/i18n';
 import { Text } from './Text';
 import { color } from '../design/tokens';
 
 const TILE = 256;
 const MIN_ZOOM = 13;
-const MAX_ZOOM = 19;
 const DEFAULT_ZOOM = 16;
+// البحث بيتبعت بعد ما الشخص يسيب الكتابة ٤٠٠ مللي، وحرفين على الأقل، والطلب
+// القديم بيتلغي لو كمّل. البحث في داتابيزنا فمفيش حد طلبات خارجي نخاف منه.
+const SEARCH_DEBOUNCE_MS = 400;
+const SEARCH_MIN_CHARS = 2;
+
+/** نسخة التطبيق لـUser-Agent (شرط OSMF: اسم التطبيق ونسخته). */
+function appVersion(): string {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const Constants = require('expo-constants').default;
+    return Constants?.expoConfig?.version ?? Constants?.nativeAppVersion ?? '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+}
 
 function lonToTileX(lon: number, zoom: number): number {
   return ((lon + 180) / 360) * Math.pow(2, zoom);
@@ -33,8 +48,14 @@ function wrapX(x: number, zoom: number): number {
   return ((x % count) + count) % count;
 }
 
-function tileUrl(x: number, y: number, zoom: number): string {
-  return `https://tile.openstreetmap.de/${zoom}/${x}/${y}.png`;
+/**
+ * رابط البلاطة من القالب اللي في `map_config` (السيرفر)، مش من الكود: لو
+ * الخدمة اتغيرت أو اتقفلت، بنغيّرها من غير نسخة جديدة على أجهزة الناس.
+ * مفيش قالب = مفيش كروت، والخريطة بتفضل شغالة بشبكة ودبوس.
+ */
+function tileUrl(template: string | null, x: number, y: number, zoom: number): string | null {
+  if (!template) return null;
+  return template.replace('{z}', String(zoom)).replace('{x}', String(x)).replace('{y}', String(y));
 }
 
 /**
@@ -69,39 +90,81 @@ export function MapPin({
   const [searching, setSearching] = useState(false);
   const [searchMsg, setSearchMsg] = useState('');
   const [results, setResults] = useState<Place[]>([]);
+  const [config, setConfig] = useState<MapConfig>(NO_TILES);
+  const [failedTiles, setFailedTiles] = useState<Record<string, true>>({});
+  const searchSeq = useRef(0);
+  const maxZoom = config.maxZoom > 0 ? config.maxZoom : 19;
+
+  useEffect(() => {
+    let alive = true;
+    loadMapConfig()
+      .then((next) => {
+        if (alive) setConfig(next);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // اللزق قبل البحث: لو النص إحداثيات أو لينك جواه إحداثيات، النقطة بتتحرك على
-  // طول من غير أي طلب نت. البحث بالاسم مش بيتبعت مع كل حرف — دوسة واحدة بس،
-  // عشان ما نضربش Nominatim بطلب لكل حرف (قاعدتهم: طلب في الثانية).
-  const runSearch = async () => {
+  // طول من غير أي طلب. البحث بالاسم بيحصل وهو بيكتب (بعد ٤٠٠ مللي وحررفين)،
+  // والطلب القديم بيتلغي لو كمّل — البحث في داتابيزنا، مفيش خدمة برّه.
+  const runSearch = useCallback(
+    async (text: string) => {
+      const trimmed = text.trim();
+      const direct = parseCoords(trimmed);
+      if (direct) {
+        onPick?.(direct.lat, direct.lon);
+        setResults([]);
+        setQuery('');
+        setSearchMsg(t('mapSearchPasted'));
+        return;
+      }
+      if (looksLikeLink(trimmed)) {
+        setResults([]);
+        setSearchMsg(t('mapSearchLink'));
+        return;
+      }
+      const seq = searchSeq.current + 1;
+      searchSeq.current = seq;
+      setSearching(true);
+      setSearchMsg('');
+      setResults([]);
+      try {
+        const found = await searchPlace(trimmed, { lat, lon });
+        if (searchSeq.current !== seq) return;
+        if (found.length === 0) {
+          // طريق مسدود ممنوع: لازم نقول له يعمل إيه، مش «مفيش نتايج» وبس.
+          setSearchMsg(t('mapSearchNone'));
+        } else {
+          setResults(found);
+        }
+      } catch {
+        if (searchSeq.current !== seq) return;
+        setSearchMsg(t('mapSearchFail'));
+      } finally {
+        if (searchSeq.current === seq) setSearching(false);
+      }
+    },
+    [lat, lon, onPick, t],
+  );
+
+  useEffect(() => {
     const text = query.trim();
-    if (!text) return;
-    const direct = parseCoords(text);
-    if (direct) {
-      onPick?.(direct.lat, direct.lon);
-      setResults([]);
-      setQuery('');
-      setSearchMsg(t('mapSearchPasted'));
-      return;
-    }
-    if (looksLikeLink(text)) {
-      setResults([]);
-      setSearchMsg(t('mapSearchLink'));
-      return;
-    }
-    setSearching(true);
-    setSearchMsg('');
-    setResults([]);
-    try {
-      const found = await searchPlace(text, { lat, lon });
-      if (found.length === 0) setSearchMsg(t('mapSearchNone'));
-      else setResults(found);
-    } catch {
-      setSearchMsg(t('mapSearchFail'));
-    } finally {
+    if (text.length < SEARCH_MIN_CHARS) {
+      searchSeq.current += 1;
       setSearching(false);
+      setResults([]);
+      return;
     }
-  };
+    // إحداثيات أو لينك: مفيش داعي نستنى ولا نبحث بالاسم.
+    if (parseCoords(text) || looksLikeLink(text)) return;
+    const timer = setTimeout(() => {
+      void runSearch(text);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [query, runSearch]);
 
   const cx = lonToTileX(lon, zoom);
   const cy = latToTileY(lat, zoom);
@@ -161,9 +224,12 @@ export function MapPin({
         const x = firstX + i;
         const y = firstY + j;
         if (y < 0 || y >= maxY) continue;
+        const url = tileUrl(config.tileUrl, wrapX(x, zoom), y, zoom);
+        const key = `${zoom}/${x}/${y}`;
+        if (!url || failedTiles[key]) continue;
         tiles.push({
-          key: `${zoom}/${x}/${y}`,
-          url: tileUrl(wrapX(x, zoom), y, zoom),
+          key,
+          url,
           left: x * TILE - left,
           top: y * TILE - top,
         });
@@ -183,7 +249,7 @@ export function MapPin({
             setQuery(value);
             if (searchMsg) setSearchMsg('');
           }}
-          onSubmitEditing={() => void runSearch()}
+          onSubmitEditing={() => void runSearch(query)}
           returnKeyType="search"
           placeholder={t('mapSearchPlaceholder')}
           placeholderTextColor={color.placeholder}
@@ -202,7 +268,7 @@ export function MapPin({
         />
         <Pressable
           testID="map-search-go"
-          onPress={() => void runSearch()}
+          onPress={() => void runSearch(query)}
           disabled={searching}
           style={{
             height: 38,
@@ -276,7 +342,13 @@ export function MapPin({
       {tiles.map((tile) => (
         <Image
           key={tile.key}
-          source={{ uri: tile.url }}
+          // على أندرويد/آيفون بنعرّف نفسنا باسم التطبيق ونسخته (شرط OSMF)؛
+          // المتصفح بيرمي الهيدر بنفسه فبيتبعت الـReferer وده مقبول عندهم.
+          source={{
+            uri: tile.url,
+            ...(Platform.OS === 'web' ? {} : { headers: { 'User-Agent': `ZewooDelivery/${appVersion()} (map tiles)` } }),
+          }}
+          onError={() => setFailedTiles((prev) => (prev[tile.key] ? prev : { ...prev, [tile.key]: true }))}
           style={{ position: 'absolute', left: tile.left, top: tile.top, width: TILE, height: TILE }}
           accessible={false}
         />
@@ -300,7 +372,7 @@ export function MapPin({
         <View style={{ position: 'absolute', insetInlineEnd: 8, top: 8, gap: 6 }}>
           <Pressable
             testID="map-zoom-in"
-            onPress={() => setZoom((z) => Math.min(MAX_ZOOM, z + 1))}
+            onPress={() => setZoom((z) => Math.min(maxZoom, z + 1))}
             hitSlop={4}
             style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: 'rgba(255,255,255,.94)', alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontSize: 18, fontWeight: '800', color: color.ink }}>+</Text>
@@ -317,7 +389,7 @@ export function MapPin({
       <View
         pointerEvents="none"
         style={{ position: 'absolute', insetInlineStart: 6, bottom: 4, backgroundColor: 'rgba(255,255,255,.82)', paddingHorizontal: 5, borderRadius: 6 }}>
-        <Text style={{ fontSize: 9, fontWeight: '600', color: color.muted }}>© OpenStreetMap contributors</Text>
+        <Text style={{ fontSize: 9, fontWeight: '600', color: color.muted }}>{config.attribution}</Text>
       </View>
       </View>
     </View>

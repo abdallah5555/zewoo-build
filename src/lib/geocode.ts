@@ -1,17 +1,17 @@
 /**
  * البحث عن مكان على الخريطة: تحويل نص ملزوق (إحداثيات أو لينك خرائط) لنقطة،
- * وبحث بالاسم على Nominatim (OpenStreetMap) من غير مفتاح.
+ * وبحث بالاسم في **قاعدة بياناتنا**.
  *
- * قواعد Nominatim: طلب واحد في الثانية على الأكثر، وUser-Agent بيعرّف التطبيق.
- * الاتنين متطبقين هنا: الطلبات بتتصفّ (طلب واحد كل ١.١ ثانية) والـUser-Agent
- * ثابت. على الويب المتصفح بيرمي هيدر User-Agent بنفسه، وده مقبول — السيرفر
- * بياخد Referer.
+ * ليه مش خدمة برّه: سياسة OSMF بتمنع إرسال بيانات شخصية، وحد الطلبات مجموع على
+ * كل مستخدمي التطبيق (مستحيل يتحقق من الكلاينت)، والـautocomplete ممنوع منعًا
+ * باتًا. والأهم: عنوان محل أو بيت خاص مايخرجش من التطبيق. أسماء الشوارع
+ * والأماكن في منطقة الإطلاق محمّلة عندنا في `map_places` (تنزيل واحد من OSM،
+ * مش وقت التشغيل)، والبحث بيعدي من `search_map_places`.
  */
 
-export type Place = { lat: number; lon: number; label: string };
+import { supabase } from './supabase';
 
-const USER_AGENT = 'ZewooDelivery/0.4.18 (app; map search)';
-const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
+export type Place = { lat: number; lon: number; label: string; distanceM?: number | null };
 
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
@@ -90,50 +90,25 @@ export function looksLikeLink(raw: string): boolean {
   return /^https?:\/\//i.test(normalizeDigits(raw ?? '').trim());
 }
 
-let lastCall = 0;
-
-async function waitForSlot(): Promise<void> {
-  const gap = 1100;
-  const wait = lastCall + gap - Date.now();
-  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-  lastCall = Date.now();
-}
-
 /**
- * بحث بالاسم. بيرجّع [] لو مفيش نتايج (ده مش خطأ)، وبيرمي لو الخدمة ما اتوصلتش
- * عشان الشاشة تفرّق بين «مفيش نتايج» و«مفيش نت».
+ * بحث بالاسم في أماكن منطقة الإطلاق المخزّنة عندنا. بيرجّع [] لو مفيش نتايج
+ * (ده مش خطأ)، وبيرمي لو القراية نفسها فشلت عشان الشاشة تفرّق بين «مفيش نتايج»
+ * و«البحث مش متاح».
+ *
+ * مفيش أي شبكة خارجية هنا، ومفيش throttle: البحث محلي في الداتابيز.
  */
 export async function searchPlace(query: string, near?: { lat: number; lon: number }): Promise<Place[]> {
   const q = normalizeDigits(query ?? '').trim();
   if (q.length < 2) return [];
-  await waitForSlot();
-  let url = `${NOMINATIM}?format=jsonv2&limit=5&accept-language=ar&q=${encodeURIComponent(q)}`;
-  if (near && inRange(near.lat, near.lon)) {
-    // viewbox بيقرّب النتايج من مكان الخريطة الحالي من غير ما يمنع نتايج بعيدة.
-    const d = 0.6;
-    const box = [near.lon - d, near.lat + d, near.lon + d, near.lat - d].join(',');
-    url += `&viewbox=${encodeURIComponent(box)}`;
-  }
-  // مهلة ٩ ثواني من غير AbortController: الـsignal مش موجود في كل نسخ RN،
-  // والمهلة بالـrace بتشتغل في كل مكان.
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const res = await Promise.race([
-      fetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } }),
-      new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new Error('search timeout')), 9000);
-      }),
-    ]);
-    if (!res.ok) throw new Error(`nominatim ${res.status}`);
-    const rows = (await res.json()) as { lat?: string; lon?: string; display_name?: string; name?: string }[];
-    return rows
-      .map((row) => ({
-        lat: Number(row.lat),
-        lon: Number(row.lon),
-        label: row.display_name || row.name || '',
-      }))
-      .filter((place) => inRange(place.lat, place.lon));
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
+  const { data, error } = await supabase.rpc('search_map_places', {
+    p_q: q,
+    p_lat: near && inRange(near.lat, near.lon) ? near.lat : null,
+    p_lon: near && inRange(near.lat, near.lon) ? near.lon : null,
+    p_limit: 8,
+  });
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as { name: string; lat: number; lon: number; distance_m: number | null }[];
+  return rows
+    .map((row) => ({ lat: Number(row.lat), lon: Number(row.lon), label: row.name, distanceM: row.distance_m }))
+    .filter((place) => inRange(place.lat, place.lon));
 }
