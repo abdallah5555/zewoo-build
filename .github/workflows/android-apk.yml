@@ -308,28 +308,28 @@ jobs:
             tail -c 2000 /tmp/guard.log 2>/dev/null || echo "(no guard.log)"
             echo "--- step seconds ---"
             python3 - <<'PYT'
-            import os
-            path = '/tmp/times.txt'
-            if not os.path.exists(path):
-                print('(no timings)')
-            else:
-                rows = [line.split() for line in open(path) if line.strip()]
-                start = None
-                prev = None
-                for row in rows:
-                    if len(row) < 2 or not row[1].isdigit():
-                        continue
-                    name, ts = row[0], int(row[1])
-                    if start is None:
-                        start = ts
-                        prev = ts
-                        print(f'{name}: 0s (start)')
-                        continue
-                    print(f'{name}: {ts - prev}s')
-                    prev = ts
-                if start is not None and prev is not None:
-                    print(f'--- total so far: {prev - start}s ---')
-            PYT
+          import os
+          path = '/tmp/times.txt'
+          if not os.path.exists(path):
+              print('(no timings)')
+          else:
+              rows = [line.split() for line in open(path) if line.strip()]
+              start = None
+              prev = None
+              for row in rows:
+                  if len(row) < 2 or not row[1].isdigit():
+                      continue
+                  name, ts = row[0], int(row[1])
+                  if start is None:
+                      start = ts
+                      prev = ts
+                      print(f'{name}: 0s (start)')
+                      continue
+                  print(f'{name}: {ts - prev}s')
+                  prev = ts
+              if start is not None and prev is not None:
+                  print(f'--- total so far: {prev - start}s ---')
+          PYT
           } > /tmp/status.txt
           cd "$(mktemp -d)"
           git init -q
