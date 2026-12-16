@@ -111,7 +111,11 @@ jobs:
         # اللي بناء الـAPK نفسه بينشره جوه الـrelease — مش ملف مكتوب بإيد،
         # لأن الملف المكتوب بإيد فضل على 0.4.3 شهور وكل نشر كان بيترفض في صمت.
         #
-        # وده فشل مش تحذير: تحذير في CI معناه عطل مستخبي.
+        # وعدم التطابق **مش فشل**: معناها إن الـAPK اللي في إيد الناس لسه على
+        # runtime قديم (زي الفترة بين طلب APK جديد وتركيبه). النشر نفسه بيترفض
+        # (الخطوات اللي بعده مش هتشتغل)، فمفيش خطر — لكن run أحمر كل مرة بيخلّي
+        # الأحمر عادة ومحدش بيبص عليه. بنقولها تحذير باسمين ورقمين، والبناء اللي
+        # بعده بيتصرف لوحده.
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BUILD_REPO: abdallah5555/zewoo-build
@@ -127,8 +131,10 @@ jobs:
           SHIPPED_VER=$(node -p "require('/tmp/shipped/apk-runtime.json').version ?? '?'")
           echo "shipped APK $SHIPPED_VER · runtimeVersion $SHIPPED · bundle runtimeVersion $RUNTIME"
           if [ "$RUNTIME" != "$SHIPPED" ]; then
-            echo "::error::الحزمة runtimeVersion $RUNTIME والـAPK اللي اتنشر runtimeVersion $SHIPPED — مفيش نشر."
-            exit 1
+            echo "::warning title=OTA publish skipped::الحزمة runtimeVersion $RUNTIME والـAPK اللي اتنشر ($SHIPPED_VER) runtimeVersion $SHIPPED — مفيش نشر. ده متوقع لحد ما الـAPK الجديد يتركّب."
+            echo "match=false" >> "$GITHUB_OUTPUT"
+            echo "runtime=$SHIPPED" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           echo "runtime=$SHIPPED" >> "$GITHUB_OUTPUT"
           # match لازم يتكتب: خطوة النشر شرطها match == 'true'، وكانت بتتخطى في
