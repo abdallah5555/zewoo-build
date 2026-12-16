@@ -157,8 +157,21 @@ jobs:
       - name: verify what a phone will actually receive
         if: steps.gate.outputs.ready == 'true' && steps.shipped.outputs.match == 'true'
         run: |
-          node scripts/updates/verify.mjs --base https://delivery-updates.pages.dev --runtime "${{ steps.pub.outputs.runtime }}" --channel preview
-          node scripts/updates/verify-signature.mjs --base https://delivery-updates.pages.dev --runtime "${{ steps.pub.outputs.runtime }}" --channel preview
+          # Cloudflare بياخد ثواني بعد النشر قبل ما المانيفست الجديد يبان، والفشل
+          # هنا كان بيطلع «التحقق فشل» على نشر ناجح. بنعيد المحاولة ٦ مرات/١٠
+          # ثواني، وبعدها نفشل فعلًا.
+          verify() {
+            for i in 1 2 3 4 5 6; do
+              if node scripts/updates/verify.mjs --base https://delivery-updates.pages.dev --runtime "${{ steps.pub.outputs.runtime }}" --channel preview \
+                 && node scripts/updates/verify-signature.mjs --base https://delivery-updates.pages.dev --runtime "${{ steps.pub.outputs.runtime }}" --channel preview; then
+                return 0
+              fi
+              echo "المحاولة $i فشلت — استنى ١٠ ثواني وأعيد"
+              sleep 10
+            done
+            return 1
+          }
+          verify
 
       - name: remove the temporary key
         if: always()
