@@ -489,8 +489,8 @@ export function readableDbError(raw: string | null | undefined): string {
   // مسموحة — فالسطر بيقول الخطوة اللي بعدها بدل الكود.
   if (key === 'NUMBER_NOT_CONFIRMED_FOR_OPEN') {
     return say(
-      'Confirm the owner phone number first. The shop can open after that.',
-      'أكّد رقم صاحب المحل الأول، وبعدها المحل يقدر يفتح.',
+      'Phone confirmation is a trust badge, not a gate. This error is retired.',
+      'تأكيد الرقم علامة ثقة مش بوابة. الرسالة دي اتلغت.',
     );
   }
   if (key === 'CANNOT_TAKE_YOUR_OWN_ORDER') {

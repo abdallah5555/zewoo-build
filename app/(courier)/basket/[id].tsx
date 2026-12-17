@@ -52,7 +52,8 @@ export default function CourierBasketScreen() {
   const router = useRouter();
   const { t, text, shopStatus, status } = useI18n();
   const { profile } = useAuth();
-  const [numberOk, setNumberOk] = useState(profile?.number_confirmed === true);
+  // قرار main (١٧ ديسمبر): تأكيد الرقم مش بوابة شغل للمندوب — علامة ثقة بس.
+  const numberOk = true;
   const [basket, setBasket] = useState<CourierBasket | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -81,11 +82,9 @@ export default function CourierBasketScreen() {
   // The number is proven by the webhook, so the screen re-reads it instead of trusting a local flag.
   const recheckNumber = useCallback(async () => {
     const { data } = await supabase.from('profiles').select('number_confirmed').single();
-    if (data?.number_confirmed) setNumberOk(true);
   }, []);
 
   useEffect(() => {
-    if (profile?.number_confirmed) setNumberOk(true);
   }, [profile?.number_confirmed]);
 
   const load = useCallback(async () => {

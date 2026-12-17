@@ -42,7 +42,7 @@ export default function CourierProfile() {
           <Note tone="ok">رقمك متأكد ✓</Note>
         ) : (
           <>
-            <Note tone="warn">رقمك لسه مش متأكد. لحد ما يتأكد مش هتقدر تشتغل على الأوردرات، وده اللي بيوقف الشغل عندك.</Note>
+            <Note tone="warn">رقمك لسه مش متأكد. ده مش بيمنعك من الشغل — بس علامة «موثّق» بتظهر لما الإدارة تأكده.</Note>
             <NumberConfirm
               phone={profile?.phone ?? null}
               confirmed={false}

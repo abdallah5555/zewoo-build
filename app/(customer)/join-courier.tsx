@@ -199,8 +199,6 @@ export default function JoinCourierScreen() {
       if (!result.ok) {
         if (result.reason === 'MISSING_DOCUMENTS') {
           setError(`ناقص مستندات: ${(result.missing ?? []).map(docLabel).join(' · ')}`);
-        } else if (result.reason === 'NUMBER_NOT_CONFIRMED') {
-          setError('لازم تأكد رقمك الأول من صفحة حسابك، وبعدها ابعت الطلب.');
         } else {
           setError('الطلب مش كامل، كممّل اللي ناقص وجرب تاني.');
         }
@@ -294,9 +292,6 @@ export default function JoinCourierScreen() {
             placeholder="2027-09-15"
           />
           <P muted>الرقم: {ltrText(profile?.phone ?? '—')}</P>
-          {profile?.number_confirmed === false ? (
-            <Note tone="warn">رقمك لسه مش متأكد. أكده من صفحة حسابك الأول عشان الطلب يتبعت.</Note>
-          ) : null}
           <Btn label={status === 'draft' ? 'احفظ التعديل' : 'احفظ وكممّل'} busy={busy} onPress={save} />
         </Card>
       ) : null}

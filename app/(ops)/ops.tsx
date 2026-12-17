@@ -902,7 +902,7 @@ export default function OpsScreen() {
                   blocked
                     ? `متقفل: ناقص ${missing.join(' · ')}`
                     : blockers.needsNumber
-                      ? 'الرقم مش متأكد — مش بيمنع الموافقة. المحل مش هيفتح غير بعد ما الرقم يتأكد.'
+                      ? 'الرقم مش متأكد — علامة ثقة بس، مش بيمنع الفتح ولا الشغل.'
                       : null
                 }
                 kind={shop.number_confirmed ? 'ok' : 'secondary'}
