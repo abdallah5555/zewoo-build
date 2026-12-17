@@ -375,3 +375,40 @@ export async function opsHealthCertificates(): Promise<HealthRow[]> {
   if (error) throw new Error(error.message);
   return (data ?? []) as HealthRow[];
 }
+
+/**
+ * صفوف دفتر الكاش المفتوحة — قراية بس. الأوبس تختار صف واحد وتقفله بسبب،
+ * بدل النسخة الجماعية اللي بتقفل كل صفوف مندوب مرة واحدة.
+ */
+export type OpenLedgerRow = {
+  id: string;
+  kind: string;
+  amount_cents: number;
+  created_at: string;
+  note: string | null;
+  order_id: string | null;
+  order_code: string | null;
+  order_status: string | null;
+  courier_id: string | null;
+  courier_name: string | null;
+  shop_name: string | null;
+};
+
+export const LEDGER_KIND_AR: Record<string, string> = {
+  courier_paid_shop: 'مندوب دفع للمحل',
+  courier_collected_customer: 'مندوب قبض من العميل',
+  courier_collected_delivery: 'مندوب قبض أجرة التوصيل',
+  courier_delivery_earning: 'أجر توصيل مستحق للمندوب',
+};
+
+export async function opsOpenLedgerRows(limit = 100): Promise<OpenLedgerRow[]> {
+  const { data, error } = await supabase.rpc('ops_open_ledger_rows', { p_limit: limit });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as OpenLedgerRow[];
+}
+
+/** إغلاق صف واحد: السبب إجباري، وsettled_by بيتكتب من السيرفر. */
+export async function opsSettleLedgerRow(id: string, note: string): Promise<void> {
+  const { error } = await supabase.rpc('ops_settle_ledger_row', { p_ledger_id: id, p_note: note });
+  if (error) throw new Error(error.message);
+}

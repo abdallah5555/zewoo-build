@@ -34,7 +34,11 @@ import {
   opsReimburseCancelled,
   opsNeedsSettlement,
   opsHealthCertificates,
+  opsOpenLedgerRows,
+  opsSettleLedgerRow,
+  LEDGER_KIND_AR,
   type HealthRow,
+  type OpenLedgerRow,
   opsSettlementRows,
   opsForceCancel,
   opsRequestDocument,
@@ -101,6 +105,11 @@ export default function OpsScreen() {
   // الشهادة الصحية للمطابخ البيتية: قراية بس، ومفيش زرار. بادج بعدد اللي
   // محتاج تدخّل، وقايمة بالأيام الفاضلة قبل الإيقاف.
   const [healthRows, setHealthRows] = useState<HealthRow[]>([]);
+  // دفتر الكاش المفتوح: الأوبس تقفل صف واحد بسبب مكتوب. قراية وتأكيد بس.
+  const [ledger, setLedger] = useState<OpenLedgerRow[]>([]);
+  const [ledgerNote, setLedgerNote] = useState<Record<string, string>>({});
+  const [ledgerBusy, setLedgerBusy] = useState<string | null>(null);
+  const [ledgerError, setLedgerError] = useState<string | null>(null);
   const [settleRows, setSettleRows] = useState<SettlementRow[]>([]);
   const [settleNames, setSettleNames] = useState<Record<string, string>>({});
   // حالة كل مندوب من نفس الاستعلام اللي بياخد منه الدين: الشاشة كانت بتعرض
@@ -181,6 +190,10 @@ export default function OpsScreen() {
       opsUnverifiedNumbers()
         .then((rows) => setUnverified(rows.length))
         .catch(() => undefined);
+      // دفتر الكاش المفتوح: فشله ما يوقفش اللوحة.
+      opsOpenLedgerRows(100)
+        .then((rows) => setLedger(rows))
+        .catch(() => setLedger([]));
       // الشهادة الصحية: قراية بس، وفشلها ما يوقفش اللوحة.
       opsHealthCertificates()
         .then((rows) => setHealthRows(rows))
@@ -533,6 +546,63 @@ export default function OpsScreen() {
           </P>
         ) : null}
       </Card>
+
+      {/* دفتر الكاش المفتوح: كل صف لوحده، بسبب مكتوب. مفيش إغلاق جماعي هنا —
+          لو صف غلط اتقفل مع الباقي يضيع الأثر. */}
+      {ledger.length > 0 ? (
+        <Card>
+          <H2 style={text}>{`دفتر الكاش المفتوح · ${ledger.length}`}</H2>
+          <P muted style={text}>
+            صف واحد في المرة: اكتب سبب الإغلاق وبعدها اقفل. الإغلاق دفتري — مفيش تحويل فلوس من هنا.
+          </P>
+          {ledgerError ? <Note tone="danger">{ledgerError}</Note> : null}
+          {ledger.map((row) => (
+            <View key={row.id} style={{ gap: 6, paddingVertical: 8 }}>
+              <Row
+                label={`${LEDGER_KIND_AR[row.kind] ?? row.kind}${row.order_code ? ` · #${row.order_code}` : ''}`}
+                value={egp(row.amount_cents)}
+              />
+              <P muted>
+                {[
+                  row.courier_name ?? (row.courier_id ? 'مندوب مش معروف' : null),
+                  row.shop_name,
+                  row.order_status,
+                  new Date(row.created_at).toLocaleDateString('ar-EG'),
+                  row.note,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </P>
+              <Field
+                label="سبب الإغلاق (مطلوب)"
+                value={ledgerNote[row.id] ?? ''}
+                onChangeText={(value) => setLedgerNote((prev) => ({ ...prev, [row.id]: value }))}
+                placeholder="مثال: الأوردر اتلغى قبل التسليم — مفيش استحقاق"
+              />
+              <Btn
+                label="اقفل الصف"
+                kind="secondary"
+                small
+                busy={ledgerBusy === row.id}
+                disabled={(ledgerNote[row.id] ?? '').trim().length < 5}
+                onPress={async () => {
+                  setLedgerBusy(row.id);
+                  setLedgerError(null);
+                  try {
+                    await opsSettleLedgerRow(row.id, (ledgerNote[row.id] ?? '').trim());
+                    setLedger((prev) => prev.filter((line) => line.id !== row.id));
+                  } catch (caught) {
+                    setLedgerError(readableDbError((caught as Error).message));
+                  } finally {
+                    setLedgerBusy(null);
+                  }
+                }}
+              />
+              <Divider />
+            </View>
+          ))}
+        </Card>
+      ) : null}
 
       {/* الشهادة الصحية: مطابخ البيت اللي مهلة شهادتها خلصت أو قربت تخلص أو
           شهادتها اترفضت. قراية بس — القرار قراره، ومفيش أي إيقاف بيتعمل من هنا. */}
