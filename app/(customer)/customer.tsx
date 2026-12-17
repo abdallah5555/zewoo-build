@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
 import { BiometricSetting } from '../../src/components/BiometricSetting';
 import { VersionFoot } from '../../src/components/VersionFoot';
+import { APK_URL } from '../../src/components/DownloadPage';
 import { displayAccount } from '../../src/lib/phone';
-import { Image, Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import { Badge, Btn, Card, Chip, Empty, Field, H1, H2, IconTile, ListRow, Loading, Note, P, Screen, SectionTitle, Tap } from '../../src/components/ui';
@@ -255,6 +256,18 @@ export default function CustomerHome() {
       </View>
 
       <Field label="دوّر على محل أو حاجة" value={q} onChangeText={setQ} placeholder="اسم محل أو حاجة" />
+
+      {/* بانر صغير مش صفحة: اللي فاتح من المتصفح يلاقي التطبيق قدامه،
+          ولينك التنزيل سطر واحد تحتيه. الجذر نفسه بقى بيفتح الشاشة دي. */}
+      {Platform.OS === 'web' ? (
+        <Tap
+          onPress={() => {
+            if (typeof window !== 'undefined') window.open(APK_URL, '_blank');
+          }}
+          accessibilityLabel="نزّل التطبيق">
+          <P muted style={text}>بتفتح من المتصفح؟ نزّل التطبيق على الموبايل ←</P>
+        </Tap>
+      ) : null}
 
       {searching ? (
         <Card>

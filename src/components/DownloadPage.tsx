@@ -14,7 +14,7 @@ import { color, space } from '../design/tokens';
  * «zewoo.apk» والـrelease دايماً latest — يعني الرابط بيخدم أحدث نسخة للأبد.
  */
 
-const APK_URL: string = 'https://github.com/abdallah5555/zewoo-app/releases/latest/download/zewoo.apk';
+export const APK_URL: string = 'https://github.com/abdallah5555/zewoo-app/releases/latest/download/zewoo.apk';
 
 // حجم آخر نسخة بالبايت (0.4.14 universal، مقاس من الملف المنشور نفسه).
 // 0 معناها «مش معروف» — وساعتها السطر بيتشالش بدل ما يقول رقم غلط.
