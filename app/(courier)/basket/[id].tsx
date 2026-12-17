@@ -6,7 +6,7 @@ import { Badge, Btn, Card, Divider, Field, H1, H2, Loading, Note, P, Row, Screen
 import { PhoneLink, StopActions } from '../../../src/components/PhoneLink';
 import { BillCard } from '../../../src/components/Bill';
 import { orderBill, type Bill } from '../../../src/lib/bill';
-import { courierOrderWord, customerSafeShopReason, orderPaymentChoice, PARCEL_REFUSE_REASONS } from '../../../src/lib/orders';
+import { courierOrderWord, customerSafeShopReason, orderPaymentChoice, orderTransition, PARCEL_REFUSE_REASONS } from '../../../src/lib/orders';
 import { NumberConfirm } from '../../../src/components/NumberConfirm';
 import { useAuth } from '../../../src/lib/auth';
 import { supabase } from '../../../src/lib/supabase';
@@ -71,6 +71,14 @@ export default function CourierBasketScreen() {
   const [refuseReason, setRefuseReason] = useState('');
   // سيب الأوردر: بيختار سبب من قايمة، والأوردر بيرجع يستنى مندوب تاني.
   const [releasing, setReleasing] = useState(false);
+  // أسباب «مش قادر أوصل» بعد الاستلام. بتتسجل زي ما هي في الأوردر.
+  const FAIL_REASONS = [
+    'العميل مش بيرد أو مش موجود.',
+    'العنوان غلط أو مش لاقي المكان.',
+    'حصلت مشكلة مع العميل.',
+    'حاجة طارئة عندي.',
+  ];
+  const [failReason, setFailReason] = useState<string | null>(null);
   const [releaseReason, setReleaseReason] = useState('');
   // The fee is money in his hand, so the screen reads the ledger row instead of
   // a payload flag that the server no longer sends.
@@ -489,6 +497,42 @@ export default function CourierBasketScreen() {
           ) : null}
         </Card>
       ))}
+
+      {/* «مش قادر أوصل» بعد الاستلام: قبل كده كان فيه «سيب الأوردر» بس وده بيشتغل
+          قبل الاستلام فقط. مندوب شايل الأكل ومش عارف يوصل كان مالوش أي مخرج غير
+          إنه يستنى الإدارة. ده بيسجّل السبب، ويحوّل الأوردر لـfailed، ويرجّعه
+          لشاشته — والأوبس بتشوفه في «محتاج تدخّل» وتقرر. */}
+      {basket.mine && stops.some((stop) => stop.picked_up_at) && !['delivered', 'cancelled', 'failed'].includes(basket.status) ? (
+        <Card>
+          <H2>مش قادر أوصل؟</H2>
+          <P muted style={text}>
+            السبب بيتسجل للإدارة، والأوردر بيروحلها عشان تقرر — مش بيتلغي لوحده. الفلوس اللي في إيدك بتتحسب زي ما هي.
+          </P>
+          <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
+            {FAIL_REASONS.map((line) => (
+              <Btn
+                key={line}
+                small
+                kind={failReason === line ? 'primary' : 'secondary'}
+                label={line}
+                onPress={() => setFailReason(line)}
+              />
+            ))}
+          </View>
+          <Btn
+            label="بلّغ إنك مش قادر تكمّل"
+            kind="danger"
+            busy={busy === 'fail'}
+            disabled={!failReason}
+            onPress={() =>
+              act('fail', async () => {
+                await orderTransition(basket.order_id, 'failed', failReason);
+                router.replace('/courier' as never);
+              })
+            }
+          />
+        </Card>
+      ) : null}
 
       {basket.mine && bill ? <BillCard bill={bill} /> : null}
 
