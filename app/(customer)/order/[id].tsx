@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
+import { supportWhatsappLink } from '../../../src/lib/whatsapp';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Badge, Btn, Card, Divider, Field, H1, H2, Loading, Note, P, Row, Screen, AppBar } from '../../../src/components/ui';
@@ -1007,6 +1008,21 @@ export default function OrderDetail() {
         <P muted style={text}>
           {t('closingNote')}
         </P>
+      ) : null}
+
+      {/* «كلّمنا» بعد ما الأوردر يخلص بس (اتسلّم أو اتلغى): قبل كده العميل عنده
+          خطوات في الشاشة، وبعد كده مفيش حاجة يعملها غير إنه يسأل.
+          مفيش أي حاجة عن العنوان في نص الرسالة — اللينك بيفتح واتساب الدعم
+          بكود الأوردر بس. */}
+      {order.status === 'delivered' || order.status === 'cancelled' ? (
+        <Btn
+          label="كلّمنا على واتساب"
+          kind="ghost"
+          small
+          onPress={() => {
+            Linking.openURL(supportWhatsappLink(`أوردر #${order.code}`)).catch(() => undefined);
+          }}
+        />
       ) : null}
     </Screen>
   );
