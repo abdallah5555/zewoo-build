@@ -350,7 +350,7 @@ export default function CourierBasketScreen() {
         <Row
           label={t('pickups')}
           value={
-            basket.straight_km != null && basket.straight_km < 0.05
+            Number(basket.straight_km) < 0.05
               ? 'إنت عند نقطة الاستلام'
               : `${stops.length} · ${km(basket.straight_km)}`
           }
