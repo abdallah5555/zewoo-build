@@ -249,6 +249,9 @@ export default function BasketScreen() {
     setError(null);
     try {
       const id = await saveAddress(label, addressText.trim() || label, lat, lng, addresses.length === 0);
+      // بعد الحفظ الخانة بقت شايلة عنوان محفوظ: أي كتابة جديدة تستبدله مش
+      // تتلزق فيه (نفس قاعدة أول ما التطبيق يحط نص في الخانة).
+      stamped.current = addressText.trim();
       const list = await myAddresses();
       setAddresses(list);
       setPickedId(id);
