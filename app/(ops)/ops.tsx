@@ -169,8 +169,13 @@ export default function OpsScreen() {
     try {
       setError(null);
       setPartial([]);
-      setBoard(await withDeadline(opsBoard(), LOAD_DEADLINE_MS));
-      const queue = await withDeadline(opsReviewQueue(), LOAD_DEADLINE_MS);
+      // اللوحة وطابور المراجعة مش متعتمدين على بعض: بالتوازي. قبل كده كانوا
+      // ورا بعض، والاتنين أغلى نداءين في الشاشة.
+      const [boardRows, queue] = await Promise.all([
+        withDeadline(opsBoard(), LOAD_DEADLINE_MS),
+        withDeadline(opsReviewQueue(), LOAD_DEADLINE_MS),
+      ]);
+      setBoard(boardRows);
       setReview(queue);
       // طابور الأرقام غير المتأكدة: للعلم بس. فشله ما يوقفش اللوحة.
       opsUnverifiedNumbers()

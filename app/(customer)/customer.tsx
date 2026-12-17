@@ -89,9 +89,17 @@ export default function CustomerHome() {
       setZone(current);
       const list = current ? await listZoneShops(current.id) : [];
       setShops(list);
-      setProducts(await listProductsForShops(list.map((shop) => shop.id)));
-      setVerified(await verifiedShops(list.map((shop) => shop.id)).catch(() => new Set<string>()));
-      setOpenFlags(await shopsOpenNow(list.map((shop) => shop.id)).catch(() => new Map<string, boolean>()));
+      // التلاتة دول بيتحسبوا من نفس القايمة ومش متعتمدين على بعض: بالتوازي مش
+      // واحد ورا التاني. نفس البيانات ونفس الحالة بالظبط، بس الوقت بيقصر.
+      const ids = list.map((shop) => shop.id);
+      const [productRows, verifiedSet, openMap] = await Promise.all([
+        listProductsForShops(ids),
+        verifiedShops(ids).catch(() => new Set<string>()),
+        shopsOpenNow(ids).catch(() => new Map<string, boolean>()),
+      ]);
+      setProducts(productRows);
+      setVerified(verifiedSet);
+      setOpenFlags(openMap);
     } catch (caught) {
       setError(readableDbError((caught as Error).message));
     } finally {
@@ -102,11 +110,15 @@ export default function CustomerHome() {
   useFocusEffect(
     useCallback(() => {
       (async () => {
-        const shops = await myShopsList();
+        // المحل بتاعي والأوردر الشغال مالهمش علاقة ببعض: بالتوازي.
+        const [shops, mine] = await Promise.all([
+          myShopsList(),
+          myOrders().catch(() => null),
+        ]);
         setMyShop(shops[0] ?? null);
         // الأوردر الشغال: أي حاجة مش منتهية. الفشل هنا ما يوقفش الشاشة.
         try {
-          const mine = await myOrders();
+          if (!mine) throw new Error('NO_ORDERS');
           const live = mine.find((o) => !['delivered', 'cancelled', 'failed'].includes(o.status));
           setLiveOrder(live ? { id: live.id, code: live.code ?? null, status: live.status } : null);
         } catch {
