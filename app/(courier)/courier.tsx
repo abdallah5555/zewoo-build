@@ -632,7 +632,7 @@ export default function CourierHome() {
       ) : null}
 
       <ReviewStatus state={review} role="courier" vehicle={vehicle} />
-      {review && ((review.missing_documents ?? []).length > 0 || (review.items ?? []).some((item) => item.status === 'rejected')) ? (
+      {review && ((review.missing_documents ?? []).length > 0 || (review.items ?? []).some((item) => item.status === 'rejected' || item.status === 'declined')) ? (
         <DocumentList role="courier" vehicle={vehicle} state={review} onChanged={load} />
       ) : null}
 
