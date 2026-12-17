@@ -138,8 +138,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     (async () => {
       try {
+        // قراءة الإعدادات وفتح الجلسة الاتنين قراية محلية من التخزين، ومش
+        // متعتمدين على بعض: بنعملهم مع بعض بدل واحد ورا التاني.
         step('قراءة الإعدادات');
-        const remember = await withTimeout(getRemember(), 'قراءة الإعدادات', 3000);
+        const [remember, sessionRead] = await Promise.all([
+          withTimeout(getRemember(), 'قراءة الإعدادات', 3000),
+          withTimeout(supabase.auth.getSession(), 'فتح الجلسة').catch(() => null),
+        ]);
         if (!active) return;
 
         // "Keep me signed in" is off: the stored session goes away at launch, so the
@@ -150,7 +155,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         step('فتح الجلسة');
-        const { data } = await withTimeout(supabase.auth.getSession(), 'فتح الجلسة');
+        // لو قراءة الجلسة فشلت في التوازي، بنحاول لوحدها مرة (نفس السلوك القديم).
+        const data = sessionRead ?? (await withTimeout(supabase.auth.getSession(), 'فتح الجلسة'));
         if (!active) return;
         setSession(data.session);
 
