@@ -51,6 +51,7 @@ import { myCourierRating, myShopRatings, rateCourier, rateShop, type CourierRati
 import { RatingCard } from '../../../src/components/RatingCard';
 import { supabase } from '../../../src/lib/supabase';
 import { NotifyAsk } from '../../../src/components/NotifyAsk';
+import { bookingOptions, bookSlot, claimTransfer, slotClock, slotDay, type BookingOptions } from '../../../src/lib/booking';
 
 const CANCELLABLE = ['placed', 'confirmed', 'ready', 'assigned'];
 
@@ -59,6 +60,10 @@ export default function OrderDetail() {
   const router = useRouter();
   const { t, text, row: dirRow, ltr, status, shopStatus } = useI18n();
   const [order, setOrder] = useState<Order | null>(null);
+  // الحجز المسبق بتحويل (المطبخ البيتي): الأوقات المتاحة ورقم التحويل وحالة التحويل.
+  const [booking, setBooking] = useState<BookingOptions | null>(null);
+  const [bookingBusy, setBookingBusy] = useState(false);
+  const [transferRef, setTransferRef] = useState('');
   const [code, setCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -141,6 +146,10 @@ export default function OrderDetail() {
           ? await myCourierRating(found.id).catch(() => null)
           : null,
       );
+      // أوقات الحجز ورقم التحويل بتاع الأوردر ده. الفشل هنا ما يوقفش الشاشة.
+      if (found) {
+        bookingOptions(found.id).then(setBooking).catch(() => undefined);
+      }
       setLastOkAt(Date.now());
       setStale(false);
     } catch (caught) {
@@ -462,6 +471,76 @@ export default function OrderDetail() {
           <P style={text}>{t('codeNote')}</P>
           <H1 style={{ textAlign: 'center', letterSpacing: 6 }}>{code ?? '—'}</H1>
           <HelpLink slug="customer-code-handover" text="كود التسليم مش شغال؟" />
+        </Card>
+      ) : null}
+
+      {/* الحجز المسبق بتحويل — للمطابخ البيتية اللي بتحدد أوقات. النص اللي
+          بيقول «المنصة مش وسيط» شرط، ومكتوب قبل التحويل مش بعده. */}
+      {booking && booking.slots.length > 0 && !finished ? (
+        <Card>
+          <H2 style={text}>احجز ميعاد</H2>
+          {booking.scheduled_for ? (
+            <>
+              <Row label="ميعادك" value={slotDay(booking.scheduled_for.slice(0, 10))} />
+              {booking.transfer_state === 'confirmed' ? (
+                <Note tone="ok">المطبخ أكد إنه استلم التحويل ✓</Note>
+              ) : (
+                <>
+                  <Divider />
+                  <H2 style={text}>التحويل</H2>
+                  <P style={text}>
+                    التحويل بيروح للمطبخ مباشرة، وإحنا مش وسيط ومش ضامن. حوّل على الرقم اللي تحت، وبعدها اكتب رقم العملية هنا.
+                  </P>
+                  {booking.wallet_number ? <Row label="حوّل على" value={booking.wallet_number} ltr /> : <Note tone="warn">المطبخ لسه ما حطش رقم محفظته. كلّمه من صفحة المحل.</Note>}
+                  <Field label="رقم العملية (اختياري)" value={transferRef} onChangeText={setTransferRef} />
+                  <Btn
+                    label={booking.transfer_state === 'claimed' ? 'قلت إنك حوّلت — مستنيين تأكيد المطبخ' : 'أنا حوّلت'}
+                    busy={bookingBusy}
+                    disabled={booking.transfer_state === 'claimed'}
+                    onPress={async () => {
+                      setBookingBusy(true);
+                      try {
+                        await claimTransfer(order.id, transferRef.trim());
+                        setBooking(await bookingOptions(order.id));
+                      } catch (e: any) {
+                        setError(readableDbError(e?.message ?? 'مش نفع'));
+                      } finally {
+                        setBookingBusy(false);
+                      }
+                    }}
+                  />
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <P muted style={text}>المطبخ بيسأل تحب توصلك إمتى. اختار وقت فاضي، وبعدها بتحوّل له مباشرة.</P>
+              <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
+                {booking.slots.map((slot) => (
+                  <Btn
+                    key={slot.slot_id}
+                    small
+                    kind="secondary"
+                    label={`${slotDay(slot.day)} · ${slotClock(slot.from_time)}`}
+                    busy={bookingBusy}
+                    disabled={slot.left <= 0}
+                    onPress={async () => {
+                      setBookingBusy(true);
+                      try {
+                        await bookSlot(order.id, slot.slot_id);
+                        setBooking(await bookingOptions(order.id));
+                        await load();
+                      } catch (e: any) {
+                        setError(readableDbError(e?.message ?? 'مش نفع'));
+                      } finally {
+                        setBookingBusy(false);
+                      }
+                    }}
+                  />
+                ))}
+              </View>
+            </>
+          )}
         </Card>
       ) : null}
 
