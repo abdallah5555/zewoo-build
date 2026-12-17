@@ -16,6 +16,7 @@ import { useI18n } from '../../../src/lib/i18n';
 import { readableDbError } from '../../../src/lib/messages';
 import { areaLine, zoneName, getShop, listProducts, myShopsList, shopProductSold, type Product, type Shop, productPrepMinutes, verifiedShops } from '../../../src/lib/shops';
 import { shopOpenNow } from '../../../src/lib/shopHours';
+import { supabase } from '../../../src/lib/supabase';
 import { reportError } from '../../../src/lib/errorReport';
 import { ProductBadges, ProductPrice, ProductTile } from '../../../src/components/ProductSignals';
 import { Text } from '../../../src/components/Text';
@@ -38,6 +39,9 @@ export default function ShopScreen() {
   const [verified, setVerified] = useState(false);
   // «مفتوح دلوقتي» من السيرفر (shop_open_now). null = مش عارفين، ومش «مفتوح».
   const [openNow, setOpenNow] = useState<boolean | null>(null);
+  // الشهادة الصحية للمطبخ البيتي: قراية من السيرفر (نفس الدالة اللي بتحمي
+  // الأوردر). «مش معروفة» = مفيش لافتة، عشان ما نكدبش على العميل.
+  const [healthBlocks, setHealthBlocks] = useState(false);
 
   // المحل ما يطلبش من نفسه: بنعرف لو الشاشة دي محله، والزرار بيتقفل.
   useFocusEffect(
@@ -57,6 +61,16 @@ export default function ShopScreen() {
       const [loadedShop, loadedProducts] = await Promise.all([getShop(id), listProducts(id)]);
       setShop(loadedShop);
       setProducts(loadedProducts);
+      // حالة الشهادة الصحية: قراية منفصلة ومسامحة — فشلها = مفيش لافتة.
+      if (loadedShop) {
+        void supabase
+          .rpc('shop_health_certificate', { p_shop_id: loadedShop.id })
+          .then(({ data }) => {
+            const row = data as { required?: boolean; accepts_orders?: boolean } | null;
+            setHealthBlocks(Boolean(row?.required) && row?.accepts_orders === false);
+          })
+          .catch(() => setHealthBlocks(false));
+      }
       // شارة «موثّق»: قراية منفصلة ومسامحة — لو فشلت الشارة تغيب وخلاص.
       setVerified(loadedShop ? (await verifiedShops([loadedShop.id]).catch(() => new Set<string>())).has(loadedShop.id) : false);
       // «مش عارف» (الدالة رجعت null أو وقعت) تفضل «مش عارف»: الشاشة ما تقولش
@@ -193,7 +207,7 @@ export default function ShopScreen() {
               const quantity = basket.quantityOf(product.id);
               const home = isHomeKitchen(shop);
               const meal = home ? mealState(product, dayRows[product.id], openNow !== false) : null;
-              const blocked = ownShop || full || openNow === false || (meal ? !meal.orderable : false);
+              const blocked = ownShop || full || openNow === false || healthBlocks || (meal ? !meal.orderable : false);
               return (
                 <View key={`tile-${product.id}`} style={{ width: '48%', backgroundColor: color.surface, borderRadius: 18, borderWidth: 1, borderColor: color.line, overflow: 'hidden' }}>
                   {product.image_url ? (
@@ -250,6 +264,9 @@ export default function ShopScreen() {
       {openNow === false ? (
         <Note tone="danger">المحل مقفول دلوقتي، فمش بيستقبل طلبات جديدة. تقدر تشوف المنيو، والإضافة للسلة مقفولة.</Note>
       ) : null}
+      {healthBlocks ? (
+        <Note tone="danger">الشهادة الصحية خلصت، فالمطبخ مش بياخد أوردرات دلوقتي. تقدر تشوف المنيو، والإضافة للسلة مقفولة.</Note>
+      ) : null}
       {full ? <Note>{t('basketFullNote')}</Note> : null}
       {error ? <Note tone="danger">{error}</Note> : null}
       {ownShop ? <Note tone="warn">ده محلك انت. مينفعش تطلب منه، بس تقدر تطلب من أي محل تاني.</Note> : null}
@@ -265,7 +282,7 @@ export default function ShopScreen() {
           const quantity = basket.quantityOf(product.id);
           const home = isHomeKitchen(shop);
           const meal = home ? mealState(product, dayRows[product.id], openNow !== false) : null;
-          const blocked = ownShop || full || openNow === false || (meal ? !meal.orderable : false);
+          const blocked = ownShop || full || openNow === false || healthBlocks || (meal ? !meal.orderable : false);
           // الأكلة اللي مش متاحة النهاردة زرارها بيتحط تحت السطر، مش جنبه: الاسم
           // والوقت وحال الأكلة محتاجين العرض كله، والزرار الطويل كان بيزنقهم في
           // عمود ضيق فتتقسم الكلام على تلات سطور.
