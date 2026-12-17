@@ -369,3 +369,80 @@ export async function acceptAvailabilityNudge(orderId: string): Promise<void> {
   const { error } = await supabase.rpc('courier_accept_nudge', { p_order_id: orderId });
   if (error) throw new Error(error.message);
 }
+
+// ── ترتيب الأوردرات: التطبيق يقترح، والمندوب يوافق أو يرتّب بإيده ──────────
+//
+// القواعد (main، 15 ديسمبر): الأكل ما يبردش أهم من أقصر طريق — الأقدم الأول،
+// والمسافة بتحسم التعادل بس. سبب واحد قصير لكل أوردر. لو المندوب رتّب بإيده
+// ما نجادلوش وما نرجّعش ترتيب التطبيق. مفيش أي نداء زيادة وقت فتح الشاشة:
+// كل اللي محتاجينه موجود في الأوردرات اللي محمّلة أصلًا.
+
+export type PlanReason = 'أقدم أوردر' | 'قريب منك' | 'في نفس الاتجاه';
+
+const km = (order: Order): number => {
+  const value = Number(order.straight_km ?? NaN);
+  return Number.isFinite(value) ? value : Number.POSITIVE_INFINITY;
+};
+
+/** المسافة بين نقطتين بالكيلومتر (خط مستقيم). */
+function gapKm(a: Order, b: Order): number {
+  const lat1 = Number(a.delivery_lat);
+  const lng1 = Number(a.delivery_lng);
+  const lat2 = Number(b.delivery_lat);
+  const lng2 = Number(b.delivery_lng);
+  if (![lat1, lng1, lat2, lng2].every(Number.isFinite)) return Number.POSITIVE_INFINITY;
+  const rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad;
+  const dLng = (lng2 - lng1) * rad;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/**
+ * الترتيب المقترح: الأقدم الأول، والتعادل (فرق أقل من ٥ دقايق) بيتحسم بالأقرب.
+ * لو المندوب عنده ترتيب محفوظ، ترتيبه هو اللي بيمشي وأي أوردر جديد بيتحط آخر.
+ */
+export function suggestOrder(orders: Order[], savedIds: string[] = []): Order[] {
+  const suggested = [...orders].sort((a, b) => {
+    const at = new Date(a.placed_at ?? 0).getTime();
+    const bt = new Date(b.placed_at ?? 0).getTime();
+    if (Math.abs(at - bt) > 5 * 60 * 1000) return at - bt;
+    return km(a) - km(b) || at - bt;
+  });
+  if (savedIds.length === 0) return suggested;
+  const byId = new Map(orders.map((order) => [order.id, order]));
+  const saved = savedIds
+    .map((id) => byId.get(id))
+    .filter((order): order is Order => Boolean(order));
+  const rest = suggested.filter((order) => !savedIds.includes(order.id));
+  return [...saved, ...rest];
+}
+
+/** سبب واحد قصير لكل أوردر في الترتيب. */
+export function planReason(orders: Order[], index: number): PlanReason {
+  if (index === 0) return 'أقدم أوردر';
+  const order = orders[index];
+  if (km(order) <= 1.5) return 'قريب منك';
+  const previous = orders[index - 1];
+  if (previous && gapKm(previous, order) <= 2) return 'في نفس الاتجاه';
+  return 'أقدم أوردر';
+}
+
+/** ترتيب المندوب المحفوظ (صفوفه بس — RLS). بيرجع فاضي لو مفيش. */
+export async function mySavedRoute(): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('courier_route')
+    .select('order_id, pos')
+    .order('pos', { ascending: true });
+  if (error) return [];
+  return ((data ?? []) as { order_id: string }[]).map((row) => row.order_id);
+}
+
+/** بيحفظ ترتيب المندوب بإيده. مفيش تغيير حالة أوردر ولا فلوس. */
+export async function saveMyRoute(orderIds: string[]): Promise<void> {
+  if (orderIds.length === 0) return;
+  const { error } = await supabase.rpc('courier_route_set', { p_order_ids: orderIds });
+  if (error) throw new Error(error.message);
+}

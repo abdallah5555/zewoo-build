@@ -305,3 +305,51 @@ export async function opsResolveResets(phone: string): Promise<void> {
   const { error } = await supabase.rpc('ops_resolve_resets', { p_phone: phone });
   if (error) throw new Error(error.message);
 }
+
+/**
+ * «محتاج تسوية»: أوردرات اتلغت وفيها فلوس لسه مفتوحة في cash_ledger.
+ * قراية بس — مفيش أي دالة هنا بتغيّر حالة ولا بتحرّك فلوس. القرار قراره.
+ */
+export type NeedsSettlement = {
+  order_id: string;
+  code: string;
+  cancelled_at: string | null;
+  cancel_reason: string | null;
+  open_cents: number;
+  open_rows: number;
+  courier_id: string | null;
+  shops: string | null;
+};
+
+export async function opsNeedsSettlement(): Promise<NeedsSettlement[]> {
+  const { data, error } = await supabase.rpc('ops_needs_settlement');
+  if (error) throw new Error(error.message);
+  return (data ?? []) as NeedsSettlement[];
+}
+
+/**
+ * تفصيل الصفوف المفتوحة: مين دفع لمين وبكام.
+ * courier_paid_shop = مندوب دفع للمحل، courier_collected_customer = مندوب قبض
+ * من العميل. الصفوف دي هي اللي بتحدد مين مدين لمين.
+ */
+export type SettlementRow = {
+  order_id: string;
+  kind: string;
+  amount_cents: number;
+  status: string;
+  courier_id: string | null;
+  shop_id: string | null;
+};
+
+export async function opsSettlementRows(orderIds: string[]): Promise<SettlementRow[]> {
+  const ids = [...new Set(orderIds.filter(Boolean))];
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase
+    .from('cash_ledger')
+    .select('order_id, kind, amount_cents, status, courier_id, shop_id')
+    .in('order_id', ids)
+    .eq('status', 'open')
+    .in('kind', ['courier_paid_shop', 'courier_collected_customer']);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as SettlementRow[];
+}

@@ -23,9 +23,13 @@ import {
   myActiveBaskets,
   closedOrderBrief,
   recentClosedOrder,
+  mySavedRoute,
+  planReason,
   registerCourier,
+  saveMyRoute,
   setAvailability,
   setCourierLocation,
+  suggestOrder,
   type CourierBasket,
   type CourierDay,
   type CourierWallet,
@@ -66,6 +70,11 @@ export default function CourierHome() {
   const [feed, setFeed] = useState<CourierBasket[]>([]);
   const [sort, setSort] = useState<'near' | 'high' | 'cash'>('near');
   const [active, setActive] = useState<Order[]>([]);
+  // ترتيب الأوردرات: المقترح من التطبيق، والمحفوظ لو المندوب رتّب بإيده،
+  // وهل وافق على الخطة. مفيش نداء زيادة وقت الفتح: الترتيب بيتحسب من
+  // الأوردرات اللي محمّلة أصلًا، والترتيب المحفوظ بييجي بعد أول رسم.
+  const [savedRoute, setSavedRoute] = useState<string[]>([]);
+  const [planAccepted, setPlanAccepted] = useState(false);
   const [loading, setLoading] = useState(true);
   const activeRef = useRef<Order[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -138,6 +147,10 @@ export default function CourierHome() {
       setActive(nextActive);
       setReview(await cut(myReviewState(), 'المراجعة'));
       setFleet(await cut(myFleet(), 'الفليت').catch(() => null));
+      // ترتيبه المحفوظ: مش على المسار الحرج، وفشله مش بيوقف الشاشة.
+      mySavedRoute()
+        .then((ids) => setSavedRoute(ids))
+        .catch(() => undefined);
       if (session?.user.id) {
         const details = await myCourierDetails();
         if (details.vehicle_type) setVehicle(details.vehicle_type);
@@ -242,6 +255,29 @@ export default function CourierHome() {
 
   const online = wallet?.is_available === true;
   const suspended = wallet?.is_suspended === true;
+
+  // ── ترتيب الأوردرات ────────────────────────────────────────────────────
+  // الأقدم الأول (الأكل ما يبردش)، والتعادل بالأقرب. لو المندوب رتّب بإيده،
+  // ترتيبه هو اللي بيمشي — من غير جدال ومن غير رجوع لترتيب التطبيق.
+  const plan = suggestOrder(active, savedRoute);
+  // بعد الموافقة: أوردر واحد بس ظاهر، واللي بعده يبان لما يخلص.
+  const visibleOrders = planAccepted && plan.length > 1 ? plan.slice(0, 1) : plan;
+
+  const moveOrder = (id: string, delta: number) => {
+    const ids = plan.map((order) => order.id);
+    const from = ids.indexOf(id);
+    const to = from + delta;
+    if (from < 0 || to < 0 || to >= ids.length) return;
+    const next = [...ids];
+    next.splice(to, 0, next.splice(from, 1)[0]);
+    setSavedRoute(next);
+    saveMyRoute(next).catch(() => undefined);
+  };
+
+  const acceptPlan = () => {
+    setPlanAccepted(true);
+    saveMyRoute(plan.map((order) => order.id)).catch(() => undefined);
+  };
 
   if (review && !review.can_work) {
     const shownFeed = (() => {
@@ -527,6 +563,32 @@ export default function CourierHome() {
           />
         </Card>
       ) : null}
+      {/* ترتيب المشوار: التطبيق يقترح، والمندوب يوافق أو يرتّب بإيده. */}
+      {plan.length > 1 && !planAccepted ? (
+        <Card>
+          <H2 style={text}>{`ترتيب المشوار · ${plan.length} أوردرات`}</H2>
+          <P muted style={text}>
+            الأقدم الأول عشان الأكل ما يبردش. تقدر تغيّر الترتيب لو شايف أحسن.
+          </P>
+          {plan.map((order, index) => (
+            <View key={order.id} style={{ gap: 4, paddingVertical: 6 }}>
+              <Row
+                label={`\u2066#${order.code}\u2069 · ${planReason(plan, index)}`}
+                value={km(order.straight_km)}
+              />
+              <View style={[dirRow, { gap: 6 }]}>
+                <Btn small kind="ghost" label="قدّم" onPress={() => moveOrder(order.id, -1)} />
+                <Btn small kind="ghost" label="أخّر" onPress={() => moveOrder(order.id, 1)} />
+              </View>
+              <Divider />
+            </View>
+          ))}
+          <Btn label="تمام، ماشي بالترتيب ده" kind="primary" onPress={acceptPlan} />
+        </Card>
+      ) : null}
+      {planAccepted && plan.length > 1 ? (
+        <P muted style={text}>{`معاك ${plan.length - 1} كمان بعد ده.`}</P>
+      ) : null}
       {active.length === 0 ? (
         <>
           <Empty icon="orders" title={t('nothingAssigned')} />
@@ -534,7 +596,7 @@ export default function CourierHome() {
         </>
       ) : null}
       {active.length === 0 ? null : (
-        active.map((order) => (
+        visibleOrders.map((order) => (
           <Tap key={order.id} onPress={() => router.push(`/basket/${order.id}`)}>
             <View style={styles.orderCard}>
               <View style={[dirRow, { alignItems: 'center', justifyContent: 'space-between', gap: space.md }]}>

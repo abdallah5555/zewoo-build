@@ -32,12 +32,16 @@ import {
   opsWaitingOnShops,
   opsSetReview,
   opsReimburseCancelled,
+  opsNeedsSettlement,
+  opsSettlementRows,
   opsForceCancel,
   opsRequestDocument,
   opsSetShopOpen,
   opsUnverifiedNumbers,
   type OpsBoard,
   type OpsReview,
+  type NeedsSettlement,
+  type SettlementRow,
 } from '../../src/lib/ops';
 import { opsCouriers } from '../../src/lib/opsAdmin';
 import { SHOP_CATEGORIES, SHOP_DOCS, VEHICLES, approveBlockers, courierDocs, requiredDocs } from '../../src/lib/review';
@@ -89,6 +93,11 @@ export default function OpsScreen() {
   const [note, setNote] = useState('');
   const [deletions, setDeletions] = useState<OpsDeletion[]>([]);
   const [debt, setDebt] = useState<Record<string, number>>({});
+  // «محتاج تسوية»: قراية بس. الأوردرات اللي اتلغت وفيها فلوس لسه مفتوحة،
+  // ومين دفع لمين. مفيش زرار بيسوّي حاجة هنا — القرار قراره.
+  const [settle, setSettle] = useState<NeedsSettlement[]>([]);
+  const [settleRows, setSettleRows] = useState<SettlementRow[]>([]);
+  const [settleNames, setSettleNames] = useState<Record<string, string>>({});
   // حالة كل مندوب من نفس الاستعلام اللي بياخد منه الدين: الشاشة كانت بتعرض
   // اللي لسه في المراجعة على إنه «متاح» بياخد أوردرات، وبتطبع تقييم 5 لحد
   // معندوش ولا أوردر.
@@ -162,6 +171,28 @@ export default function OpsScreen() {
       opsUnverifiedNumbers()
         .then((rows) => setUnverified(rows.length))
         .catch(() => undefined);
+      // التسوية: فشلها ما يوقفش اللوحة، بس ما نكدبش: بنفضّيها بدل ما نعرض أرقام قديمة.
+      opsNeedsSettlement()
+        .then(async (rows) => {
+          setSettle(rows);
+          if (rows.length === 0) {
+            setSettleRows([]);
+            return;
+          }
+          const ledger = await opsSettlementRows(rows.map((row) => row.order_id)).catch(() => []);
+          setSettleRows(ledger);
+          const couriers = [...new Set(rows.map((row) => row.courier_id).filter((id): id is string => !!id))];
+          if (couriers.length > 0) {
+            const names = await supabase.from('profiles').select('id, full_name').in('id', couriers);
+            setSettleNames(
+              Object.fromEntries(((names.data ?? []) as { id: string; full_name: string | null }[]).map((row) => [row.id, row.full_name ?? ''])),
+            );
+          }
+        })
+        .catch(() => {
+          setSettle([]);
+          setSettleRows([]);
+        });
       if (queue.couriers.length > 0) {
         const ids = queue.couriers.map((row) => row.profile_id);
         const withPlate = await supabase.from('couriers').select('profile_id, plate_number').in('profile_id', ids);
@@ -488,6 +519,47 @@ export default function OpsScreen() {
           </P>
         ) : null}
       </Card>
+
+      {/* «محتاج تسوية»: أوردرات اتلغت وفيها فلوس لسه مفتوحة في cash_ledger.
+          الشاشة دي بتعرض بس — مفيش زرار بيسوّي ولا بيغيّر حالة، لأن القرار
+          بتاعه هو. المصدر `ops_needs_settlement()` (بترفض لغير الأوبس)،
+          والتفصيل من صفوف cash_ledger المفتوحة نفسها. */}
+      {settle.length > 0 ? (
+        <Card>
+          <H2 style={text}>{`محتاج تسوية · ${settle.length}`}</H2>
+          <P muted style={text}>أوردرات اتلغت وفلوسها لسه مفتوحة — قراية بس، مفيش حاجة بتتغيّر من هنا.</P>
+          {settle.map((row) => {
+            const rows = settleRows.filter((line) => line.order_id === row.order_id);
+            const courierName = row.courier_id ? settleNames[row.courier_id] ?? '' : '';
+            return (
+              <View key={row.order_id} style={{ gap: 3, paddingVertical: 6 }}>
+                <Row
+                  label={`\u2066#${row.code}\u2069 · ${row.shops ?? '—'}`}
+                  value={egp(row.open_cents)}
+                />
+                <P muted>
+                  {[
+                    row.cancelled_at ? new Date(row.cancelled_at).toLocaleDateString('ar-EG') : null,
+                    courierName ? `المندوب: ${courierName}` : row.courier_id ? 'المندوب: حساب مش معروف' : null,
+                    row.cancel_reason,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </P>
+                {rows.map((line, index) => (
+                  <P key={`${row.order_id}-${index}`} muted>
+                    {line.kind === 'courier_paid_shop'
+                      ? `المندوب دفع للمحل ${egp(line.amount_cents)} — المحل مستحق له`
+                      : `المندوب قبض من العميل ${egp(line.amount_cents)} — مع المندوب`}
+                  </P>
+                ))}
+                <Divider />
+              </View>
+            );
+          })}
+          <Row label="المجموع المفتوح" value={egp(settle.reduce((sum, row) => sum + row.open_cents, 0))} strong />
+        </Card>
+      ) : null}
 
       {/* الشريحة اللي بتفلتر على حاجة فاضية كانت بتبان ميتة: مفيش أي حاجة
           بتتغير على الشاشة. دلوقتي كل شريحة بتعمل حاجة ظاهرة، حتى لو الفاضي. */}

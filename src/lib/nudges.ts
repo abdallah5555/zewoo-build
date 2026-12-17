@@ -11,6 +11,14 @@ export type Nudge = {
   href: string;
 };
 
+/** «حاجة / حاجتين / حاجات»: العربي بيجمع من ٣ لـ ١٠، والمثنى ليه كلمة لوحده. */
+function offersWord(n: number): string {
+  if (n === 1) return 'حاجة';
+  if (n === 2) return 'حاجتين';
+  if (n >= 3 && n <= 10) return 'حاجات';
+  return 'حاجة';
+}
+
 /** مفيش رسالة بين ١١ بالليل و٨ الصبح بتوقيت القاهرة. */
 export function quietHoursNow(now: Date = new Date()): boolean {
   const hour = now.getHours();
@@ -75,7 +83,7 @@ export async function pickNudge(role: 'customer' | 'shop' | 'courier'): Promise<
     const cheapest = offers.slice().sort((a, b) => a.price_cents - b.price_cents)[0];
     return {
       key: 'customer-offer',
-      title: `فيه ${offers.length} حاجة عليها عرض في منطقتك`,
+      title: `فيه ${offers.length} ${offersWord(offers.length)} عليها عرض في منطقتك`,
       body: `أرخصها ${cheapest.name.trim()} بـ${Math.round(cheapest.price_cents / 100)} جنيه بدل ${Math.round((cheapest.compare_price_cents ?? 0) / 100)}.`,
       action: 'شوف العروض',
       href: '/offers',
