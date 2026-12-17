@@ -7,15 +7,19 @@ import { AdCarousel } from '../../src/components/AdCarousel';
 import { RoleTabs } from '../../src/components/RoleTabs';
 import { useI18n } from '../../src/lib/i18n';
 import { activeZone, listZoneShops, type Shop } from '../../src/lib/shops';
+import { openBadge, shopsOpenNow } from '../../src/lib/shopHours';
 import { color, space, type as T } from '../../src/design/tokens';
 import { Text } from '../../src/components/Text';
 import { Icon } from '../../src/components/Icon';
 
 /** العروض: كل اللي المحلات شايلاه دلوقتي في مكان واحد، من غير ما تدوّر. */
 export default function Offers() {
-  const { text, row } = useI18n();
+  const { t, text, row } = useI18n();
   const router = useRouter();
   const [shops, setShops] = useState<Shop[]>([]);
+  // «مفتوح» من السيرفر بس (`shops_open_now`)، مش من عمود `shops.is_open`:
+  // العمود مش عارف حاجة عن المواعيد، فكان بيعدّ محل قافل بمواعيده «مفتوح».
+  const [openFlags, setOpenFlags] = useState<Map<string, boolean>>(new Map());
   const [loading, setLoading] = useState(true);
 
   useFocusEffect(
@@ -23,7 +27,9 @@ export default function Offers() {
       (async () => {
         try {
           const zone = await activeZone();
-          setShops(zone ? await listZoneShops(zone.id) : []);
+          const list = zone ? await listZoneShops(zone.id) : [];
+          setShops(list);
+          setOpenFlags(await shopsOpenNow(list.map((shop) => shop.id)).catch(() => new Map<string, boolean>()));
         } finally {
           setLoading(false);
         }
@@ -32,7 +38,9 @@ export default function Offers() {
   );
 
   if (loading) return <Loading />;
-  const open = shops.filter((shop) => shop.is_open);
+  // بنستبعد المقفول المؤكد بس. محل حالته «مش عارفة» (نداء الحالة فشل) بيتعرض
+  // بشارة «—» بدل ما الصفحة تفضل فاضية وتقول «مفيش عروض» وهي مش متأكدة.
+  const open = shops.filter((shop) => openFlags.get(shop.id) !== false);
 
   return (
     <Screen footer={<RoleTabs role="customer" active="offers" />}>
@@ -61,7 +69,10 @@ export default function Offers() {
                   {shop.seller_kind === 'home_kitchen' ? 'أكل بيتي' : shop.address_text}
                 </Text>
               </View>
-              <Badge label={shop.is_open ? 'مفتوح' : 'مقفول'} tone={shop.is_open ? 'ok' : 'danger'} />
+              {(() => {
+                const badge = openBadge(openFlags.get(shop.id), t);
+                return <Badge label={badge.label} tone={badge.tone} />;
+              })()}
             </View>
           </Tap>
         ))

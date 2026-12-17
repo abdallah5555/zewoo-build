@@ -128,6 +128,22 @@ export async function shopOpenNow(shopId: string): Promise<boolean | null> {
 }
 
 /**
+ * شارة «مفتوح/مقفول» للعميل. المصدر الوحيد هو `shops_open_now` (اللي بيقرا
+ * المواعيد والاستثناء والقفل اليدوي كلهم). عمود `shops.is_open` مبيتقريش هنا
+ * خالص: المحل اللي قافل بمواعيده العمود فيه لسه true، فكانت الشارة بتقول
+ * «مفتوح» والطلب بيترفض بعدها.
+ * `undefined` معناها «مش عارف» — بتطلع «—» مش «مقفول».
+ */
+export function openBadge(
+  openNow: boolean | undefined,
+  t: (key: 'open') => string,
+): { label: string; tone: 'ok' | 'danger' | 'warn' } {
+  if (openNow === true) return { label: t('open'), tone: 'ok' };
+  if (openNow === false) return { label: 'مقفول دلوقتي', tone: 'danger' };
+  return { label: '—', tone: 'warn' };
+}
+
+/**
  * «افتح النهاردة»: بيتجاهل مواعيد النهاردة لحد آخر اليوم (open_override_on).
  * الدالة على السيرفر بتتحقق من العضوية وبتحدد التاريخ بتوقيت القاهرة.
  */

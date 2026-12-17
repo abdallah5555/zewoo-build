@@ -1,6 +1,6 @@
 {
   "name": "delivery",
-  "version": "0.4.49",
+  "version": "0.4.50",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {

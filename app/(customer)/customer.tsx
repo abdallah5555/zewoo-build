@@ -21,7 +21,7 @@ import { AdCarousel } from '../../src/components/AdCarousel';
 import { hoursLine } from '../../src/lib/zone';
 import { myShopsList, type MyShopEntry } from '../../src/lib/shops';
 import { myOrders } from '../../src/lib/orders';
-import { shopsOpenNow } from '../../src/lib/shopHours';
+import { openBadge, shopsOpenNow } from '../../src/lib/shopHours';
 import { SHOP_CATEGORIES } from '../../src/lib/review';
 import { isHomeKitchen } from '../../src/lib/homeKitchen';
 import { color, radius, shadow, space, type as T } from '../../src/design/tokens';
@@ -272,10 +272,14 @@ export default function CustomerHome() {
                   </View>
                   <Text style={[styles.shopMeta, text]}>{isHomeKitchen(shop) ? 'أكل بيتي' : t('prepMinutes', { n: shop.prep_minutes })}</Text>
                 </View>
-                <Badge
-                  label={!shop.is_open ? t('closed') : openFlags.get(shop.id) === false ? 'مقفول دلوقتي' : openFlags.get(shop.id) === true ? t('open') : '—'}
-                  tone={!shop.is_open || openFlags.get(shop.id) === false ? 'danger' : openFlags.get(shop.id) === true ? 'ok' : 'warn'}
-                />
+              {(() => {
+                // الشارة من حالة السيرفر بس (`shops_open_now`). القراية من عمود
+                // `shops.is_open` اتشالت: العمود مفتوح/مقفول بالإيد، والمواعيد
+                // بتقفل المحل من غير ما العمود يتغير، فكانت الشارة بتقول «مفتوح»
+                // والمحل مش بيستقبل أوردرات.
+                const badge = openBadge(openFlags.get(shop.id), t);
+                return <Badge label={badge.label} tone={badge.tone} />;
+              })()}
               </View>
             </Tap>
           ))}
@@ -480,10 +484,14 @@ export default function CustomerHome() {
                 </Text>
                 <Text style={[styles.shopMeta, text]}>{isHomeKitchen(shop) ? 'أكل بيتي' : t('prepMinutes', { n: shop.prep_minutes })}</Text>
               </View>
-              <Badge
-                label={!shop.is_open ? t('closed') : openFlags.get(shop.id) === false ? 'مقفول دلوقتي' : openFlags.get(shop.id) === true ? t('open') : '—'}
-                tone={!shop.is_open || openFlags.get(shop.id) === false ? 'danger' : openFlags.get(shop.id) === true ? 'ok' : 'warn'}
-              />
+              {(() => {
+                // الشارة من حالة السيرفر بس (`shops_open_now`). القراية من عمود
+                // `shops.is_open` اتشالت: العمود مفتوح/مقفول بالإيد، والمواعيد
+                // بتقفل المحل من غير ما العمود يتغير، فكانت الشارة بتقول «مفتوح»
+                // والمحل مش بيستقبل أوردرات.
+                const badge = openBadge(openFlags.get(shop.id), t);
+                return <Badge label={badge.label} tone={badge.tone} />;
+              })()}
             </View>
           </Tap>
               ))}

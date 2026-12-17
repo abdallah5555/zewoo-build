@@ -192,8 +192,8 @@ export default function ShopScreen() {
             {featured.map((product) => {
               const quantity = basket.quantityOf(product.id);
               const home = isHomeKitchen(shop);
-              const meal = home ? mealState(product, dayRows[product.id], shop.is_open) : null;
-              const blocked = ownShop || full || !shop.is_open || openNow === false || (meal ? !meal.orderable : false);
+              const meal = home ? mealState(product, dayRows[product.id], openNow !== false) : null;
+              const blocked = ownShop || full || openNow === false || (meal ? !meal.orderable : false);
               return (
                 <View key={`tile-${product.id}`} style={{ width: '48%', backgroundColor: color.surface, borderRadius: 18, borderWidth: 1, borderColor: color.line, overflow: 'hidden' }}>
                   {product.image_url ? (
@@ -244,9 +244,11 @@ export default function ShopScreen() {
         </>
       ) : null}
 
-      {!shop.is_open ? <Note tone="danger">{t('shopClosed')}</Note> : null}
-      {shop.is_open && openNow === false ? (
-        <Note tone="danger">المحل مقفول دلوقتي — بره مواعيد الشغل، فمش بيستقبل طلبات جديدة. تقدر تشوف المنيو، والإضافة للسلة مقفولة.</Note>
+      {/* رسالة واحدة، من حالة السيرفر بس. كان فيه اتنين: واحدة بتقرا عمود
+          `shops.is_open` وواحدة بتقرا المواعيد، فالمحل اللي قافل بمواعيده كان
+          بياخد «مقفول» من واحدة و«مفتوح» من التانية. */}
+      {openNow === false ? (
+        <Note tone="danger">المحل مقفول دلوقتي، فمش بيستقبل طلبات جديدة. تقدر تشوف المنيو، والإضافة للسلة مقفولة.</Note>
       ) : null}
       {full ? <Note>{t('basketFullNote')}</Note> : null}
       {error ? <Note tone="danger">{error}</Note> : null}
@@ -262,8 +264,8 @@ export default function ShopScreen() {
         .map((product) => {
           const quantity = basket.quantityOf(product.id);
           const home = isHomeKitchen(shop);
-          const meal = home ? mealState(product, dayRows[product.id], shop.is_open) : null;
-          const blocked = ownShop || full || !shop.is_open || openNow === false || (meal ? !meal.orderable : false);
+          const meal = home ? mealState(product, dayRows[product.id], openNow !== false) : null;
+          const blocked = ownShop || full || openNow === false || (meal ? !meal.orderable : false);
           // الأكلة اللي مش متاحة النهاردة زرارها بيتحط تحت السطر، مش جنبه: الاسم
           // والوقت وحال الأكلة محتاجين العرض كله، والزرار الطويل كان بيزنقهم في
           // عمود ضيق فتتقسم الكلام على تلات سطور.
