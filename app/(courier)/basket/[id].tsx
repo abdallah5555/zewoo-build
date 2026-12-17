@@ -528,6 +528,7 @@ export default function CourierBasketScreen() {
             onPress={() =>
               act('fail', async () => {
                 // ده مش إلغاء: الحالة تفضل زي ما هي، والأوبس بتقرر.
+                if (!failReason) return;
                 await cantReach(basket.order_id, failReason);
                 router.replace('/courier' as never);
               })
