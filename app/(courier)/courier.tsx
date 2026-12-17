@@ -3,8 +3,9 @@ import { BiometricSetting } from '../../src/components/BiometricSetting';
 import { RoleTabs } from '../../src/components/RoleTabs';
 import { NudgeCard } from '../../src/components/NudgeCard';
 import { displayAccount } from '../../src/lib/phone';
+import { supportWhatsappLink } from '../../src/lib/whatsapp';
 import { reportHandled } from '../../src/lib/errorReport';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import * as Location from 'expo-location';
 
 import { CourierLocationTracker } from '../../src/components/CourierLocationTracker';
@@ -258,6 +259,23 @@ export default function CourierHome() {
       ) : null}
         {error ? <Note tone="danger">{error}</Note> : null}
         <ReviewStatus state={review} role="courier" vehicle={vehicle} />
+      {/* السبب بالاسم. قبل كده المندوب اللي مستنداته كاملة وواخد موافقة كان
+          بيشوف شاشة المستندات وبس، فما كانش يعرف إن الواقف هو الرقم ولا إيه
+          اللي يعمله. */}
+      {(review as any)?.blocked_reason === 'number_not_confirmed' ? (
+        <Card>
+          <H2 style={text}>رقمك محتاج تأكيد</H2>
+          <P muted style={text}>
+            مستنداتك كاملة وحسابك متوافق عليه. الفاضل إن الإدارة تأكد رقمك، وده بيحصل بعد ما حد من الفريق
+            يتكلم معاك. مش محتاج تعمل حاجة تانية.
+          </P>
+          <Btn
+            label="كلّمنا على واتساب"
+            kind="ghost"
+            onPress={() => Linking.openURL(supportWhatsappLink('عايز أأكد رقمي على زيو دليفري'))}
+          />
+        </Card>
+      ) : null}
       {/* ناقص إيه بالظبط؟ نفس الدالة اللي البوابة وبلوك الإدارة بيقروا منها
           (my_missing_documents)، عشان الراجل ما يقعدش مستني من غير ما يعرف
           هو مستني إيه. */}

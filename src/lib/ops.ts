@@ -209,6 +209,8 @@ export type UnverifiedNumberRow = {
   profile_id: string;
   full_name: string | null;
   phone: string | null;
+  role: 'customer' | 'courier' | 'shop' | 'cook' | string;
+  review_status: string | null;
   signed_up_at: string;
   active_orders: number;
   last_order_at: string | null;

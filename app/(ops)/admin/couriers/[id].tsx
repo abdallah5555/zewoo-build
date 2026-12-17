@@ -7,7 +7,7 @@ import { readableDbError } from '../../../../src/lib/messages';
 import { Badge, Btn, Card, Divider, H2, Loading, Note, P, Row } from '../../../../src/components/ui';
 import { egp, ltrText, orderCode } from '../../../../src/lib/format';
 import { opsCourierDetail, opsStopCourier } from '../../../../src/lib/opsAdmin';
-import { courierOpenCash, opsSettle } from '../../../../src/lib/ops';
+import { courierOpenCash, opsConfirmNumber, opsSettle } from '../../../../src/lib/ops';
 import { LEDGER_KIND, ORDER_STATUS, PAY_STATUS, REVIEW, VEHICLE, label } from '../../../../src/lib/opsLabels';
 
 export default function AdminCourierDetail() {
@@ -59,6 +59,25 @@ export default function AdminCourierDetail() {
         <Badge label={k.is_suspended ? 'موقوف إداري' : k.is_available ? 'متاح' : 'أوفلاين'} tone={k.is_suspended ? 'danger' : k.is_available ? 'ok' : 'warn'} />
       </View>
       <P muted>{p.phone ? ltrText(p.phone) : '—'} · {label(VEHICLE, k.vehicle_type, '—')} {k.vehicle_model ?? ''}</P>
+
+      {/* كارت المندوب بيفضل موجود بعد الموافقة، فالتأكيد لازم يبقى هنا كمان:
+          مندوب مستنداته كاملة وواخد موافقة كان بيقف على شاشة المستندات للأبد
+          لأن رقمه مش متأكد، ومكانش فيه مكان حد يدوس فيه. */}
+      <Card>
+        <H2>تأكيد الرقم</H2>
+        <Badge label={p.number_confirmed ? 'الرقم متأكد' : 'الرقم مش متأكد'} tone={p.number_confirmed ? 'ok' : 'warn'} />
+        <P muted>
+          {p.number_confirmed
+            ? 'الرقم متأكد. شيله لو اتأكد بالغلط — المندوب بيرجع زي الأول.'
+            : 'المندوب ما يقدرش يستلم شغل قبل تأكيد الرقم. أكّده بعد ما تتكلم معاه.'}
+        </P>
+        <Btn
+          label={p.number_confirmed ? 'شيل التأكيد' : 'أكد الرقم'}
+          kind={p.number_confirmed ? 'danger' : 'primary'}
+          busy={busy === 'number'}
+          onPress={() => run('number', () => opsConfirmNumber(String(id), !p.number_confirmed))}
+        />
+      </Card>
 
       <Card>
         <H2>الفلوس</H2>

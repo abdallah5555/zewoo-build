@@ -471,7 +471,8 @@ export default function OpsScreen() {
           <StatChip
             label="أرقام لسه"
             value={unverified}
-            onPress={() => router.push('/admin/customers' as never)}
+            alert={unverified > 0}
+            onPress={() => router.push('/admin/numbers' as never)}
           />
           <StatChip
             label="طلبات حذف"
