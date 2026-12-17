@@ -9,6 +9,7 @@ import { RoleTabs } from '../../src/components/RoleTabs';
 import { useAuth } from '../../src/lib/auth';
 import { useI18n } from '../../src/lib/i18n';
 import { displayAccount } from '../../src/lib/phone';
+import { appRuntimeLabel, appVersionLabel } from '../../src/lib/appVersion';
 import { color, space, type as T } from '../../src/design/tokens';
 import { Text } from '../../src/components/Text';
 import { RoleSwitcher } from '../../src/components/RoleSwitcher';
@@ -51,6 +52,10 @@ export default function CourierProfile() {
             />
           </>
         )}
+        {/* النسخة والـruntime: من غيرهم المندوب ما يعرفش إذا كان شغّال على
+            باندل قديم، وده ضيّع نص ساعة على تاب مفتوح قبل النشر. */}
+        <Row label="النسخة" value={appVersionLabel()} />
+        <Row label="التشغيل" value={appRuntimeLabel()} />
       </Card>
 
       <Card>
