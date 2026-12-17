@@ -167,13 +167,19 @@ export default function CustomerHome() {
   const matchedProducts = needle.length === 0 ? [] : visibleProducts.filter((product) => (product.name ?? '').includes(needle));
   const matchedShops = needle.length === 0 ? [] : visibleShops.filter((shop) => shop.name.includes(needle));
   const searching = needle.length > 0;
-  const best = visibleProducts.slice(0, 6);
+  // الأكتر مبيعاً وجديد بيرفعوا محل مقفول فوق كل حاجة — والعميل بيدوس
+  // فيلاقيه مقفول. القرار: المحل المقفول يختفي من الرِيلين دول بس، ويفضل
+  // ظاهر في تاب المحلات والبحث وبادج «مقفول دلوقتي». is_open مش معروف
+  // (undefined) مش مقفول: بنشيل بس اللي قال صريح إنه مقفول.
+  const closedShopIds = new Set(visibleShops.filter((shop) => shop.is_open === false).map((shop) => shop.id));
+  const sellableProducts = visibleProducts.filter((product) => !closedShopIds.has(product.shop_id));
+  const best = sellableProducts.slice(0, 6);
   // العروض الحقيقية: صنف سعره أقل من سعره قبل العرض. قبل كده البلوك كان
   // بيعرض إعلانات بس، فكان بيقول «مفيش عرض» ومحل عنده عرض شغال.
   const onOffer = visibleProducts
     .filter((product) => Number(product.compare_price_cents ?? 0) > product.price_cents && product.is_available !== false)
     .slice(0, 6);
-  const fresh = visibleProducts.slice(-6).reverse();
+  const fresh = sellableProducts.slice(-6).reverse();
 
   return (
     <Screen
