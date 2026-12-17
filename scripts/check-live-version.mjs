@@ -21,8 +21,12 @@ async function attempt() {
   const entry = (html.match(/\/_expo\/static\/js\/web\/entry-[a-f0-9]+\.js/) ?? [])[0];
   if (!entry) return { ok: false, why: 'no entry chunk in the live HTML' };
   const js = await fetch(`${SITE}${entry}`).then((r) => r.text());
-  const served = (js.match(/"version":"([0-9.]+)"/) ?? [])[1] ?? null;
-  return { ok: served === want, why: `live bundle says ${served ?? 'nothing'}, this build is ${want}`, entry };
+  // الرقم في الباندل بيتكتب بصيغ مختلفة بعد الضغط (`"version":"0.4.90"` أو
+  // `version:"0.4.90"` أو الرقم لوحده جوه إعدادات expo). أول نسخة من السكربت
+  // كانت بتدور على الصيغة الأولى بس، ففشلت بناء سليم (٠٫٤٫٩٠) وهو منشور فعلًا.
+  // فالمطابقة بقت على الرقم نفسه ككلمة كاملة.
+  const served = new RegExp(`(^|[^0-9.])${want.replace(/\./g, '\\.')}([^0-9.]|$)`).test(js) ? want : null;
+  return { ok: served === want, why: `live bundle does not mention ${want}`, entry };
 }
 
 for (let i = 1; i <= 12; i++) {
