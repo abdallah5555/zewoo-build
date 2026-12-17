@@ -149,6 +149,8 @@ export type Order = {
   cancel_reason?: string | null;
   /** الأوردر محتاج تدخّل أوبس (المندوب مش قادر يوصّل مثلًا) — ده مش إلغاء. */
   needs_help?: boolean | null;
+  /** لحظة دخول الأوردر «في الطريق» — ثابتة، بتتكتب مرة واحدة. */
+  delivering_since?: string | null;
   needs_help_reason?: string | null;
   placed_at: string;
   kind?: 'shop' | 'parcel' | 'buy_for_me';

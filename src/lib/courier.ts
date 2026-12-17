@@ -36,6 +36,8 @@ export type CourierBasket = {
   straight_km: number | string;
   /** بُعد المندوب عن نقطة الاستلام — null يعني مش معروف. */
   km_from_courier?: number | string | null;
+  /** دقايق من لحظة ما الأوردر دخل «في الطريق» — null لو مش في الطريق. */
+  delay_minutes?: number | string | null;
   chargeable_km: number;
   delivery_fee_cents: number;
   delivery_fee_collected: boolean;

@@ -344,6 +344,11 @@ export default function OrderDetail() {
   const rejected = shops.filter((row) => row.status === 'rejected').length;
   const finished = ['delivered', 'cancelled', 'failed'].includes(order.status);
   const orderLive = !['delivered', 'cancelled', 'failed'].includes(order.status);
+  // من لحظة ما الأوردر دخل «في الطريق» — المرساة الثابتة delivering_since،
+  // مش updated_at (أي كتابة على الأوردر بترجّع updated_at).
+  const delayedMinutes = order.delivering_since
+    ? Math.max(0, Math.floor((Date.now() - new Date(order.delivering_since).getTime()) / 60000))
+    : 0;
 
   return (
     <Screen header={<AppBar title={t('myOrders')} onBack={() => router.replace('/my-orders')} />}>
@@ -457,6 +462,16 @@ export default function OrderDetail() {
           <P style={text}>{t('codeNote')}</P>
           <H1 style={{ textAlign: 'center', letterSpacing: 6 }}>{code ?? '—'}</H1>
           <HelpLink slug="customer-code-handover" text="كود التسليم مش شغال؟" />
+        </Card>
+      ) : null}
+
+      {/* المندوب أخد وقت أطول: العميل لازم يعرف من الشاشة، مش يستنى برة.
+          الرقم من delivering_since. زرار الاتصال ظاهر معاه عشان يطمن بنفسه. */}
+      {anyPickedUp && orderLive && delayedMinutes >= 25 ? (
+        <Card>
+          <H2 style={text}>المندوب أخد وقت أطول</H2>
+          <P style={text}>{`الأوردر مع المندوب بقاله ${delayedMinutes} دقيقة. لو محتاج تطمن، كلّمه.`}</P>
+          <PhoneLink phone={courier?.phone ?? null} />
         </Card>
       ) : null}
 

@@ -670,6 +670,11 @@ export default function CourierHome() {
                 label={t('route')}
                 value={`${basket.shops_count === 1 ? t('pickupOne') : t('pickupMany', { n: basket.shops_count })} · ${kmFromCourier(basket.km_from_courier)}`}
               />
+              {Number(basket.delay_minutes ?? 0) >= 25 ? (
+                <Text style={[styles.meta, { color: color.danger, fontWeight: '700' }]}>
+                  {`الأوردر معاك بقاله ${basket.delay_minutes} دقيقة — العميل مستني.`}
+                </Text>
+              ) : null}
               <Row
                 label={basket.payment_mode === 'cash' ? t('cashYouPayShops') : t('paidByTransfer')}
                 value={basket.payment_mode === 'cash' ? egp(basket.cash_basket_cents) : t('noCashNeeded')}

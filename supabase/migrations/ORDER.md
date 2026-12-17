@@ -326,5 +326,8 @@
 | 317 | `0301_courier_cant_reach.sql` |  |
 | 318 | `0302_courier_cant_reach_guard.sql` |  |
 | 319 | `0303_delivering_clock_fix.sql` |  |
+| 320 | `0304_delivering_clock_anchor.sql` |  |
+| 321 | `0305_claim_refusal_logging.sql` |  |
+| 322 | `0306_capture_drift.sql` |  |
 
-إجمالي الملفات: **319** · أرقام مكرّرة: **20**
+إجمالي الملفات: **322** · أرقام مكرّرة: **20**
