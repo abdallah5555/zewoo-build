@@ -37,13 +37,30 @@ export async function currentFix(): Promise<{ lat: number; lng: number } | null>
  * متابعة موقع المندوب وهو شغال: كل ٣٠ ثانية أو كل ٥٠ متر، بدقة متوازنة عشان البطارية.
  * بترجع دالة بتوقف المتابعة — لازم تتنادى أول ما يقفل «شغال».
  */
-export function startCourierTracking(onSent?: (at: Date) => void): () => void {
+export type TrackingState = 'granted' | 'denied' | 'blocked' | 'failed';
+
+export function startCourierTracking(
+  onSent?: (at: Date) => void,
+  onState?: (state: TrackingState) => void,
+): () => void {
   let stopped = false;
   let subscription: Location.LocationSubscription | null = null;
 
   (async () => {
     const answer = await askLocation('courier');
+    // الحالة بترجع للشاشة دايمًا، مش بتتبلع في السكوت: لو الإذن مرفوض،
+    // المندوب لازم يشوف ليه ويدوس يسمح تاني.
+    onState?.(answer === 'granted' ? 'granted' : answer);
     if (answer !== 'granted' || stopped) return;
+    // قراية واحدة فورًا، وبعدها المتابعة كل ٣٠ ثانية: مندوب كان شغال من
+    // امبارح مكانه كان بيفضل قديم لحد أول حركة.
+    const first = await currentFix();
+    if (first && !stopped) {
+      await setCourierLocation(first.lat, first.lng)
+        .then(() => onSent?.(new Date()))
+        .catch(() => onState?.('failed'));
+    }
+    if (stopped) return;
     subscription = await Location.watchPositionAsync(
       {
         accuracy: Location.Accuracy.Balanced,
@@ -67,6 +84,23 @@ export function startCourierTracking(onSent?: (at: Date) => void): () => void {
     subscription?.remove();
     subscription = null;
   };
+}
+
+/**
+ * زرار «اسمح بالموقع»: بيسأل تاني، ولو الإذن جه بيبعت قراية واحدة فورًا.
+ * بيرجّع الحالة عشان الشاشة تقول للمندوب إيه اللي حصل.
+ */
+export async function sendCourierFixNow(): Promise<TrackingState> {
+  const answer = await askLocation('courier');
+  if (answer !== 'granted') return answer;
+  const fix = await currentFix();
+  if (!fix) return 'failed';
+  try {
+    await setCourierLocation(fix.lat, fix.lng);
+    return 'granted';
+  } catch {
+    return 'failed';
+  }
 }
 
 /** «دلوقتي» / «من ٣ دقايق» / «من ساعتين» / «مش معروف» — عشان محدش يفتكر الموقع لحظي وهو قديم. */

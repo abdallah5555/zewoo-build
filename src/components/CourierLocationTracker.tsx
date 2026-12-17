@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-import { Note } from './ui';
-import { sinceLabel, startCourierTracking } from '../lib/location';
+import { Btn, Note } from './ui';
+import { sendCourierFixNow, sinceLabel, startCourierTracking, type TrackingState } from '../lib/location';
 import { startBackgroundTracking, stopBackgroundTracking } from '../lib/backgroundLocation';
 import { backgroundState, readConfirmed, type BackgroundState, type Confirmed } from '../lib/keepAlive';
 
@@ -12,6 +12,10 @@ import { backgroundState, readConfirmed, type BackgroundState, type Confirmed } 
  */
 export function CourierLocationTracker({ online }: { online: boolean }) {
   const [lastSent, setLastSent] = useState<Date | null>(null);
+  // حالة إذن الموقع: لو مرفوض أو مقفول، المندوب بيشوف السبب وزرار يسمح تاني.
+  const [tracking, setTracking] = useState<TrackingState | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [again, setAgain] = useState(0);
   const [background, setBackground] = useState<'running' | 'no-permission' | 'unavailable' | null>(null);
   const [permission, setPermission] = useState<BackgroundState>('undetermined');
   const [confirmed, setConfirmed] = useState<Confirmed>({ battery: false, autostart: false, at: null });
@@ -27,8 +31,25 @@ export function CourierLocationTracker({ online }: { online: boolean }) {
     startBackgroundTracking().then(setBackground);
     backgroundState().then(setPermission);
     readConfirmed().then(setConfirmed);
-    return startCourierTracking((at) => setLastSent(at));
-  }, [online]);
+    return startCourierTracking(
+      (at) => setLastSent(at),
+      (state) => setTracking(state),
+    );
+  }, [online, again]);
+
+  const allow = async () => {
+    setAsking(true);
+    try {
+      const state = await sendCourierFixNow();
+      setTracking(state);
+      if (state === 'granted') {
+        setLastSent(new Date());
+        setAgain((n) => n + 1);
+      }
+    } finally {
+      setAsking(false);
+    }
+  };
 
   if (!online) return null;
 
@@ -37,6 +58,22 @@ export function CourierLocationTracker({ online }: { online: boolean }) {
   if (permission !== 'granted') missing.push('الموقع دايمًا');
   if (!confirmed.battery) missing.push('البطارية بدون قيود');
   if (!confirmed.autostart) missing.push('التشغيل التلقائي');
+
+  // الإذن مرفوض أو مقفول: مفيش سكوت. سبب بالمصري وزرار يفتح طلب الإذن تاني.
+  if (!lastSent && (tracking === 'denied' || tracking === 'blocked' || tracking === 'failed')) {
+    return (
+      <>
+        <Note tone="warn">
+          {tracking === 'blocked'
+            ? 'الموقع مقفول من إعدادات المتصفح أو الجهاز. افتحه للتطبيق وبعدين دوس «جرّب تاني» — من غير الموقع المحل والعميل مش هيشوفوك على الخريطة.'
+            : tracking === 'failed'
+              ? 'المتصفح رفض يقرا موقعك دلوقتي. دوس «جرّب تاني»، ولو كرر، اتأكد إن الموقع مسموح للتطبيق من إعدادات الجهاز.'
+              : 'محتاجين إذن الموقع عشان المحل والعميل يشوفوك، والسلات تترتب بالمسافة.'}
+        </Note>
+        <Btn label={asking ? 'بنجرّب…' : 'اسمح بالموقع / جرّب تاني'} kind="secondary" onPress={allow} />
+      </>
+    );
+  }
 
   return (
     <Note tone={lastSent ? 'ok' : 'warn'}>
