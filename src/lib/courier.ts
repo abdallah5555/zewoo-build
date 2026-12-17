@@ -167,9 +167,33 @@ export async function flagDeliveryProblem(
  * مفهومة بدل ما الشاشة تقول «مفيش بيانات»، والأوردر بيفضل ظاهر له عشان
  * يجرّب تاني.
  */
+/**
+ * الرفض بيرمي من السيرفر في حالة الاتجاه العكسي (OPPOSITE_DIRECTION diff=... active=...)،
+ * والرمية لازم تفضل عشان أي نسخة قديمة على أي تليفون تتصرف صح. فالصف بيتكتب من
+ * هنا بالأرقام اللي في الرسالة، ولو الرسالة مش مفهومة بيتكتب الكود بس.
+ * الفشل في التسجيل ما يوقفش المندوب: ده رقم للضبط، مش خطوة في الشغل.
+ */
+async function logClaimRefusal(orderId: string, message: string): Promise<void> {
+  const code = (message.match(/^[A-Z_]+/)?.[0] ?? '').trim();
+  if (code !== 'OPPOSITE_DIRECTION' && code !== 'NEARER_COURIER_EXISTS') return;
+  const nums = /OPPOSITE_DIRECTION\s+diff=(\d+(?:\.\d+)?)\s+active=(\d+)/.exec(message);
+  const { data: who } = await supabase.auth.getUser();
+  const courierId = who.user?.id;
+  if (!courierId) return;
+  await supabase.from('courier_claim_refusals').insert({
+    order_id: orderId,
+    courier_id: courierId,
+    reason: code,
+    ...(nums ? { diff_degrees: Number(nums[1]), active_orders: Number(nums[2]) } : {}),
+  });
+}
+
 export async function claimBasket(orderId: string): Promise<void> {
   const { data, error } = await supabase.rpc('courier_claim_basket', { p_order_id: orderId });
-  if (error) throw new Error(error.message);
+  if (error) {
+    await logClaimRefusal(orderId, error.message).catch(() => undefined);
+    throw new Error(error.message);
+  }
   if (!data) throw new Error('NEARER_COURIER_EXISTS');
 }
 
