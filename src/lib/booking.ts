@@ -40,7 +40,7 @@ export async function bookSlot(orderId: string, slotId: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-export async function claimTransfer(orderId: string, reference: string): Promise<void> {
+export async function claimBookingTransfer(orderId: string, reference: string): Promise<void> {
   const { error } = await supabase.rpc('transfer_claim', {
     p_order_id: orderId,
     p_reference: reference,

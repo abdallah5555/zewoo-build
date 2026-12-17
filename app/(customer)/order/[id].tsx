@@ -51,7 +51,7 @@ import { myCourierRating, myShopRatings, rateCourier, rateShop, type CourierRati
 import { RatingCard } from '../../../src/components/RatingCard';
 import { supabase } from '../../../src/lib/supabase';
 import { NotifyAsk } from '../../../src/components/NotifyAsk';
-import { bookingOptions, bookSlot, claimTransfer, slotClock, slotDay, type BookingOptions } from '../../../src/lib/booking';
+import { bookingOptions, bookSlot, claimBookingTransfer, slotClock, slotDay, type BookingOptions } from '../../../src/lib/booking';
 
 const CANCELLABLE = ['placed', 'confirmed', 'ready', 'assigned'];
 
@@ -500,7 +500,7 @@ export default function OrderDetail() {
                     onPress={async () => {
                       setBookingBusy(true);
                       try {
-                        await claimTransfer(order.id, transferRef.trim());
+                        await claimBookingTransfer(order.id, transferRef.trim());
                         setBooking(await bookingOptions(order.id));
                       } catch (e: any) {
                         setError(readableDbError(e?.message ?? 'مش نفع'));
