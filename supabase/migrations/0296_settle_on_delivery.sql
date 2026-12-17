@@ -26,6 +26,13 @@ begin
       from public.cash_ledger
      where order_id = p_order_id and status = 'open' and kind = 'courier_collected_customer';
 
+    -- أجر التوصيل بيتقفل هنا بس: التسليم هو اللحظة اللي بقى فيها مستحق فعلاً.
+    -- التحصيل (courier_collected_delivery) صف تاني ومتقفلش مع الأجر.
+    update public.cash_ledger
+       set status = 'settled', settled_at = now(),
+           note = 'أجر التوصيل — اتقفل عند التسليم'
+     where order_id = p_order_id and status = 'open' and kind = 'courier_delivery_earning';
+
     if v_paid = 0 and v_collected = 0 then
         return jsonb_build_object('closed', 0, 'net_cents', 0, 'kept_open', null);
     end if;
