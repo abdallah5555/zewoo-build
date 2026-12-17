@@ -146,7 +146,7 @@ export default function ShopScreen() {
       <View style={{ backgroundColor: color.surface, borderRadius: 24, borderWidth: 1, borderColor: color.line, overflow: 'hidden' }}>
         <View style={{ backgroundColor: color.primarySoft, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ fontSize: 12, fontWeight: '800', color: color.primaryDark }}>
-            {isHomeKitchen(shop) ? 'أكل بيتي · ' : ''}
+            {isHomeKitchen(shop) && !healthBlocks ? 'أكل بيتي · ' : ''}
             {healthBlocks
               ? 'مش بياخد أوردرات دلوقتي'
               : openNow === null
