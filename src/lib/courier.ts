@@ -420,14 +420,34 @@ export function suggestOrder(orders: Order[], savedIds: string[] = []): Order[] 
   return [...saved, ...rest];
 }
 
-/** سبب واحد قصير لكل أوردر في الترتيب. */
-export function planReason(orders: Order[], index: number): PlanReason {
-  if (index === 0) return 'أقدم أوردر';
-  const order = orders[index];
-  if (km(order) <= 1.5) return 'قريب منك';
-  const previous = orders[index - 1];
-  if (previous && gapKm(previous, order) <= 2) return 'في نفس الاتجاه';
-  return 'أقدم أوردر';
+/**
+ * سبب واحد قصير لكل أوردر — من الترتيب المقترح مش من الترتيب اللي المندوب
+ * عمله بإيده. لو قدّم أوردر مش الأقدم، السبب لازم يفضل بيقول ليه التطبيق
+ * كان مقترحه في المكان ده، مش يكدب ويقول «أقدم أوردر» وهو مش أقدم.
+ */
+export function planReasons(suggested: Order[]): Map<string, PlanReason> {
+  const reasons = new Map<string, PlanReason>();
+  suggested.forEach((order, index) => {
+    if (index === 0) {
+      reasons.set(order.id, 'أقدم أوردر');
+      return;
+    }
+    if (km(order) <= 1.5) {
+      reasons.set(order.id, 'قريب منك');
+      return;
+    }
+    const previous = suggested[index - 1];
+    reasons.set(order.id, previous && gapKm(previous, order) <= 2 ? 'في نفس الاتجاه' : 'أقدم أوردر');
+  });
+  return reasons;
+}
+
+/** عدد الأوردرات بالعربي: ٢ أوردرين مش «٢ أوردرات». */
+export function orderCountWord(n: number): string {
+  if (n === 1) return 'أوردر';
+  if (n === 2) return 'أوردرين';
+  if (n >= 3 && n <= 10) return 'أوردرات';
+  return 'أوردر';
 }
 
 /** ترتيب المندوب المحفوظ (صفوفه بس — RLS). بيرجع فاضي لو مفيش. */

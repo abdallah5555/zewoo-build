@@ -24,7 +24,8 @@ import {
   closedOrderBrief,
   recentClosedOrder,
   mySavedRoute,
-  planReason,
+  orderCountWord,
+  planReasons,
   registerCourier,
   saveMyRoute,
   setAvailability,
@@ -259,7 +260,10 @@ export default function CourierHome() {
   // ── ترتيب الأوردرات ────────────────────────────────────────────────────
   // الأقدم الأول (الأكل ما يبردش)، والتعادل بالأقرب. لو المندوب رتّب بإيده،
   // ترتيبه هو اللي بيمشي — من غير جدال ومن غير رجوع لترتيب التطبيق.
+  const suggested = suggestOrder(active);
   const plan = suggestOrder(active, savedRoute);
+  // الأسباب بتتحسب من الترتيب المقترح، فما بتكدبش لو المندوب غيّر الترتيب.
+  const reasons = planReasons(suggested);
   // بعد الموافقة: أوردر واحد بس ظاهر، واللي بعده يبان لما يخلص.
   const visibleOrders = planAccepted && plan.length > 1 ? plan.slice(0, 1) : plan;
 
@@ -566,14 +570,14 @@ export default function CourierHome() {
       {/* ترتيب المشوار: التطبيق يقترح، والمندوب يوافق أو يرتّب بإيده. */}
       {plan.length > 1 && !planAccepted ? (
         <Card>
-          <H2 style={text}>{`ترتيب المشوار · ${plan.length} أوردرات`}</H2>
+          <H2 style={text}>{`ترتيب المشوار · ${plan.length} ${orderCountWord(plan.length)}`}</H2>
           <P muted style={text}>
             الأقدم الأول عشان الأكل ما يبردش. تقدر تغيّر الترتيب لو شايف أحسن.
           </P>
-          {plan.map((order, index) => (
+          {plan.map((order) => (
             <View key={order.id} style={{ gap: 4, paddingVertical: 6 }}>
               <Row
-                label={`\u2066#${order.code}\u2069 · ${planReason(plan, index)}`}
+                label={`\u2066#${order.code}\u2069 · ${reasons.get(order.id) ?? 'أقدم أوردر'}`}
                 value={km(order.straight_km)}
               />
               <View style={[dirRow, { gap: 6 }]}>
