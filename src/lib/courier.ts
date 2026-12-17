@@ -249,16 +249,13 @@ export async function deliverBasket(orderId: string, code: string): Promise<void
   if (error) throw new Error(error.message);
 }
 
-const CLOSED = ['delivered', 'cancelled', 'failed'];
-
-/** The baskets this courier is carrying right now, ready or not. */
-export async function myActiveBaskets(courierId: string): Promise<Order[]> {
-  const { data, error } = await supabase
-    .from('orders')
-    .select('*, order_shops(*, order_items(*), shops(id, name, logo_url, phone))')
-    .eq('courier_id', courierId)
-    .not('status', 'in', `(${CLOSED.map((s) => `"${s}"`).join(',')})`)
-    .order('assigned_at', { ascending: false });
+/**
+ * كل أوردر في إيده: القاعدة في السيرفر (`courier_active_orders`, هجرة 0290) —
+ * courier_id بتاعه وحالته مش مسلّمة ومش ملغية. مفيش شرط مكتوب هنا تاني،
+ * عشان ما يحصلش إن أوردر يختفي من الشاشة وهو لسه شغال (حصل مع طرد TJP6).
+ */
+export async function myActiveBaskets(_courierId: string): Promise<Order[]> {
+  const { data, error } = await supabase.rpc('courier_active_orders');
   if (error) throw new Error(error.message);
   return (data ?? []) as Order[];
 }

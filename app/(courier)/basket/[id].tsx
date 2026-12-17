@@ -565,7 +565,10 @@ export default function CourierBasketScreen() {
             onPress={() => act('fee', () => collectDeliveryFee(basket.order_id))}
           />
         ) : null}
-        {basket.mine && cashOpen.length > 0 ? (
+        {/* زرار التحصيل بيظهر بس لما فيه فلوس تتحصّل. الطرد المتدفوع أونلاين
+            كاشه ٠، وكان الزرار بيظهر ويكتب في الداتا «اتحصّل ٠» من غير أي
+            لازمة — والدوسة عليه كانت بتلخبط المندوب إن الأوردر خلص. */}
+        {basket.mine && cashOpen.length > 0 && cashToCollect > 0 ? (
           <Btn
             label={t('collectedAmount', { amount: egp(cashToCollect) })}
             kind="ok"
@@ -640,32 +643,29 @@ export default function CourierBasketScreen() {
                   onPress={() => act('fee', () => collectDeliveryFee(basket.order_id))}
                 />
               ) : null}
-              {/* الكود والتسليم آخر خطوة، وبيظهروا لما اللي قبلهم يخلص. */}
-              {!cashMissing && !feeOpen ? (
-                <>
-                  <Field
-                    label={t('deliveryCode')}
-                    value={code}
-                    onChangeText={(text) => setCode(text.replace(/[^0-9]/g, '').slice(0, 4))}
-                    keyboardType="number-pad"
-                    placeholder={t('fourDigits')}
-                  />
-                  {deliverBlocked ? <Note tone={nudge > 0 ? 'danger' : 'warn'}>{deliverBlocked}</Note> : null}
-                  <Btn
-                    label={t('delivered')}
-                    busy={busy === 'deliver'}
-                    onPress={() => {
-                      if (deliverBlocked) {
-                        setNudge((n) => n + 1);
-                        return;
-                      }
-                      act('deliver', () => deliverBasket(basket.order_id, code));
-                    }}
-                  />
-                </>
-              ) : (
-                <P muted style={text}>{'الكود والتسليم بيظهروا بعد ما اللي فوق يخلص.'}</P>
-              )}
+              {/* الكود والتسليم هما مسار الإغلاق الوحيد — لكل نوع أوردر.
+                  قبل كده كانوا بيختفوا ورا خطوة الفلوس، فمندوب الطرد ما شافش
+                  «سلّمت» ولا خانة الكود خالص، والأوردر فضل مفتوح. دلوقتي
+                  بيظهروا على طول، والناقص بيتسمّى في السطر اللي تحتهم. */}
+              <Field
+                label={t('deliveryCode')}
+                value={code}
+                onChangeText={(text) => setCode(text.replace(/[^0-9]/g, '').slice(0, 4))}
+                keyboardType="number-pad"
+                placeholder={t('fourDigits')}
+              />
+              {deliverBlocked ? <Note tone={nudge > 0 ? 'danger' : 'warn'}>{deliverBlocked}</Note> : null}
+              <Btn
+                label={t('delivered')}
+                busy={busy === 'deliver'}
+                onPress={() => {
+                  if (deliverBlocked) {
+                    setNudge((n) => n + 1);
+                    return;
+                  }
+                  act('deliver', () => deliverBasket(basket.order_id, code));
+                }}
+              />
               {/* مخارج الطوارئ دايمًا موجودة، في أي مرحلة، ومش بتتنافس على
                   نفس الدوسة مع الخطوة الأساسية. */}
               {helpSent ? null : (
