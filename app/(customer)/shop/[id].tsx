@@ -148,7 +148,7 @@ export default function ShopScreen() {
           <Text style={{ fontSize: 12, fontWeight: '800', color: color.primaryDark }}>
             {isHomeKitchen(shop) ? 'أكل بيتي · ' : ''}
             {healthBlocks
-              ? 'الشهادة الصحية خلصت · مش بياخد أوردرات دلوقتي'
+              ? 'مش بياخد أوردرات دلوقتي'
               : openNow === null
                 ? 'مش عارفين لو مفتوح دلوقتي'
                 : openNow
