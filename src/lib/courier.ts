@@ -177,7 +177,15 @@ export async function flagDeliveryProblem(
  */
 async function logClaimRefusal(orderId: string, message: string): Promise<void> {
   const code = (message.match(/^[A-Z_]+/)?.[0] ?? '').trim();
-  if (code !== 'OPPOSITE_DIRECTION' && code !== 'NEARER_COURIER_EXISTS') return;
+  // 0318: كل رفض بيتسجل، مش كودين بس. قبل كده رفض السقف ما كانش بيسيب صف،
+  // فما كانش فيه طريقة نعرف بيها الرفض جه من السيرفر ولا من الشاشة.
+  const REFUSALS = new Set([
+    'OPPOSITE_DIRECTION', 'NEARER_COURIER_EXISTS', 'CAPACITY_EXCEEDED',
+    'BASKET_LIMIT_REACHED', 'HOLDING_LIMIT_REACHED', 'CASH_LIMIT_REACHED',
+    'ORDER_ALREADY_TAKEN', 'ORDER_NOT_READY_YET', 'ALREADY_REJECTED_BY_YOU',
+    'COURIER_NOT_APPROVED', 'CANNOT_TAKE_YOUR_OWN_ORDER',
+  ]);
+  if (!REFUSALS.has(code) && !code.startsWith('ORDER_NOT_OPEN')) return;
   const nums = /OPPOSITE_DIRECTION\s+diff=(\d+(?:\.\d+)?)\s+active=(\d+)/.exec(message);
   const { data: who } = await supabase.auth.getUser();
   const courierId = who.user?.id;
@@ -185,11 +193,13 @@ async function logClaimRefusal(orderId: string, message: string): Promise<void> 
   await supabase.from('courier_claim_refusals').insert({
     order_id: orderId,
     courier_id: courierId,
-    reason: code,
     // صريح: الصف ده رفض. الجدول بيسجل كمان صفوف «عدّى» (زي NO_ELIGIBLE_NEARER)،
     // ولو مفيش عمود بيقول الفرق فالعدّ بيغلط.
     outcome: 'refused',
     ...(nums ? { diff_degrees: Number(nums[1]), active_orders: Number(nums[2]) } : {}),
+    // الأرقام اللي السيرفر بيبعتها مع الكود (capacity=20 active=2، holding=2 …)
+    // بتتخزن كاملة في reason عشان الصف يقول الحكاية كلها.
+    reason: `${code}${message.slice(code.length).trim() ? ` ${message.slice(code.length).trim()}` : ''}`.slice(0, 200),
   });
 }
 

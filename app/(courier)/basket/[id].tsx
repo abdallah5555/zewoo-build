@@ -662,7 +662,10 @@ export default function CourierBasketScreen() {
         ) : null}
       </Card>
 
-      {!basket.mine ? (
+      {/* الزرار المثبّت تحت الشاشة موجود دايمًا لما السلة مش بتاعتك، فالكارت
+          ما يعرضش نفس الزرار تاني — الشاشة كانت بترندر «خد السلة» مرتين تحت
+          بعض (تقرير الـQA على ٠٫٤٨٩). */}
+      {!basket.mine && !pinned ? (
         <View style={{ gap: 8 }}>
           {claimRefusal ? <Note tone="danger">{claimRefusal}</Note> : null}
           <Btn

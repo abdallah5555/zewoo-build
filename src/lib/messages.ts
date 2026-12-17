@@ -429,9 +429,16 @@ export function claimRefusalArabic(raw: string | null | undefined): string {
   switch (head) {
     case 'NEARER_COURIER_EXISTS':
       return say('A courier closer to the shop took it first. Try another order.', 'فيه مندوب أقرب للمحل منك، جرّب أوردر تاني');
+    case 'HOLDING_LIMIT_REACHED': {
+      // «معاك ٢ مستنيين استلام» أوضح من «معاك أوردرات كتير» — الرقم بيقول
+      // للمندوب هو واقف فين بالظبط بدل ما يفتكر إن التطبيق باظ.
+      const n = /holding=(\d+)/.exec(raw ?? '')?.[1];
+      return n
+        ? say(`You already have ${n} ready for pickup. Finish one first.`, `معاك ${n} مستنيين استلام، خلّص واحد الأول`)
+        : say('You already have orders waiting for pickup. Finish one first.', 'معاك أوردرات مستنية استلام، خلّص واحد الأول');
+    }
     case 'CAPACITY_EXCEEDED':
     case 'BASKET_LIMIT_REACHED':
-    case 'HOLDING_LIMIT_REACHED':
       return say('You are carrying enough already. Finish one first.', 'معاك أوردرات كتير دلوقتي، خلّص واحد الأول');
     case 'CASH_LIMIT_REACHED':
       return say('You are holding too much cash. Hand some over first.', 'معاك كاش كتير في إيدك، سلّم جزء الأول');
