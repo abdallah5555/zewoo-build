@@ -4,6 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 
 import { Badge, Btn, Card, Divider, Field, H1, ListRow, Loading, Note, P, Screen, Toggle } from '../../src/components/ui';
 import { Text } from '../../src/components/Text';
+import { BookingManager } from '../../src/components/BookingManager';
 import { useI18n } from '../../src/lib/i18n';
 import { egp } from '../../src/lib/format';
 import { reported } from '../../src/lib/errorReport';
@@ -142,6 +143,8 @@ export default function KitchenToday() {
             </P>
             <Btn label={t('kitchenAddDish')} kind="ghost" small onPress={() => router.push('/catalogue' as never)} />
           </Card>
+
+          <BookingManager shopId={shop.id} />
 
           {products.map((product) => {
             const row = rows[product.id];
