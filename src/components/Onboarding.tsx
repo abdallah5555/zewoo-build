@@ -76,11 +76,10 @@ export function ReviewStatus({
       {(state.items ?? []).map((item) => {
         // An account approved as a whole covers the items that were never
         // looked at one by one; the row says so instead of pretending.
-        const shown = item.declined
-          ? 'declined'
-          : state.status === 'approved' && item.status === 'pending'
-            ? 'approved'
-            : item.status;
+        // الحالة اللي في الداتا هي اللي بتتعرض. قبل كده أي مستند `pending`
+        // على حساب متوافق عليه كان بيتكتب جنبه «مقبول» — يعني QA رفع ١٢
+        // مستند وشافهم مقبولين فورًا، والمراجعة بقت بلا معنى على الشاشة.
+        const shown = item.declined ? 'declined' : item.status;
         const badge =
           shown === 'declined'
             ? { label: t('docDeclined'), tone: 'chip' as const }
