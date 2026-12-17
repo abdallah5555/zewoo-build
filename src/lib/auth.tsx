@@ -158,12 +158,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // لو قراءة الجلسة فشلت في التوازي، بنحاول لوحدها مرة (نفس السلوك القديم).
         const read = sessionRead ?? (await withTimeout(supabase.auth.getSession(), 'فتح الجلسة'));
         if (!active) return;
-        setSession(read.data.session);
+        const session = read.data.session;
+        setSession(session);
 
-        if (data.session) {
+        if (session) {
           step('قراءة بيانات الحساب');
           try {
-            await withTimeout(loadProfile(data.session.user.id), 'قراءة بيانات الحساب');
+            await withTimeout(loadProfile(session.user.id), 'قراءة بيانات الحساب');
           } catch (problem) {
             // البروفايل بيتقرا تاني مع أول حدث من الـ auth، والشاشات بتوري الخطأ.
             if (active) setBoot({ step: 'قراءة بيانات الحساب', ms: Date.now() - started, error: String((problem as Error)?.message ?? problem) });
