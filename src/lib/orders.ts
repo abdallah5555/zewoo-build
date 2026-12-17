@@ -138,6 +138,8 @@ export type Order = {
   delivery_notes: string | null;
   shops_count: number;
   straight_km: string | number;
+  /** بُعد المندوب عن نقطة الاستلام — null يعني مش معروف (مش صفر). */
+  km_from_courier?: number | string | null;
   chargeable_km: number;
   delivery_fee_cents: number;
   basket_total_cents: number;
