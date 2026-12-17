@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { BiometricSetting } from '../../src/components/BiometricSetting';
+import { VersionFoot } from '../../src/components/VersionFoot';
 import { displayAccount } from '../../src/lib/phone';
 import { Image, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -575,6 +576,7 @@ export default function CustomerHome() {
           </View>
         </View>
       </Modal>
+          <VersionFoot />
     </Screen>
   );
 }

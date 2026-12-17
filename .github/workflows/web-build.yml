@@ -58,6 +58,8 @@ jobs:
       # القيمتين دول عامّتين بالتصميم: بيشحنوا جوه الـbundle وأي حد يقدر يقراهم
       # من الـJS المنشور. مش أسرار، ومكانهم هنا في البيلد مش في الخزنة. من
       # غيرهم البيلد بيطلع من غير backend خالص والتطبيق بيقف على سبينر.
+      - name: typecheck
+        run: npm run typecheck
       - name: build web
         env:
           EXPO_PUBLIC_SUPABASE_URL: https://jgodjcugfzwrxhunvwof.supabase.co
@@ -75,8 +77,6 @@ jobs:
       # التطوير (تثبيت الحزم بيتقفل)، فالمكان الطبيعي ليه هنا.
       # إجباري: عدّى على 8654db0 (status.txt على فرع typecheck-status، 21:19Z)،
       # فمن هنا ورايح خطأ نوعي بيوقف النشر بدل ما يعدّي ويكسر وقت التشغيل.
-      - name: typecheck
-        run: npm run typecheck
       - name: check the built bundle
         run: node scripts/check-web-build.mjs dist
       - name: smoke test the built app
@@ -129,6 +129,11 @@ jobs:
             sleep 15
           done
           echo "DEPLOY DID NOT LAND: live HTML never pointed at $want"; exit 1
+      # القاعدة (١٧ ديسمبر): «نزل» = الرقم اللي الموقع بيخدمه من برّه. السكربت
+      # بيسحب zewoo.pages.dev، بيقرا رقم النسخة من الباندل الراجع، ولو مش نفس
+      # app.json بيفشل الجوب. ٠٫٤٨٥ و٠٫٤٨٦ عدّوا هنا وهما مش منشورين.
+      - name: verify the live site serves this version
+        run: node scripts/check-live-version.mjs
       - name: publish dist to web-dist
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

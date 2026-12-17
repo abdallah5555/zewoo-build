@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BiometricSetting } from '../../src/components/BiometricSetting';
+import { VersionFoot } from '../../src/components/VersionFoot';
 import { displayAccount } from '../../src/lib/phone';
 import {
   StyleSheet,
@@ -1437,6 +1438,7 @@ export default function OpsScreen() {
       <BiometricSetting />
       <Btn label={t('signOut')} kind="ghost" onPress={() => signOut()} />
       </View>
+          <VersionFoot />
     </Screen>
   );
 }
