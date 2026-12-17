@@ -268,7 +268,7 @@ export default function CourierHome() {
   const reasons = planReasons(suggested);
   // الترتيب بقى ماشي لما يبقى في إيده أوردر فعلًا (الاستلام = الموافقة) أو لما
   // يكون هو رتّب بإيده. قبل كده الشاشة بتعرض كل اللي متعيّن له عشان يشوفه.
-  const pickedOne = active.some((order) => order.status === 'picked_up' || order.status === 'delivering');
+  const pickedOne = active.some((order) => order.status === 'picking_up' || order.status === 'delivering');
   const planInEffect = savedRoute.length > 0 || pickedOne;
   // بعد ما الترتيب يمشي: أوردر واحد بس ظاهر، واللي بعده يبان لما يخلص.
   const visibleOrders = planInEffect && plan.length > 1 ? plan.slice(0, 1) : plan;
@@ -645,7 +645,7 @@ export default function CourierHome() {
               {/* كل أوردر في إيده ليه شريط خطواته، مش أول واحد بس. */}
               <View style={[dirRow, { alignItems: 'center', marginTop: space.sm }]}>
                 {[
-                  { key: 'picked', label: 'استلمت', on: ['picked_up', 'delivering', 'delivered'].includes(order.status) },
+                  { key: 'picked', label: 'استلمت', on: ['picking_up', 'delivering', 'delivered'].includes(order.status) },
                   { key: 'road', label: 'في الطريق', on: ['delivering', 'delivered'].includes(order.status) },
                   { key: 'done', label: 'سلّمت', on: order.status === 'delivered' },
                 ].map((step) => (

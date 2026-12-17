@@ -421,7 +421,7 @@ export async function opsHelpReasons(): Promise<Record<string, string>> {
     .from('orders')
     .select('id, needs_help_reason')
     .eq('needs_help', true)
-    .in('status', ['placed', 'confirmed', 'ready', 'assigned', 'picked_up', 'delivering']);
+    .in('status', ['placed', 'confirmed', 'ready', 'assigned', 'picking_up', 'delivering']);
   if (error) throw new Error(error.message);
   const map: Record<string, string> = {};
   for (const row of (data ?? []) as { id: string; needs_help_reason: string | null }[]) {
