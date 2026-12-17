@@ -414,3 +414,40 @@ export async function opsSettleLedgerRow(id: string, note: string): Promise<void
   const { error } = await supabase.rpc('ops_settle_ledger_row', { p_ledger_id: id, p_note: note });
   if (error) throw new Error(error.message);
 }
+
+/** فلوس أوردر «مش قادر أوصل» — الأرقام اللي قرار الأوبس بيتكتب بيها. */
+export type OrderCash = {
+  shop_return_cents: number;
+  customer_refund_cents: number;
+  delivery_fee_cents: number;
+};
+
+export async function opsOrderCash(orderId: string): Promise<OrderCash> {
+  const { data, error } = await supabase
+    .from('cash_ledger')
+    .select('kind, amount_cents, status')
+    .eq('order_id', orderId)
+    .eq('status', 'open');
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as Array<{ kind: string; amount_cents: number }>;
+  const sum = (kind: string) => rows.filter((r) => r.kind === kind).reduce((n, r) => n + r.amount_cents, 0);
+  return {
+    shop_return_cents: sum('courier_paid_shop'),
+    customer_refund_cents: sum('courier_collected_customer'),
+    delivery_fee_cents: sum('courier_delivery_earning'),
+  };
+}
+
+/** قرار الأوبس في «المندوب مش قادر يوصّل» (0321). */
+export async function opsResolveCantReach(
+  orderId: string,
+  decision: 'return_to_shop' | 'deliver_tomorrow',
+  note: string,
+): Promise<void> {
+  const { error } = await supabase.rpc('ops_resolve_cant_reach', {
+    p_order_id: orderId,
+    p_decision: decision,
+    p_note: note,
+  });
+  if (error) throw new Error(error.message);
+}

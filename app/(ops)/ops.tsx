@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BiometricSetting } from '../../src/components/BiometricSetting';
+import { CantReachResolver } from '../../src/components/CantReachResolver';
 import { VersionFoot } from '../../src/components/VersionFoot';
 import { displayAccount } from '../../src/lib/phone';
 import {
@@ -908,6 +909,12 @@ export default function OpsScreen() {
                 <Btn small label={t('keepIt')} kind="ghost" onPress={() => setCancelling(null)} />
               </View>
             ) : (
+              {order.needs_help && !cleared[order.order_id] ? (
+                <CantReachResolver
+                  orderId={order.order_id}
+                  onDone={() => setCleared((prev) => ({ ...prev, [order.order_id]: true }))}
+                />
+              ) : null}
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {order.needs_help && !cleared[order.order_id] ? (
                   <View style={{ flex: 1 }}>
