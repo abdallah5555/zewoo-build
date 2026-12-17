@@ -144,6 +144,15 @@ export default function ShopHome() {
       return new Date().getDay();
     }
   })();
+  // الساعة دلوقتي بنفس توقيت السيرفر، عشان «مواعيدك بتبدأ 10:00» ما تتقالش
+  // الساعة ١١ بالليل والمحل خلص شغله أصلًا.
+  const cairoClock = (() => {
+    try {
+      return new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+    } catch {
+      return '';
+    }
+  })();
   const todayHours = hours.find((day) => day.weekday === cairoWeekday) ?? null;
   const hasHours = hours.length > 0;
   const todayLine = !hasHours
@@ -167,9 +176,13 @@ export default function ShopHome() {
       : openNow === false
         ? todayHours && todayHours.is_closed
           ? 'مقفول النهاردة — مواعيدك مقفولة النهاردة'
-          : todayHours?.opens_at
-            ? `مقفول دلوقتي — مواعيدك بتبدأ ${todayHours.opens_at}`
-            : 'مقفول دلوقتي — بره مواعيد الشغل'
+          : todayHours?.opens_at && todayHours?.closes_at && todayHours.opens_at < todayHours.closes_at
+            ? cairoClock && cairoClock < todayHours.opens_at
+              ? `مقفول دلوقتي — مواعيدك بتبدأ ${todayHours.opens_at}`
+              : `مقفول دلوقتي — مواعيد النهاردة خلصت ${todayHours.closes_at}`
+            : todayHours?.opens_at
+              ? `مقفول دلوقتي — مواعيدك بتبدأ ${todayHours.opens_at}`
+              : 'مقفول دلوقتي — بره مواعيد الشغل'
         : openNow === true
           ? 'مفتوح دلوقتي'
           : 'مش عارفين لو مفتوح دلوقتي — السيرفر ما ردّش';
