@@ -545,6 +545,7 @@ export default function CourierBasketScreen() {
           <H2>مش قادر أوصل؟</H2>
           <P muted style={text}>
             السبب بيتسجل للإدارة، والأوردر بيروحلها عشان تقرر — مش بيتلغي لوحده. الفلوس اللي في إيدك بتتحسب زي ما هي.
+            ولو معاك كاش العميل، الأوردر بيفضل معاك والحالة ما بتتغيّرش لحد ما الأوبس تقرر — عشان كده مش بيتقفل من هنا.
           </P>
           <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
             {FAIL_REASONS.map((line) => (
