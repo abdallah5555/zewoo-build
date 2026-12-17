@@ -45,6 +45,31 @@ export const LEDGER_KIND: Record<string, string> = {
   refund: 'استرداد',
 };
 
+/**
+ * أسباب «محتاج تدخّل» بتيجي من السيرفر أحيانًا كود إنجليزي
+ * (`customer_wont_give_code`) وأحيانًا جملة عربية جاهزة. اللي بيتعرض على
+ * شاشة المكتب لازم يبقى عربي في الحالتين — الكود الإنجليزي مكانه الكود مش
+ * الشاشة. أي كود جديد ما لوش ترجمة بيتعرض زي ما هو، وده بيبان في التست
+ * بدل ما يعدّي صامت.
+ */
+export const HELP_REASON: Record<string, string> = {
+  customer_wont_pay: 'العميل مش عايز يدفع أو يرفع كود التسليم',
+  customer_wont_give_code: 'العميل مش بيرفع كود التسليم',
+  customer_unreachable: 'العميل مش بيرد',
+  customer_absent: 'العميل مش موجود في العنوان',
+  address_wrong: 'العنوان غلط أو مش واضح',
+  courier_cant_reach: 'المندوب مش قادر يوصل',
+  shop_closed: 'المحل قافل',
+  shop_unreachable: 'المحل مش بيرد',
+};
+
+/** نص السبب اللي يتقال للمكتب: ترجمة للكود، والجملة العربية بتعدّي زي ما هي. */
+export function helpReasonLabel(raw: string | null | undefined): string | null {
+  const value = (raw ?? '').trim();
+  if (!value) return null;
+  return HELP_REASON[value] ?? value;
+}
+
 export const EVENT: Record<string, string> = {
   order_placed: 'الأوردر اتعمل',
   order_confirmed: 'المحل قبل الأوردر',

@@ -15,6 +15,7 @@ import { useAuth } from '../../src/lib/auth';
 import { egp, ORDER_STATUS, orderCode } from '../../src/lib/format';
 import { withDeadline } from '../../src/lib/memo';
 import { useI18n } from '../../src/lib/i18n';
+import { helpReasonLabel } from '../../src/lib/opsLabels';
 import { color } from '../../src/design/tokens';
 import { Icon } from '../../src/components/Icon';
 import { CardHead } from '../../src/components/ops/CardHead';
@@ -178,6 +179,9 @@ export default function OpsScreen() {
   // العدّاد من الأوردرات الحية بس. العلم ممكن يفضل على أوردر اتقفل، والعدّاد
   // اللي بيقول ١ ومفيش وراه حاجة بيعلّم المشغّل يتجاهل الشريحة.
   const liveHelpCount = board ? [...board.ready, ...board.on_the_road].filter((o) => o.needs_help).length : 0;
+  // الأوردر اللي عليه علامة «محتاج تدخّل» مكانه شاشة الحل، مش قايمة «في الطريق»:
+  // كان بيظهر في الاتنين، واللي بيتابع الطريق كان بيحسبه أوردر عادي.
+  const roadClean = board ? board.on_the_road.filter((o) => !o.needs_help) : [];
   // المحلات اللي لسه في المراجعة بتطلع في نفس الاستعلام اللي بيرسم كارت
   // المراجعة، فبنستبعدها من رَوستر المحلات بالـid بدل ما نخممّن عمود.
   const pendingShopIds = new Set((review?.shops ?? []).map((shop) => shop.id));
@@ -820,8 +824,8 @@ export default function OpsScreen() {
             // `why` تبقى اختيارية في الاتنين بدل ما TS يستنتجها من أول عنصر.
             type Flagged = { id: string; code: string; address: string; zone: string | null; why?: string | null; cash: { collected: number; paidShop: number; owed: number } };
             const flagged: Flagged[] = [
-              ...board.ready.filter((o) => o.needs_help).map((o) => ({ id: o.order_id, code: o.code, address: o.dropoff_address, zone: o.dropoff_zone ?? null, why: helpReasons[o.order_id] ?? null, cash: orderCash[o.order_id] ?? { collected: 0, paidShop: 0, owed: 0 } })),
-              ...board.on_the_road.filter((o) => o.needs_help).map((o) => ({ id: o.order_id, code: o.code, address: o.dropoff_address, zone: o.dropoff_zone ?? null, why: helpReasons[o.order_id] ?? null, cash: orderCash[o.order_id] ?? { collected: 0, paidShop: 0, owed: 0 } })),
+              ...board.ready.filter((o) => o.needs_help).map((o) => ({ id: o.order_id, code: o.code, address: o.dropoff_address, zone: o.dropoff_zone ?? null, why: helpReasonLabel(helpReasons[o.order_id]), cash: orderCash[o.order_id] ?? { collected: 0, paidShop: 0, owed: 0 } })),
+              ...board.on_the_road.filter((o) => o.needs_help).map((o) => ({ id: o.order_id, code: o.code, address: o.dropoff_address, zone: o.dropoff_zone ?? null, why: helpReasonLabel(helpReasons[o.order_id]), cash: orderCash[o.order_id] ?? { collected: 0, paidShop: 0, owed: 0 } })),
               // المحل قَبِل وبعدين ساب: السبب مكتوب على الكارت عشان اللي بيتصل
               // بالمحل يعرف يقول إيه من أول كلمة.
               ...stalePrep.map((o) => ({
@@ -1040,11 +1044,11 @@ export default function OpsScreen() {
           <H2 style={[text, styles.sectionHead]}>{`${t('onTheRoad')} · ${board.counts.on_the_road}`}</H2>
         )
       ) : null}
-      {(focus !== null && focus !== 'road') || (board.ready.length === 0 && board.on_the_road.length === 0) ? null : board.on_the_road.length === 0 ? (
+      {(focus !== null && focus !== 'road') || (board.ready.length === 0 && board.on_the_road.length === 0) ? null : roadClean.length === 0 ? (
         <P muted style={text}>{t('noBasketWithCourier')}</P>
       ) : (
         <View style={styles.grid}>
-        {board.on_the_road.map((order) => (
+        {roadClean.map((order) => (
           <Card key={order.order_id} style={styles.gridItem}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <H2>{orderCode(order.code)}</H2>
@@ -1065,7 +1069,7 @@ export default function OpsScreen() {
                 دلوقتي السبب والفلوس والقرار على الكارت نفسه. */}
             {order.needs_help && !cleared[order.order_id] ? (
               <View style={{ gap: 6 }}>
-                {helpReasons[order.order_id] ? <P muted style={text}>{helpReasons[order.order_id]}</P> : null}
+                {helpReasonLabel(helpReasons[order.order_id]) ? <P muted style={text}>{helpReasonLabel(helpReasons[order.order_id])}</P> : null}
                 <CantReachResolver orderId={order.order_id} onDone={() => setCleared((prev) => ({ ...prev, [order.order_id]: true }))} />
                 <Btn
                   small
