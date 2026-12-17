@@ -89,6 +89,11 @@ export default function BasketScreen() {
   // النقطة بتاعة نص معيّن. لو النص اتغير، النقطة القديمة مالهاش معنى: بنشيلها
   // وبنطلب موقع جديد، بدل ما الأوردر يمشي بنقطة بتاعة عنوان تاني.
   const pointText = useRef<string | null>(null);
+  // النص اللي **التطبيق** حطه في خانة العنوان (عنوان محفوظ · «موقعي الحالي» ·
+  // دبوس الخريطة). ليه: الخانة بتيجي مليانة بالعنوان القديم، واللي بيكتب
+  // عنوانه تاني بيلاقي نفسه بيكمّل عليه — فبقى العنوان «شارع 31شارع 31…»
+  // (١٧ أوردر في القاعدة). أول حرف بيتكتب بيستبدل النص المطبوع مش يضيف عليه.
+  const stamped = useRef<string>('');
   const lat = basket.address?.lat ?? null;
   useEffect(() => {
     // الخريطة لازم تظهر لكل عميل جديد، حتى لو مفيش موقع وحتى لو قراءة
@@ -109,6 +114,7 @@ export default function BasketScreen() {
   const applyAddress = useCallback(
     (saved: SavedAddress) => {
       setAddressText(saved.address_text);
+      stamped.current = saved.address_text;
       setPickedId(saved.id);
       pointText.current = saved.address_text;
       basket.setAddress({ text: saved.address_text, lat: saved.lat, lng: saved.lng });
@@ -187,6 +193,7 @@ export default function BasketScreen() {
       // لازم الخانة تتكتب فيها نفس الكلام اللي الدبوس شايله، وإلا الشخص بيكتب
       // عنوانه بعد كده فيتمسح الدبوس (ده اللي كان بيكسر الأوردر).
       setAddressText(text);
+      stamped.current = text;
       pointText.current = text;
       basket.setAddress({
         text,
@@ -466,13 +473,16 @@ export default function BasketScreen() {
           label={t('whereTo')}
           value={addressText}
           onChangeText={(next) => {
-            // الخانة بتتكتب فيها «موقعي الحالي» لوحدها لما الدبوس يتحط، فلما
-            // الشخص يبدأ يكتب عنوانه لازم النص ده يمشي بدل ما يتلزق في عنوانه.
-            const auto = t('myCurrentLocation');
-            if (addressText === auto && next !== auto && next.startsWith(auto)) {
+            // الخانة بتيجي مليانة بنص التطبيق حطه (عنوان محفوظ · «موقعي الحالي» ·
+            // دبوس). أول حرف اللي بيكتبه الشخص **بيستبدله** بدل ما يتلزق فيه —
+            // ده اللي كان بيعمل «شارع 31شارع 31…» عند كل حفظ.
+            const auto = stamped.current;
+            if (auto && addressText === auto && next !== auto && next.startsWith(auto)) {
               setAddressText(next.slice(auto.length).replace(/^\s+/, ''));
+              stamped.current = '';
               return;
             }
+            stamped.current = '';
             setAddressText(next);
           }}
           onBlur={applyTypedAddress}
@@ -496,6 +506,7 @@ export default function BasketScreen() {
                 onPick={(nextLat, nextLng) => {
                   const text = addressText.trim() || t('myCurrentLocation');
                   setAddressText(text);
+                  stamped.current = text;
                   pointText.current = text;
                   basket.setAddress({ text, lat: nextLat, lng: nextLng });
                 }}

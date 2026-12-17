@@ -168,7 +168,10 @@ function isChunkMismatch(message: string): boolean {
     m.includes('loading chunk') ||
     m.includes('chunkloaderror') ||
     m.includes('failed to fetch dynamically imported module') ||
-    m.includes('importing a module script failed')
+    m.includes('importing a module script failed') ||
+    // ١٧ ديسمبر: النص اللي الـQA شافه فعلاً في الويب وقت النشر.
+    m.includes('asyncrequireerror') ||
+    (m.includes('loading module') && m.includes('failed'))
   );
 }
 
