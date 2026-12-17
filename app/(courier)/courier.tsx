@@ -574,17 +574,23 @@ export default function CourierHome() {
           <P muted style={text}>
             الأقدم الأول عشان الأكل ما يبردش. تقدر تغيّر الترتيب لو شايف أحسن.
           </P>
+          {/* سطر واحد للأوردر: الكود والسبب والمسافة، وزرارين صغيرين جنبه —
+              مش تحته. الكارت كان طويل والفراغ فيه أكتر من الكلام. */}
           {plan.map((order) => (
-            <View key={order.id} style={{ gap: 4, paddingVertical: 6 }}>
-              <Row
-                label={`\u2066#${order.code}\u2069 · ${reasons.get(order.id) ?? 'أقدم أوردر'}`}
-                value={km(order.straight_km)}
-              />
-              <View style={[dirRow, { gap: 6 }]}>
-                <Btn small kind="ghost" label="قدّم" onPress={() => moveOrder(order.id, -1)} />
-                <Btn small kind="ghost" label="أخّر" onPress={() => moveOrder(order.id, 1)} />
-              </View>
-              <Divider />
+            <View key={order.id} style={[dirRow, { alignItems: 'center', gap: 8, paddingVertical: 3 }]}>
+              <Text style={[{ flex: 1, fontSize: 13.5, fontWeight: '700' }, text]} numberOfLines={1}>
+                {`\u2066#${order.code}\u2069 · ${reasons.get(order.id) ?? 'أقدم أوردر'} · ${km(order.straight_km)}`}
+              </Text>
+              <Tap onPress={() => moveOrder(order.id, -1)} accessibilityLabel="قدّم">
+                <View style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: color.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: color.muted }}>▲</Text>
+                </View>
+              </Tap>
+              <Tap onPress={() => moveOrder(order.id, 1)} accessibilityLabel="أخّر">
+                <View style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: color.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: color.muted }}>▼</Text>
+                </View>
+              </Tap>
             </View>
           ))}
           <Btn label="تمام، ماشي بالترتيب ده" kind="primary" onPress={acceptPlan} />

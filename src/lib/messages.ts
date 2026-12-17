@@ -581,6 +581,13 @@ export function readableDbError(raw: string | null | undefined): string {
   if (key === 'ORDER_ALREADY_PLACED') {
     return say('Your order was already recorded.', 'أوردرك اتسجل خلاص، متقلقش. مش محتاج تدوس تاني.');
   }
+  // «الأقرب أولًا» (0291): مش خطأ، الأوردر لسه موجود ومحدش خده.
+  if (key === 'NEARER_COURIER_EXISTS') {
+    return say(
+      'A closer courier is being offered this order. Try again in a moment.',
+      'فيه مندوب أقرب للأوردر ده، جرّب تاني بعد لحظة.',
+    );
+  }
   if (key === 'ORDER_RATE_LIMITED') {
     return say('Too many orders in a short time.', 'طلبت أوردرات كتير في وقت قصير. استنى شوية وجرب تاني.');
   }

@@ -159,9 +159,16 @@ export async function flagDeliveryProblem(
   throw new Error(error.message);
 }
 
+/**
+ * خد السلة. السيرفر بيرجّع صف فاضي (null) لما تكون مش الأقرب للأوردر في أول
+ * ٤٥ ثانية (هجرة 0291) — مش خطأ، مجرد «مش دورك دلوقتي». بنرمي رسالة عربية
+ * مفهومة بدل ما الشاشة تقول «مفيش بيانات»، والأوردر بيفضل ظاهر له عشان
+ * يجرّب تاني.
+ */
 export async function claimBasket(orderId: string): Promise<void> {
-  const { error } = await supabase.rpc('courier_claim_basket', { p_order_id: orderId });
+  const { data, error } = await supabase.rpc('courier_claim_basket', { p_order_id: orderId });
   if (error) throw new Error(error.message);
+  if (!data) throw new Error('NEARER_COURIER_EXISTS');
 }
 
 export async function rejectBasket(orderId: string): Promise<void> {
