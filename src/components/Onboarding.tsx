@@ -6,6 +6,8 @@ import { Image, Platform, Pressable, View } from 'react-native';
 import { Badge, Btn, Card, Divider, Field, H2, Note, P, Tap } from './ui';
 import { useI18n } from '../lib/i18n';
 import {
+  HEALTH_DOC,
+  type HealthState,
   SHOP_CATEGORIES,
   SHOP_DOCS,
   SHOP_OPTIONAL_DOCS,
@@ -143,6 +145,67 @@ export function ReviewStatus({
 }
 
 /** One row per required document: pick a photo, it uploads to the private bucket. */
+/**
+ * كارت الشهادة الصحية لمطبخ البيت: العدّاد قبل المهلة، والحالة بعدها.
+ * الإيقاف بيمنع أوردرات جديدة بس — الكارت بيقول ده بالنص عشان ما يبقاش
+ * صاحبة المطبخ فاكرة إن صفحتها اتقفلت.
+ */
+export function HealthCertificateCard({ health }: { health?: HealthState | null }) {
+  if (!health?.required) return null;
+  const has = health.has_certificate === true;
+  const approved = has && health.certificate_status === 'approved';
+  if (approved) return null;
+
+  const days = typeof health.days_left === 'number' ? health.days_left : null;
+  const expired = health.expired === true;
+
+  // مرفوضة أو «مش معايا»: الإيقاف بيرجع، ولازم ترفع واحدة تانية.
+  if (health.refused) {
+    return (
+      <Card>
+        <H2>الشهادة الصحية مرفوضة</H2>
+        <Note>
+          {health.certificate_status === 'declined'
+            ? 'سجلتِ إن مفيش شهادة. مطبخك مش بيستقبل أوردرات جديدة لحد ما ترفعي واحدة.'
+            : 'الشهادة اللي رفعتيها ما اتقبلتش. مطبخك مش بيستقبل أوردرات جديدة لحد ما ترفعي واحدة تانية.'}
+          {health.certificate_note ? ` سبب الرفض: ${health.certificate_note}` : ''}
+          {' '}صفحتك ظاهرة، والأوردرات اللي شغالة عندك مكمّلة. ارفعي صورة أوضح من تحت.
+        </Note>
+      </Card>
+    );
+  }
+
+  if (!has && !expired) {
+    if (!health.warning || days === null) return null;
+    return (
+      <Card>
+        <H2>الشهادة الصحية: فاضل {days} يوم</H2>
+        <Note>
+          بعد كده المطبخ ما يستقبلش أوردرات جديدة لحد ما ترفعي الشهادة. صفحتك تفضل ظاهرة وأوردراتك الشغالة تكمّل.
+        </Note>
+      </Card>
+    );
+  }
+
+  if (!has && expired) {
+    return (
+      <Card>
+        <H2>الشهادة الصحية مطلوبة</H2>
+        <Note>
+          انتهت مهلة الشهرين. مطبخك مش بيستقبل أوردرات جديدة لحد ما ترفعي الشهادة من تحت. صفحتك ظاهرة، والأوردرات اللي شغالة عندك مكمّلة عادي.
+        </Note>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <H2>الشهادة الصحية بتراجع</H2>
+      <Note>وصلت ومستنية مراجعة. مطبخك بيستقبل أوردرات عادي لحد ما تتراجع.</Note>
+    </Card>
+  );
+}
+
 export function DocumentList({ role, vehicle, homeKitchen, state, onChanged }: {
   role: 'shop' | 'courier';
   vehicle?: string;
@@ -173,10 +236,19 @@ export function DocumentList({ role, vehicle, homeKitchen, state, onChanged }: {
   // خطأ لكل خانة لوحدها. قبل كده كان خطأ واحد مشترك: أي محاولة جديدة
   // بتمسحه، وفشل صورة فوق في القايمة كان بيختفي لما المستخدم يجرّب اللي بعدها.
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // مطبخ البيت: الشهادة الصحية قسم لوحده، بأعلى القايمة، وبنص بيقول المهلة.
+  // مش في قايمة المطلوب بتاعة السيرفر: المهلة (شهرين من الموافقة) هي اللي بتحكم.
+  const healthSection = {
+    title: 'الشهادة الصحية',
+    note: 'لو معاكِ شهادة صحية ارفعيها من هنا. لو لسه، معاكِ شهرين من قبول الحساب تجيبيها؛ بعدهم المطبخ ما يستقبلش أوردرات جديدة لحد ما تترفع. صفحتك وأوردراتك الشغالة ما بيتأثروش.',
+    docs: [HEALTH_DOC],
+  } as { title: string; note?: string; docs: DocRow[] };
+
   const sections =
     role === 'courier'
       ? courierDocGroups(vehicle ?? 'motorcycle')
       : [
+          ...(homeKitchen ? [healthSection] : []),
           { title: t('documentsTitle'), docs: shopDocsShown } as { title: string; note?: string; docs: DocRow[] },
           // الاختياري قسم لوحده: بيترفع ومابيتعدّش في الناقص، عشان صورة
           // اختيارية ما تبانش كأنها ناقصة.
@@ -207,6 +279,8 @@ export function DocumentList({ role, vehicle, homeKitchen, state, onChanged }: {
   const optionalKinds = new Set([
     ...SHOP_OPTIONAL_DOCS.map((doc) => doc.kind),
     'shop_permit',
+    // الشهادة الصحية مهلة، مش مستند ناقص من أول يوم.
+    'health_certificate',
     // المحل: مفيش مستند إجباري (0245). البطاقة اختيارية وبتدّي شارة توثيق بس.
     // القايمة هنا كانت لسه بتحسبها «ناقصك 1 من 1» بينما العدّاد فوق بيقرا من
     // السيرفر اللي بيرجّع صفر — رقمين متناقضين على نفس الشاشة، والقايمة كانت

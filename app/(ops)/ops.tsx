@@ -33,6 +33,8 @@ import {
   opsSetReview,
   opsReimburseCancelled,
   opsNeedsSettlement,
+  opsHealthCertificates,
+  type HealthRow,
   opsSettlementRows,
   opsForceCancel,
   opsRequestDocument,
@@ -96,6 +98,9 @@ export default function OpsScreen() {
   // «محتاج تسوية»: قراية بس. الأوردرات اللي اتلغت وفيها فلوس لسه مفتوحة،
   // ومين دفع لمين. مفيش زرار بيسوّي حاجة هنا — القرار قراره.
   const [settle, setSettle] = useState<NeedsSettlement[]>([]);
+  // الشهادة الصحية للمطابخ البيتية: قراية بس، ومفيش زرار. بادج بعدد اللي
+  // محتاج تدخّل، وقايمة بالأيام الفاضلة قبل الإيقاف.
+  const [healthRows, setHealthRows] = useState<HealthRow[]>([]);
   const [settleRows, setSettleRows] = useState<SettlementRow[]>([]);
   const [settleNames, setSettleNames] = useState<Record<string, string>>({});
   // حالة كل مندوب من نفس الاستعلام اللي بياخد منه الدين: الشاشة كانت بتعرض
@@ -171,6 +176,10 @@ export default function OpsScreen() {
       opsUnverifiedNumbers()
         .then((rows) => setUnverified(rows.length))
         .catch(() => undefined);
+      // الشهادة الصحية: قراية بس، وفشلها ما يوقفش اللوحة.
+      opsHealthCertificates()
+        .then((rows) => setHealthRows(rows))
+        .catch(() => setHealthRows([]));
       // التسوية: فشلها ما يوقفش اللوحة، بس ما نكدبش: بنفضّيها بدل ما نعرض أرقام قديمة.
       opsNeedsSettlement()
         .then(async (rows) => {
@@ -519,6 +528,44 @@ export default function OpsScreen() {
           </P>
         ) : null}
       </Card>
+
+      {/* الشهادة الصحية: مطابخ البيت اللي مهلة شهادتها خلصت أو قربت تخلص أو
+          شهادتها اترفضت. قراية بس — القرار قراره، ومفيش أي إيقاف بيتعمل من هنا. */}
+      {healthRows.filter((row) => row.health?.required && !row.health?.has_certificate).length > 0 ? (
+        <Card>
+          <H2 style={text}>
+            {`الشهادة الصحية · ${healthRows.filter((row) => row.health?.required && !row.health?.has_certificate).length}`}
+          </H2>
+          <P muted style={text}>
+            مطابخ بيتية من غير شهادة صحية مقبولة. بعد المهلة بتوقف استقبال أوردرات جديدة، وصفحتها وأوردراتها الشغالة بتكمّل.
+          </P>
+          {healthRows
+            .filter((row) => row.health?.required && !row.health?.has_certificate)
+            .map((row) => {
+              const days = row.health?.days_left;
+              const state = row.health?.refused
+                ? row.health?.certificate_status === 'declined'
+                  ? 'قالت إنها مش معاها'
+                  : 'مرفوضة'
+                : days === null || days === undefined
+                  ? 'لسه ما اتوافقش على الحساب'
+                  : days < 0
+                    ? `متأخرة ${Math.abs(days)} يوم`
+                    : `فاضل ${days} يوم`;
+              return (
+                <View key={row.shop_id} style={{ gap: 3, paddingVertical: 6 }}>
+                  <Row label={row.name} value={state} />
+                  <P muted>
+                    {[row.phone, row.grace_ends_on ? `المهلة لحد ${row.grace_ends_on}` : null, row.health?.certificate_note]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </P>
+                  <Divider />
+                </View>
+              );
+            })}
+        </Card>
+      ) : null}
 
       {/* «محتاج تسوية»: أوردرات اتلغت وفيها فلوس لسه مفتوحة في cash_ledger.
           الشاشة دي بتعرض بس — مفيش زرار بيسوّي ولا بيغيّر حالة، لأن القرار

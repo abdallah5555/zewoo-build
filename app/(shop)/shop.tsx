@@ -9,7 +9,7 @@ import { HelpLink } from '../../src/components/HelpLink';
 import { WalletCard } from '../../src/components/WalletCard';
 import { useAuth } from '../../src/lib/auth';
 import { dayTime, egp, orderCode } from '../../src/lib/format';
-import { DocumentList, ReviewStatus } from '../../src/components/Onboarding';
+import { DocumentList, HealthCertificateCard, ReviewStatus } from '../../src/components/Onboarding';
 import { DeleteAccount } from '../../src/components/DeleteAccount';
 import { RatingsAboutMe } from '../../src/components/RatingsAboutMe';
 import { ShopVideo } from '../../src/components/ShopVideo';
@@ -424,8 +424,12 @@ export default function ShopHome() {
           <ShopVideo />
           <ReviewStatus state={review} role="shop" />
 
-          {review && (!review.can_work || (review.missing_documents ?? []).length > 0 || (review.items ?? []).some((item) => item.status === 'rejected')) ? (
-            <DocumentList role="shop" state={review} onChanged={load} />
+          <HealthCertificateCard health={review?.health} />
+
+          {/* مطبخ البيت لازم تلاقي مكان ترفع منه الشهادة قبل ما المهلة تخلص،
+              مش بعد ما الأوردرات تتوقف. */}
+          {review && (!review.can_work || review.health?.required || (review.missing_documents ?? []).length > 0 || (review.items ?? []).some((item) => item.status === 'rejected')) ? (
+            <DocumentList role="shop" homeKitchen={homeKitchen} state={review} onChanged={load} />
           ) : null}
         </>
       )}

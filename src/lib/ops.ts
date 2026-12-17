@@ -353,3 +353,34 @@ export async function opsSettlementRows(orderIds: string[]): Promise<SettlementR
   if (error) throw new Error(error.message);
   return (data ?? []) as SettlementRow[];
 }
+
+/**
+ * الشهادة الصحية للمطابخ البيتية — قراية بس. بترجّع كل مطبخ بيتي وحالة شهادته
+ * والمهلة اللي فاضلة، عشان الأوبس تشوف مين داخل على إيقاف قبل ما يدخل.
+ * المصدر `ops_health_certificates()` وبترفض لغير الأوبس.
+ */
+export type HealthRow = {
+  shop_id: string;
+  name: string;
+  phone: string | null;
+  review_status: string | null;
+  grace_ends_on: string | null;
+  days_left: number | null;
+  health: {
+    required: boolean;
+    has_certificate: boolean;
+    refused?: boolean;
+    certificate_status?: string | null;
+    certificate_note?: string | null;
+    days_left?: number | null;
+    expired?: boolean;
+    warning?: boolean;
+    accepts_orders?: boolean;
+  };
+};
+
+export async function opsHealthCertificates(): Promise<HealthRow[]> {
+  const { data, error } = await supabase.rpc('ops_health_certificates');
+  if (error) throw new Error(error.message);
+  return (data ?? []) as HealthRow[];
+}

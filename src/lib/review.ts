@@ -24,6 +24,21 @@ export type ReviewState = {
   missing_documents: string[];
   vehicle_model?: string | null;
   can_work: boolean;
+  /** مطبخ البيت: مهلة الشهادة الصحية. بتيجي من role_can_work ومن my_review_state. */
+  health?: HealthState | null;
+};
+
+export type HealthState = {
+  required: boolean;
+  has_certificate: boolean;
+  refused?: boolean;
+  certificate_note?: string | null;
+  certificate_status?: string | null;
+  grace_ends_on?: string | null;
+  days_left?: number | null;
+  expired?: boolean;
+  warning?: boolean;
+  accepts_orders?: boolean;
 };
 
 export const VEHICLES = [
@@ -140,6 +155,17 @@ export const SHOP_DOCS: DocRow[] = [
  * واجهة المحل بقت اختيارية بقراره، وصورة وش صاحب المحل اتشالت من تسجيل
  * المحلات خالص — ناس كتير بتتضايق منها، خصوصاً الستات.
  */
+/**
+ * الشهادة الصحية — مطبخ البيت بس. مش في قايمة المطلوب بتاعة السيرفر عشان
+ * المهلة (شهرين من الموافقة) هي اللي بتحكم، مش وجود الصورة.
+ */
+export const HEALTH_DOC: DocRow = {
+  kind: 'health_certificate',
+  ar: 'الشهادة الصحية',
+  en: 'Health certificate',
+  hint: 'صوّر الشهادة الصحية سارية، والاسم والتاريخ باينين.',
+};
+
 export const SHOP_OPTIONAL_DOCS: DocRow[] = [
   { kind: 'shopfront', ar: 'واجهة المحل (اختياري)', en: 'Shopfront (optional)', hint: 'لو حبيت، صوّر واجهة المحل من الشارع واللافتة باينة. مش شرط للقبول.' },
 ];
@@ -159,14 +185,14 @@ const LEGACY_DOCS: DocRow[] = [
 
 /** صف كامل (اسم + تنبيه) لأي صنف، عشان الشاشة تعرضه من غير قاموس تاني. */
 export function docRow(kind: string, ar: boolean): DocRow {
-  const all = [...courierDocs('motorcycle'), ...SHOP_DOCS, ...SHOP_OPTIONAL_DOCS, ...LEGACY_DOCS];
+  const all = [...courierDocs('motorcycle'), ...SHOP_DOCS, ...SHOP_OPTIONAL_DOCS, HEALTH_DOC, ...LEGACY_DOCS];
   const row = all.find((doc) => doc.kind === kind);
   if (!row) return { kind, ar: kind, en: kind };
   return ar ? row : { ...row, ar: row.en };
 }
 
 export function docLabel(kind: string, ar: boolean): string {
-  const all = [...courierDocs('motorcycle'), ...SHOP_DOCS, ...SHOP_OPTIONAL_DOCS, ...LEGACY_DOCS];
+  const all = [...courierDocs('motorcycle'), ...SHOP_DOCS, ...SHOP_OPTIONAL_DOCS, HEALTH_DOC, ...LEGACY_DOCS];
   const row = all.find((doc) => doc.kind === kind);
   if (!row) return kind;
   return ar ? row.ar : row.en;
