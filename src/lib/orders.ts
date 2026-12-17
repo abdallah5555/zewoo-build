@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { currentUserId } from './shops';
 
 export type QuoteItem = {
   product_id: string;
@@ -562,9 +563,17 @@ export async function changeOrderAddress(
 }
 
 export async function myOrders(): Promise<Order[]> {
+  // فلتر العميل بالـid الحقيقي، مش بالـRLS وبس. من غير الفلتر، الاستعلام
+  // بيقرا `orders` بترتيب `placed_at` لحد ما يلاقي ٣٠ صف مسموح — يعني عميل
+  // عنده أوردرين بيتقري له الجدول كله، وده اللي طلّع `57014 statement timeout`.
+  // القياس (عميل عنده أوردرين): بدون فلتر ٤٦٣ms · بـauth.uid() ٢٠٧٩ms ·
+  // بالـid الحقيقي ١٤٨ms. الفرق كله في إن الباني بياخد العمود المفهرس.
+  const userId = await currentUserId();
+  if (!userId) return [];
   const { data, error } = await supabase
     .from('orders')
     .select(ORDER_SELECT)
+    .eq('customer_id', userId)
     .order('placed_at', { ascending: false })
     .limit(30);
   if (error) throw new Error(error.message);
