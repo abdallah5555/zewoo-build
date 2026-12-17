@@ -117,11 +117,13 @@ export async function opsForceCancel(
   orderId: string,
   note: string,
   payCourierFee = true,
+  cashReturned = false,
 ): Promise<void> {
   const { error } = await supabase.rpc('ops_force_cancel_order', {
     p_order_id: orderId,
     p_note: note,
     p_pay_courier_fee: payCourierFee,
+    p_cash_returned: cashReturned,
   });
   if (error) throw new Error(error.message);
 }

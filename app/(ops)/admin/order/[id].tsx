@@ -70,6 +70,9 @@ export default function AdminOrderDetail() {
   const [reason, setReason] = useState('');
   const [forceReason, setForceReason] = useState('');
   const [payFee, setPayFee] = useState(true);
+  // «المندوب رجّع الكاش»: اختياري. لو رجّع الفلوس، صف الكاش بيتقفل مع الإلغاء؛
+  // ولو ما رجّعهاش، الصف بيفضل مفتوح على المندوب (الدين ما بيتمسحش بلغاء).
+  const [cashReturned, setCashReturned] = useState(false);
   const [busy, setBusy] = useState(false);
   // أول دوسة بتغيّر الكلام وبتقول إن اللي جاي إلغاء فعلي. الزرار اللي شكله ما
   // اتحركش بيخلّي المشغّل يفتكر اللوحة بايظة ويسيبها.
@@ -250,6 +253,19 @@ export default function AdminOrderDetail() {
               {cashOwedBack > 0 ? (
                 <Row label="كاش دفعته للمحلات" value={`${egp(cashOwedBack)} بترجعله من شاشة الفلوس`} />
               ) : null}
+              {cashOwedBack > 0 ? (
+                <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <P muted>المندوب رجّع الكاش</P>
+                  <Toggle value={cashReturned} onChange={setCashReturned} />
+                </View>
+              ) : null}
+              {cashOwedBack > 0 ? (
+                <Note>
+                  {cashReturned
+                    ? 'الصف هيتقفل مع الإلغاء لأنه رجّع الفلوس.'
+                    : 'الصف هيفضل مفتوح على المندوب لحد ما حد يسوّيه بإيده — الإلغاء ما بيمسحش دين.'}
+                </Note>
+              ) : null}
               {walletRefund > 0 ? (
                 <Row label="تحويل العميل للمحل" value={`${egp(walletRefund)} تترجّع للعميل`} />
               ) : null}
@@ -277,8 +293,9 @@ export default function AdminOrderDetail() {
                   setBusy(true);
                   setError(null);
                   try {
-                    await opsForceCancel(String(id), forceReason.trim(), payFee);
+                    await opsForceCancel(String(id), forceReason.trim(), payFee, cashReturned);
                     setForceReason('');
+                    setCashReturned(false);
                     await load();
                   } catch (e: any) {
                     setError(readableDbError(e?.message ?? 'مش نفع'));
