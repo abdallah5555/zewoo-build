@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
-import { TextInput, View } from 'react-native';
+import { Image, TextInput, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import { Btn, Card, Chip, H1, Loading, Note, P, Screen } from '../../src/components/ui';
@@ -8,6 +8,7 @@ import { color, radius, space, type as T } from '../../src/design/tokens';
 import { egpToCents, priceProblem } from '../../src/lib/format';
 import { useI18n } from '../../src/lib/i18n';
 import { reported } from '../../src/lib/errorReport';
+import { pickImage } from '../../src/lib/pickImage';
 import { myShops, saveProduct, type Shop } from '../../src/lib/shops';
 
 // مرجع خانة النص: نوع النسخة نفسها، مش نوع المكوّن — عشان .focus() يبقى موجود.
@@ -63,6 +64,9 @@ export default function QuickAdd() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // صورة المنيو كمرجع جانبي: بتتقرا بالعين وبس. مفيش أي استخراج أوتوماتيك
+  // هنا، ومفيش رفع للسيرفر — الأصناف بتتكتب وتتحفظ بإيد صاحب المحل.
+  const [menuPhoto, setMenuPhoto] = useState<string | null>(null);
   const nameRefs = useRef<Record<number, InputRef | null>>({});
   const priceRefs = useRef<Record<number, InputRef | null>>({});
 
@@ -166,6 +170,31 @@ export default function QuickAdd() {
       </P>
       {notice ? <Note tone="ok">{notice}</Note> : null}
       {error ? <Note tone="warn">{error}</Note> : null}
+
+      <Card>
+        <View style={{ gap: space.sm }}>
+          <P style={text}>صوّر المنيو أو اختار صورته، وتبقى قدامك وانت بتكتب. الأصناف بتتحفظ بإيدك.</P>
+          {menuPhoto ? (
+            <View style={{ gap: space.sm }}>
+              <Image source={{ uri: menuPhoto }} style={{ width: '100%', height: 190, borderRadius: radius.md }} resizeMode="contain" />
+              <Btn label="شيل الصورة" kind="ghost" small onPress={() => setMenuPhoto(null)} />
+            </View>
+          ) : (
+            <Btn
+              label="اختار صورة المنيو"
+              kind="secondary"
+              onPress={async () => {
+                try {
+                  const picked = await pickImage({ quality: 0.8 });
+                  if (picked) setMenuPhoto(picked.uri);
+                } catch {
+                  setError('مش قادرين نفتح الصور. اسمح للتطبيق بالوصول للصور من إعدادات الموبايل.');
+                }
+              }}
+            />
+          )}
+        </View>
+      </Card>
 
       <Card>
         <P style={text}>{t('quickSuggestions')}</P>
