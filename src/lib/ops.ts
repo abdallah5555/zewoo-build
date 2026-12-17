@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import type { HealthState } from './review';
 
 export type OpsReady = {
   order_id: string;
@@ -366,17 +367,7 @@ export type HealthRow = {
   review_status: string | null;
   grace_ends_on: string | null;
   days_left: number | null;
-  health: {
-    required: boolean;
-    has_certificate: boolean;
-    refused?: boolean;
-    certificate_status?: string | null;
-    certificate_note?: string | null;
-    days_left?: number | null;
-    expired?: boolean;
-    warning?: boolean;
-    accepts_orders?: boolean;
-  };
+  health: HealthState;
 };
 
 export async function opsHealthCertificates(): Promise<HealthRow[]> {
