@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
-import { Btn, Card, Divider, Field, H2, Note, P, Row } from './ui';
+import { Btn, Card, Divider, H2, Note, P, Row } from './ui';
 import { Text } from './Text';
 import { useI18n } from '../lib/i18n';
 import { readableDbError } from '../lib/messages';
@@ -73,6 +73,8 @@ export function BookingManager({ shopId }: { shopId: string }) {
     }
   }
 
+  const cap = Math.min(50, Math.max(1, Number(capacity.replace(/[^0-9]/g, '')) || 5));
+
   const days = [0, 1, 2, 3].map((offset) => {
     const d = new Date();
     d.setDate(d.getDate() + offset);
@@ -119,8 +121,13 @@ export function BookingManager({ shopId }: { shopId: string }) {
             }} />
           ))}
         </View>
-        <Row label="من — لـ" value={`${slotClock(from)} — ${slotClock(to)}`} />
-        <Field label="السقف (عدد الأوردرات)" value={capacity} onChangeText={setCapacity} />
+        <Row label="الوقت" value={`من ${slotClock(from)} لـ ${slotClock(to)}`} />
+        <P muted style={text}>السقف (عدد الأوردرات في الوقت)</P>
+        <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 10 }}>
+          <Btn label="−" kind="secondary" small onPress={() => setCapacity(String(Math.max(1, cap - 1)))} />
+          <Text style={[text, { fontSize: 22, minWidth: 40, textAlign: 'center' }]}>{String(cap)}</Text>
+          <Btn label="+" kind="secondary" small onPress={() => setCapacity(String(Math.min(50, cap + 1)))} />
+        </View>
         <Btn
           label="ضيف الوقت"
           busy={busy}
@@ -132,7 +139,7 @@ export function BookingManager({ shopId }: { shopId: string }) {
                   day,
                   fromTime: from,
                   toTime: to,
-                  capacity: Math.min(50, Math.max(1, Number(capacity.replace(/[^0-9]/g, '')) || 5)),
+                  capacity: cap,
                 }),
               'الوقت اتضاف',
             )
@@ -147,7 +154,10 @@ export function BookingManager({ shopId }: { shopId: string }) {
         ) : (
           transfers.map((row) => (
             <View key={row.order_id} style={{ gap: 6 }}>
-              <Row label={`#${row.code}`} value={row.reference ? `رقم العملية: ${row.reference}` : 'من غير رقم عملية'} />
+              <Row
+                label={row.code ? `#${row.code}` : 'أوردر رقم مش معروف دلوقتي'}
+                value={row.reference ? `رقم العملية: ${row.reference}` : 'من غير رقم عملية'}
+              />
               <P muted style={text}>
                 {`لحد ${slotClock(new Date(row.expires_at).toTimeString().slice(0, 5))} — لو ما أكدتش، الأوردر بيتلغي لوحده والفلوس بتبقى بينك وبين العميل.`}
               </P>

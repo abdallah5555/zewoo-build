@@ -115,7 +115,7 @@ export async function removeSlot(slotId: string): Promise<void> {
 
 export type PendingTransfer = {
   order_id: string;
-  code: string;
+  code: string | null;
   reference: string | null;
   claimed_at: string;
   expires_at: string;
@@ -126,14 +126,16 @@ export type PendingTransfer = {
 export async function shopPendingTransfers(shopId: string): Promise<PendingTransfer[]> {
   const { data, error } = await supabase
     .from('order_transfers')
-    .select('order_id, reference, claimed_at, expires_at, state, orders(code)')
+    // الكود من صف التحويل نفسه (0317): صاحب المحل مسموح له يقرا التحويل،
+    // ومش مسموح له يقرا الأوردر، فربط orders(code) كان بيرجع فاضي وبنكتب «#—».
+    .select('order_id, order_code, reference, claimed_at, expires_at, state')
     .eq('shop_id', shopId)
     .eq('state', 'claimed')
     .order('claimed_at');
   if (error) throw new Error(error.message);
   return ((data ?? []) as unknown as Array<Record<string, any>>).map((row) => ({
     order_id: row.order_id,
-    code: row.orders?.code ?? '—',
+    code: row.order_code ?? null,
     reference: row.reference ?? null,
     claimed_at: row.claimed_at,
     expires_at: row.expires_at,
