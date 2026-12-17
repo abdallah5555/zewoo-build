@@ -58,6 +58,19 @@ export function km(value: number | string | null | undefined): string {
   return `${n.toFixed(1)} km`;
 }
 
+/**
+ * بُعد المندوب عن نقطة الاستلام. مش معروف ≠ صفر: الصفر بيقول «جنبك» وهو
+ * ممكن يبقى بعيد ٥ كم، فنكتب «المسافة مش معروفة» بدل رقم غلط.
+ */
+export function kmFromCourier(value: number | string | null | undefined): string {
+  if (value === null || value === undefined || value === '') {
+    return LANG === 'ar' ? 'المسافة مش معروفة' : 'Distance unknown';
+  }
+  const n = Number(value);
+  if (!Number.isFinite(n)) return LANG === 'ar' ? 'المسافة مش معروفة' : 'Distance unknown';
+  return km(n);
+}
+
 export function clock(iso: string | null | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);

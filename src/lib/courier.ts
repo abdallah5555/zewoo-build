@@ -34,6 +34,8 @@ export type CourierBasket = {
   mine: boolean;
   shops_count: number;
   straight_km: number | string;
+  /** بُعد المندوب عن نقطة الاستلام — null يعني مش معروف. */
+  km_from_courier?: number | string | null;
   chargeable_km: number;
   delivery_fee_cents: number;
   delivery_fee_collected: boolean;

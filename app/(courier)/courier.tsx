@@ -35,7 +35,7 @@ import {
   type CourierDay,
   type CourierWallet,
 } from '../../src/lib/courier';
-import { dayTime, egp, km, orderCode } from '../../src/lib/format';
+import { dayTime, egp, km, kmFromCourier, orderCode } from '../../src/lib/format';
 import { DeleteAccount } from '../../src/components/DeleteAccount';
 import { RatingsAboutMe } from '../../src/components/RatingsAboutMe';
 import { useI18n } from '../../src/lib/i18n';
@@ -579,7 +579,7 @@ export default function CourierHome() {
           {plan.map((order) => (
             <View key={order.id} style={[dirRow, { alignItems: 'center', gap: 8, paddingVertical: 3 }]}>
               <Text style={[{ flex: 1, fontSize: 13.5, fontWeight: '700' }, text]} numberOfLines={1}>
-                {`\u2066#${order.code}\u2069 · ${reasons.get(order.id) ?? 'أقدم أوردر'} · ${km(order.straight_km)}`}
+                {`\u2066#${order.code}\u2069 · ${reasons.get(order.id) ?? 'أقدم أوردر'} · ${kmFromCourier(order.km_from_courier ?? order.straight_km)}`}
               </Text>
               <Tap onPress={() => moveOrder(order.id, -1)} accessibilityLabel="قدّم">
                 <View style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: color.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
@@ -668,7 +668,7 @@ export default function CourierHome() {
               </View>
               <Row
                 label={t('route')}
-                value={`${basket.shops_count === 1 ? t('pickupOne') : t('pickupMany', { n: basket.shops_count })} · ${km(basket.straight_km)}`}
+                value={`${basket.shops_count === 1 ? t('pickupOne') : t('pickupMany', { n: basket.shops_count })} · ${kmFromCourier(basket.km_from_courier ?? basket.straight_km)}`}
               />
               <Row
                 label={basket.payment_mode === 'cash' ? t('cashYouPayShops') : t('paidByTransfer')}
