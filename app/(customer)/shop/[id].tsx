@@ -147,7 +147,13 @@ export default function ShopScreen() {
         <View style={{ backgroundColor: color.primarySoft, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ fontSize: 12, fontWeight: '800', color: color.primaryDark }}>
             {isHomeKitchen(shop) ? 'أكل بيتي · ' : ''}
-            {openNow === null ? 'مش عارفين لو مفتوح دلوقتي' : openNow ? 'مفتوح دلوقتي · بيستقبل طلبات' : 'مقفول دلوقتي'}
+            {healthBlocks
+              ? 'الشهادة الصحية خلصت · مش بياخد أوردرات دلوقتي'
+              : openNow === null
+                ? 'مش عارفين لو مفتوح دلوقتي'
+                : openNow
+                  ? 'مفتوح دلوقتي · بيستقبل طلبات'
+                  : 'مقفول دلوقتي'}
           </Text>
           {/* العمود بيتخزن باسم إنجليزي (restaurant، grocery). اللي بيتطبع على
               صفحة المحل لازم يكون الاسم العربي اللي بنقوله في كل حتة. */}
@@ -200,6 +206,12 @@ export default function ShopScreen() {
           </View>
         </View>
       </View>
+
+      {/* لافتة الشهادة الصحية فوق المنيو، مش تحته: العميل لازم يشوفها قبل
+          ما يدوس «أضف للسلة». ونص الحالة اللي فوق بيقول نفس الحقيقة. */}
+      {healthBlocks ? (
+        <Note tone="danger">الشهادة الصحية خلصت، فالمطبخ مش بياخد أوردرات دلوقتي. تقدر تشوف المنيو، والإضافة للسلة مقفولة.</Note>
+      ) : null}
 
       {available.length > 0 ? (
         <>
@@ -265,9 +277,6 @@ export default function ShopScreen() {
           بياخد «مقفول» من واحدة و«مفتوح» من التانية. */}
       {openNow === false ? (
         <Note tone="danger">المحل مقفول دلوقتي، فمش بيستقبل طلبات جديدة. تقدر تشوف المنيو، والإضافة للسلة مقفولة.</Note>
-      ) : null}
-      {healthBlocks ? (
-        <Note tone="danger">الشهادة الصحية خلصت، فالمطبخ مش بياخد أوردرات دلوقتي. تقدر تشوف المنيو، والإضافة للسلة مقفولة.</Note>
       ) : null}
       {full ? <Note>{t('basketFullNote')}</Note> : null}
       {error ? <Note tone="danger">{error}</Note> : null}
