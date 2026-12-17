@@ -6,6 +6,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 
 import { Badge, Btn, Card, Divider, H2, ListRow, Loading, Note, P, Row, Screen, SectionTitle } from '../../src/components/ui';
 import { HelpLink } from '../../src/components/HelpLink';
+import { WalletCard } from '../../src/components/WalletCard';
 import { useAuth } from '../../src/lib/auth';
 import { dayTime, egp, orderCode } from '../../src/lib/format';
 import { DocumentList, ReviewStatus } from '../../src/components/Onboarding';
