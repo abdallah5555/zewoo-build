@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Btn, Card, H1, H2, ListRow, Note, P, Row, Screen } from '../../src/components/ui';
+import { VersionFoot } from '../../src/components/VersionFoot';
 import { LegalLinks } from '../../src/components/LegalLinks';
 import { BiometricSetting } from '../../src/components/BiometricSetting';
 import { DeleteAccount } from '../../src/components/DeleteAccount';
@@ -74,6 +75,7 @@ export default function CourierProfile() {
       </Card>
 
       <Btn label={t('signOut')} kind="secondary" onPress={() => signOut()} />
+          <VersionFoot />
     </Screen>
   );
 }

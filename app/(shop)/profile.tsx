@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import { Btn, Card, H1, H2, ListRow, Note, P, Row, Screen } from '../../src/components/ui';
+import { VersionFoot } from '../../src/components/VersionFoot';
 import { LegalLinks } from '../../src/components/LegalLinks';
 import { HelpLink } from '../../src/components/HelpLink';
 import { BiometricSetting } from '../../src/components/BiometricSetting';
@@ -106,6 +107,7 @@ export default function ShopProfile() {
       </Card>
 
       <Btn label={t('signOut')} kind="secondary" onPress={() => signOut()} />
+          <VersionFoot />
     </Screen>
   );
 }
