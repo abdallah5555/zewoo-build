@@ -154,3 +154,38 @@ export async function shopsOpenNow(ids: string[]): Promise<Map<string, boolean>>
     rows.filter((row) => row.open_now === true || row.open_now === false).map((row) => [row.shop_id, row.open_now === true]),
   );
 }
+
+/** حالة المحل الكاملة من السيرفر — المصدر الوحيد اللي كل الشاشات بتقرا منه. */
+export type ShopOpenState = {
+  shop_id: string;
+  state: 'open' | 'closed_manual' | 'closed_today' | 'closed_before_hours' | 'closed_after_hours' | 'no_hours';
+  is_open: boolean;
+  is_open_column: boolean;
+  has_hours: boolean;
+  override_on: string | null;
+  override_today: boolean;
+  day: string;
+  at: string;
+  today_is_closed: boolean;
+  opens_at: string | null;
+  closes_at: string | null;
+};
+
+/**
+ * الحاسبة الوحيدة لحالة المحل. صفحة المحل وشاشة المواعيد وشاشة العميل كلهم
+ * بيسألوا الدالة دي؛ اللي بيختلف هو النص اللي بيتعرض، مش الحالة. قبل كده
+ * صفحة المحل كانت بتقرا `is_open` وشاشة المواعيد كانت بتقرا المواعيد بس،
+ * فصاحب المحل كان بيشوف «مقفول بإيدك» و«مفتوح دلوقتي» في نفس اللحظة.
+ */
+export async function shopOpenState(shopId: string): Promise<ShopOpenState | null> {
+  const { data, error } = await supabase.rpc('shop_open_state', { p_shop_id: shopId });
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+  return data as ShopOpenState;
+}
+
+/** «رجّع لمواعيدك»: بتمسح استثناء «افتح النهاردة» والمحل يرجع لمواعيده. */
+export async function shopBackToHours(shopId: string): Promise<void> {
+  const { error } = await supabase.rpc('shop_back_to_hours', { p_shop_id: shopId });
+  if (error) throw new Error(error.message);
+}

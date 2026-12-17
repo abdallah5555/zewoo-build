@@ -15,9 +15,11 @@ import {
   myShopHours,
   openShopToday,
   saveShopHours,
-  shopOpenNow,
+  shopBackToHours,
+  shopOpenState,
   shortTime,
   type DayHours,
+  type ShopOpenState,
 } from '../../src/lib/shopHours';
 
 /** الأيام السبعة بقيمة ابتدائية معقولة قبل ما المحل يكتب مواعيده. */
@@ -31,7 +33,9 @@ export default function ShopHoursScreen() {
   const [shopId, setShopId] = useState<string | null>(null);
   const [days, setDays] = useState<DayHours[]>(blankWeek);
   const [hasHours, setHasHours] = useState(false);
-  const [openNow, setOpenNow] = useState<boolean | null>(null);
+  const [openState, setOpenState] = useState<ShopOpenState | null>(null);
+  // الحالة بتيجي من السيرفر كاملة؛ الشاشة ما بتحسبش «مفتوح» بنفسها.
+  const openNow = openState ? openState.is_open : null;
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +61,7 @@ export default function ShopHoursScreen() {
         }
         setDays(week);
       }
-      setOpenNow(await shopOpenNow(id).catch(() => null));
+      setOpenState(await shopOpenState(id).catch(() => null));
     } catch (caught) {
       setError(readableDbError((caught as Error).message));
     } finally {
@@ -96,7 +100,7 @@ export default function ShopHoursScreen() {
     try {
       await saveShopHours(shopId, days);
       setHasHours(true);
-      setOpenNow(await shopOpenNow(shopId).catch(() => null));
+      setOpenState(await shopOpenState(shopId).catch(() => null));
       setNotice('المواعيد اتحفظت. بره المواعيد دي المحل ما بيستقبلش طلبات جديدة، والأوردرات اللي اتقبلت بتكمل عادي.');
     } catch (caught) {
       setError(readableDbError((caught as Error).message));
@@ -114,7 +118,7 @@ export default function ShopHoursScreen() {
       await clearShopHours(shopId);
       setDays(blankWeek());
       setHasHours(false);
-      setOpenNow(await shopOpenNow(shopId).catch(() => null));
+      setOpenState(await shopOpenState(shopId).catch(() => null));
       setNotice('المواعيد اتشالت. المحل رجع مفتوح دايماً لحد ما تحدد مواعيد تانية.');
     } catch (caught) {
       setError(readableDbError((caught as Error).message));
@@ -130,8 +134,26 @@ export default function ShopHoursScreen() {
     setNotice(null);
     try {
       await openShopToday(shopId);
-      setOpenNow(await shopOpenNow(shopId).catch(() => null));
+      setOpenState(await shopOpenState(shopId).catch(() => null));
       setNotice('المحل فتح النهاردة. المواعيد بترجع تتحكم فيه من بكرة.');
+    } catch (caught) {
+      setError(readableDbError((caught as Error).message));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // «رجّع لمواعيدك»: من غيرها كان «افتح النهاردة» طريق باتجاه واحد — المحل
+  // يفضل مفتوح لباقي اليوم ومفيش زرار يرجّعه لمواعيده.
+  const backToHours = async () => {
+    if (!shopId) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await shopBackToHours(shopId);
+      setOpenState(await shopOpenState(shopId).catch(() => null));
+      setNotice('المحل رجع يتبع مواعيده.');
     } catch (caught) {
       setError(readableDbError((caught as Error).message));
     } finally {
@@ -167,6 +189,9 @@ export default function ShopHoursScreen() {
           )}
           {openNow === false ? (
             <Btn label="افتح النهاردة" kind="ok" small busy={busy} onPress={() => void openToday()} />
+          ) : null}
+          {openState?.override_today ? (
+            <Btn label="رجّع لمواعيدك" kind="ghost" small busy={busy} onPress={() => void backToHours()} />
           ) : null}
         </View>
         <P muted style={text}>

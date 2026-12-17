@@ -19,7 +19,7 @@ import { myReviewState, reviewCounts, type ReviewState } from '../../src/lib/rev
 import { readableDbError } from '../../src/lib/messages';
 import { shopOrderShops, type OrderShop } from '../../src/lib/orders';
 import { myShops, shopDay, updateShop, type Shop, type ShopDay } from '../../src/lib/shops';
-import { myShopHours, openShopToday, shopOpenNow, type DayHours } from '../../src/lib/shopHours';
+import { openShopToday, shopBackToHours, shopOpenState, type ShopOpenState } from '../../src/lib/shopHours';
 
 export default function ShopHome() {
   const { session, signOut, profile } = useAuth();
@@ -35,8 +35,7 @@ export default function ShopHome() {
   // الحالة الحقيقية اللي العميل شايفها: `is_open` لوحده مش كفاية، لأن المحل
   // بيفتح ويقفل بمواعيده. «مفتوح» على شاشة صاحب المحل و«مقفول دلوقتي» عند
   // العميل في نفس اللحظة = رقمين لنفس الحقيقة، وصاحب المحل مش عارف ليه.
-  const [openNow, setOpenNow] = useState<boolean | null>(null);
-  const [hours, setHours] = useState<DayHours[]>([]);
+  const [state, setState] = useState<ShopOpenState | null>(null);
   const [openingBusy, setOpeningBusy] = useState(false);
   // مطبخ بيتي: نفس الشاشة، ومعاها شاشة «مطبخي النهاردة».
   // الكوبي بيفضل كلام مطبخ من أول لحظة: الطبّاخة اللي لسه ما عملتش مطبخها
@@ -61,17 +60,15 @@ export default function ShopHome() {
       const mine = shops[0] ?? null;
       setShop(mine);
       setReview(reviewState);
-      const [orderRows, dayValue, openValue, hoursValue] = await Promise.all([
+      const [orderRows, dayValue, stateValue] = await Promise.all([
         mine ? cut(shopOrderShops([mine.id])) : Promise.resolve([]),
         mine ? cut(shopDay(mine.id)).catch(() => null) : Promise.resolve(null),
         // نفس الدالة اللي بيستخدمها العميل (`shop_open_now`) — مش حساب تاني هنا.
-        mine ? cut(shopOpenNow(mine.id)).catch(() => null) : Promise.resolve(null),
-        mine ? cut(myShopHours(mine.id)).catch(() => [] as DayHours[]) : Promise.resolve([] as DayHours[]),
+        mine ? cut(shopOpenState(mine.id)).catch(() => null) : Promise.resolve(null),
       ]);
       setOrders(orderRows);
       setDay(dayValue);
-      setOpenNow(openValue);
-      setHours(hoursValue);
+      setState(stateValue);
     } catch (caught) {
       const message = (caught as Error).message;
       setError(message === 'SLOW_LOAD' ? t('shopLoadSlow') : readableDbError(message));
@@ -92,6 +89,19 @@ export default function ShopHome() {
       return () => clearInterval(timer);
     }, [load]),
   );
+
+  async function backToHours() {
+    if (!shop || !approved) return;
+    setOpeningBusy(true);
+    try {
+      await shopBackToHours(shop.id);
+      await load();
+    } catch (caught) {
+      setError(readableDbError((caught as Error).message));
+    } finally {
+      setOpeningBusy(false);
+    }
+  }
 
   async function openToday() {
     if (!shop || !approved) return;
@@ -134,68 +144,50 @@ export default function ShopHome() {
   const approved = review?.status === 'approved';
   // The shop's own state says what is actually in the way, not that "it is under review".
   const counts = reviewCounts(review);
-  // «النهاردة» بتوقيت القاهرة، زي ما السيرفر بيحسب. weekday بنفس اتفاق
-  // Postgres: ٠ = الأحد … ٦ = السبت.
-  const cairoWeekday = (() => {
-    try {
-      const name = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', weekday: 'short' }).format(new Date());
-      return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(name);
-    } catch {
-      return new Date().getDay();
-    }
-  })();
-  // الساعة دلوقتي بنفس توقيت السيرفر، عشان «مواعيدك بتبدأ 10:00» ما تتقالش
-  // الساعة ١١ بالليل والمحل خلص شغله أصلًا.
-  const cairoClock = (() => {
-    try {
-      return new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
-    } catch {
-      return '';
-    }
-  })();
-  const todayHours = hours.find((day) => day.weekday === cairoWeekday) ?? null;
-  const hasHours = hours.length > 0;
-  const todayLine = !hasHours
-    ? 'مفيش مواعيد محفوظة — المحل مفتوح دايماً إلا لما تقفله بإيدك.'
-    : todayHours && todayHours.is_closed
-      ? 'مواعيد النهاردة: مقفول النهاردة'
-      : todayHours && todayHours.opens_at && todayHours.closes_at
-        ? `مواعيد النهاردة: من ${todayHours.opens_at} لـ ${todayHours.closes_at}`
-        : 'مواعيد النهاردة مش محددة';
+  // الحالة والنص من السيرفر (`shop_open_state`) — نفس الدالة اللي شاشة
+  // المواعيد بتستخدمها. الشاشة دي ما بتحسبش «مفتوح» ولا بتقارن `is_open`؛
+  // كانت بتقرا العمود لوحده، فالمواعيد كانت بتقول «مفتوح دلوقتي» في نفس
+  // اللحظة اللي الصفحة دي بتقول فيها «مقفول».
+  const openState = state;
+  const todayLine = !openState
+    ? 'حالة المحل مش معروفة دلوقتي — السيرفر ما ردّش.'
+    : !openState.has_hours
+      ? 'مفيش مواعيد محفوظة — المحل مفتوح دايماً إلا لما تقفله بإيدك.'
+      : openState.today_is_closed
+        ? 'مواعيد النهاردة: مقفول النهاردة'
+        : openState.opens_at && openState.closes_at
+          ? `مواعيد النهاردة: من ${openState.opens_at} لـ ${openState.closes_at}`
+          : 'مواعيد النهاردة مش محددة';
 
-  // الحالة الحقيقية: المفتاح اليدوي أولاً، وبعده المواعيد. النص بيقول السبب،
-  // مش كلمة «مقفول» سايبة صاحب المحل يخمّن.
   const stateLabel = !approved
     ? counts.rejected > 0
       ? t('shopClosedRejected', { n: counts.rejected })
       : counts.missing > 0
         ? t('shopClosedMissing', { n: counts.missing })
         : t('shopClosedWaiting')
-    : !shop?.is_open
-      ? 'مقفول بإيدك'
-      : openNow === false
-        ? todayHours && todayHours.is_closed
-          ? 'مقفول النهاردة — مواعيدك مقفولة النهاردة'
-          : todayHours?.opens_at && todayHours?.closes_at && todayHours.opens_at < todayHours.closes_at
-            ? cairoClock && cairoClock < todayHours.opens_at
-              ? `مقفول دلوقتي — مواعيدك بتبدأ ${todayHours.opens_at}`
-              : `مقفول دلوقتي — مواعيد النهاردة خلصت ${todayHours.closes_at}`
-            : todayHours?.opens_at
-              ? `مقفول دلوقتي — مواعيدك بتبدأ ${todayHours.opens_at}`
-              : 'مقفول دلوقتي — بره مواعيد الشغل'
-        : openNow === true
-          ? 'مفتوح دلوقتي'
-          : 'مش عارفين لو مفتوح دلوقتي — السيرفر ما ردّش';
+    : !openState
+      ? 'مش عارفين لو مفتوح دلوقتي — السيرفر ما ردّش'
+      : openState.state === 'open'
+        ? 'مفتوح دلوقتي'
+        : openState.state === 'closed_manual'
+          ? 'مقفول بإيدك'
+          : openState.state === 'closed_today'
+            ? 'مقفول النهاردة — مواعيدك مقفولة النهاردة'
+            : openState.state === 'closed_before_hours'
+              ? `مقفول دلوقتي — مواعيدك بتبدأ ${openState.opens_at ?? ''}`.trim()
+              : openState.state === 'closed_after_hours'
+                ? `مقفول دلوقتي — مواعيد النهاردة خلصت ${openState.closes_at ?? ''}`.trim()
+                : 'مقفول دلوقتي — بره مواعيد الشغل';
 
   const stateTone: 'ok' | 'danger' | 'warn' | 'muted' = !approved
     ? 'warn'
-    : !shop?.is_open
-      ? 'danger'
-      : openNow === false
-        ? 'warn'
-        : openNow === true
-          ? 'ok'
-          : 'muted';
+    : !openState
+      ? 'muted'
+      : openState.state === 'open'
+        ? 'ok'
+        : openState.state === 'closed_manual'
+          ? 'danger'
+          : 'warn';
 
   const waiting = orders.filter((row) => row.status === 'pending').length;
   const live = orders.filter((row) => ['accepted', 'preparing', 'ready'].includes(row.status)).length;
@@ -302,8 +294,11 @@ export default function ShopHome() {
             />
           ) : null}
           {/* «افتح النهاردة»: المفتاح اليدوي مش بيفتح محلًا مقفول بمواعيده. */}
-          {approved && shop.is_open && openNow === false ? (
+          {approved && state && !state.is_open && state.state !== 'closed_manual' ? (
             <Btn full kind="ok" label="افتح النهاردة" busy={openingBusy} onPress={openToday} />
+          ) : null}
+          {approved && state?.override_today ? (
+            <Btn full kind="ghost" label="رجّع لمواعيدك" busy={openingBusy} onPress={backToHours} />
           ) : null}
 
           {approved ? (
