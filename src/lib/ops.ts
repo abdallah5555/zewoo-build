@@ -409,6 +409,27 @@ export async function opsOpenLedgerRows(limit = 100): Promise<OpenLedgerRow[]> {
   return (data ?? []) as OpenLedgerRow[];
 }
 
+/**
+ * أسباب علامة «محتاج تدخّل» للأوردرات الحية. قراية بس.
+ *
+ * السبب مكتوب على الأوردر وقت ما اترفعت العلامة (عميل مش بيرد، مندوب مش قادر
+ * يوصل…)، واللوحة كانت بتعرض الأوردر من غير السبب، فاللي بيتصل بالمحل ما
+ * يعرفش يقول إيه. فشل النداء ما بيوقفش اللوحة — بيرجع فاضي.
+ */
+export async function opsHelpReasons(): Promise<Record<string, string>> {
+  const { data, error } = await supabase
+    .from('orders')
+    .select('id, needs_help_reason')
+    .eq('needs_help', true)
+    .in('status', ['placed', 'confirmed', 'ready', 'assigned', 'picked_up', 'delivering']);
+  if (error) throw new Error(error.message);
+  const map: Record<string, string> = {};
+  for (const row of (data ?? []) as { id: string; needs_help_reason: string | null }[]) {
+    if (row.needs_help_reason) map[row.id] = row.needs_help_reason;
+  }
+  return map;
+}
+
 /** إغلاق صف واحد: السبب إجباري، وsettled_by بيتكتب من السيرفر. */
 export async function opsSettleLedgerRow(id: string, note: string): Promise<void> {
   const { error } = await supabase.rpc('ops_settle_ledger_row', { p_ledger_id: id, p_note: note });

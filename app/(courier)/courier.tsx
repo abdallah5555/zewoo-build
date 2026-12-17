@@ -75,7 +75,9 @@ export default function CourierHome() {
   // وهل وافق على الخطة. مفيش نداء زيادة وقت الفتح: الترتيب بيتحسب من
   // الأوردرات اللي محمّلة أصلًا، والترتيب المحفوظ بييجي بعد أول رسم.
   const [savedRoute, setSavedRoute] = useState<string[]>([]);
-  const [planAccepted, setPlanAccepted] = useState(false);
+  // مفيش حالة «وافقت على الترتيب»: الموافقة هي دوسة الاستلام نفسها. العلم ده
+  // بس بيمنع إعادة حفظ الترتيب في كل رسم قبل ما الحفظ يوصل.
+  const routeSaved = useRef(false);
   const [loading, setLoading] = useState(true);
   const activeRef = useRef<Order[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -264,8 +266,22 @@ export default function CourierHome() {
   const plan = suggestOrder(active, savedRoute);
   // الأسباب بتتحسب من الترتيب المقترح، فما بتكدبش لو المندوب غيّر الترتيب.
   const reasons = planReasons(suggested);
-  // بعد الموافقة: أوردر واحد بس ظاهر، واللي بعده يبان لما يخلص.
-  const visibleOrders = planAccepted && plan.length > 1 ? plan.slice(0, 1) : plan;
+  // الترتيب بقى ماشي لما يبقى في إيده أوردر فعلًا (الاستلام = الموافقة) أو لما
+  // يكون هو رتّب بإيده. قبل كده الشاشة بتعرض كل اللي متعيّن له عشان يشوفه.
+  const pickedOne = active.some((order) => order.status === 'picked_up' || order.status === 'delivering');
+  const planInEffect = savedRoute.length > 0 || pickedOne;
+  // بعد ما الترتيب يمشي: أوردر واحد بس ظاهر، واللي بعده يبان لما يخلص.
+  const visibleOrders = planInEffect && plan.length > 1 ? plan.slice(0, 1) : plan;
+
+  // الموافقة على الترتيب = دوسة الاستلام نفسها. أول ما يبقى الأكل في إيده،
+  // الترتيب اللي شايفه بيتحفظ — من غير شاشة ولا دوسة زيادة على الموتوسيكل.
+  useEffect(() => {
+    if (routeSaved.current || savedRoute.length > 0 || !pickedOne || plan.length < 2) return;
+    routeSaved.current = true;
+    saveMyRoute(plan.map((order) => order.id)).catch(() => {
+      routeSaved.current = false;
+    });
+  }, [pickedOne, plan, savedRoute.length]);
 
   const moveOrder = (id: string, delta: number) => {
     const ids = plan.map((order) => order.id);
@@ -276,11 +292,6 @@ export default function CourierHome() {
     next.splice(to, 0, next.splice(from, 1)[0]);
     setSavedRoute(next);
     saveMyRoute(next).catch(() => undefined);
-  };
-
-  const acceptPlan = () => {
-    setPlanAccepted(true);
-    saveMyRoute(plan.map((order) => order.id)).catch(() => undefined);
   };
 
   if (review && !review.can_work) {
@@ -567,19 +578,27 @@ export default function CourierHome() {
           />
         </Card>
       ) : null}
-      {/* ترتيب المشوار: التطبيق يقترح، والمندوب يوافق أو يرتّب بإيده. */}
-      {plan.length > 1 && !planAccepted ? (
+      {/* ترتيب المشوار: التطبيق يقترح، والمندوب يغيّره بإيده. الموافقة هي
+          دوسة الاستلام في الأوردر — مفيش دوسة زيادة هنا. */}
+      {plan.length > 1 && !planInEffect ? (
         <Card>
           <H2 style={text}>{`ترتيب المشوار · ${plan.length} ${orderCountWord(plan.length)}`}</H2>
           <P muted style={text}>
-            الأقدم الأول عشان الأكل ما يبردش. تقدر تغيّر الترتيب لو شايف أحسن.
+            الأقدم الأول عشان الأكل ما يبردش. تقدر تغيّر الترتيب لو شايف أحسن — الترتيب ده بيمشي أول ما تستلم.
           </P>
           {/* سطر واحد للأوردر: الكود والسبب والمسافة، وزرارين صغيرين جنبه —
               مش تحته. الكارت كان طويل والفراغ فيه أكتر من الكلام. */}
-          {plan.map((order) => (
+          {plan.map((order) => {
+            const why = reasons.get(order.id);
+            const line = [
+              `\u2066#${order.code}\u2069`,
+              why,
+              kmFromCourier(order.km_from_courier),
+            ].filter(Boolean).join(' · ');
+            return (
             <View key={order.id} style={[dirRow, { alignItems: 'center', gap: 8, paddingVertical: 3 }]}>
               <Text style={[{ flex: 1, fontSize: 13.5, fontWeight: '700' }, text]} numberOfLines={1}>
-                {`\u2066#${order.code}\u2069 · ${reasons.get(order.id) ?? 'أقدم أوردر'} · ${kmFromCourier(order.km_from_courier)}`}
+                {line}
               </Text>
               <Tap onPress={() => moveOrder(order.id, -1)} accessibilityLabel="قدّم">
                 <View style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: color.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
@@ -592,11 +611,12 @@ export default function CourierHome() {
                 </View>
               </Tap>
             </View>
-          ))}
-          <Btn label="تمام، ماشي بالترتيب ده" kind="primary" onPress={acceptPlan} />
+            );
+          })}
+          <P muted style={text}>الترتيب بيتحفظ أول ما تستلم أول أوردر.</P>
         </Card>
       ) : null}
-      {planAccepted && plan.length > 1 ? (
+      {planInEffect && plan.length > 1 ? (
         <P muted style={text}>{`معاك ${plan.length - 1} كمان بعد ده.`}</P>
       ) : null}
       {active.length === 0 ? (

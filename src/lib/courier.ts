@@ -469,20 +469,31 @@ export function suggestOrder(orders: Order[], savedIds: string[] = []): Order[] 
  * سبب واحد قصير لكل أوردر — من الترتيب المقترح مش من الترتيب اللي المندوب
  * عمله بإيده. لو قدّم أوردر مش الأقدم، السبب لازم يفضل بيقول ليه التطبيق
  * كان مقترحه في المكان ده، مش يكدب ويقول «أقدم أوردر» وهو مش أقدم.
+ *
+ * وقاعدة تانية (main، ١٧ ديسمبر): «ما ينفعش تقول قريب منك وانت مش عارف
+ * المسافة». «قريب منك» بتتحسب من **المسافة اللي المندوب شايفها جنبها**
+ * (`km_from_courier`) مش من مسافة المحل للعميل، ولو دي مش معروفة مفيش سبب
+ * «قريب منك». ولو مفيش سبب صادق، الأوردر ما بياخدش سبب خالص بدل سبب كذاب.
  */
 export function planReasons(suggested: Order[]): Map<string, PlanReason> {
   const reasons = new Map<string, PlanReason>();
+  const placedTimes = suggested.map((order) => new Date(order.placed_at ?? 0).getTime());
+  const oldest = placedTimes.length > 0 ? Math.min(...placedTimes) : Number.POSITIVE_INFINITY;
   suggested.forEach((order, index) => {
-    if (index === 0) {
-      reasons.set(order.id, 'أقدم أوردر');
-      return;
-    }
-    if (km(order) <= 1.5) {
+    const fromCourier = Number(order.km_from_courier ?? NaN);
+    if (index > 0 && Number.isFinite(fromCourier) && fromCourier <= 1.5) {
       reasons.set(order.id, 'قريب منك');
       return;
     }
+    if (placedTimes[index] === oldest) {
+      reasons.set(order.id, 'أقدم أوردر');
+      return;
+    }
     const previous = suggested[index - 1];
-    reasons.set(order.id, previous && gapKm(previous, order) <= 2 ? 'في نفس الاتجاه' : 'أقدم أوردر');
+    if (previous && gapKm(previous, order) <= 2) {
+      reasons.set(order.id, 'في نفس الاتجاه');
+    }
+    // مفيش سبب صادق → مفيش سطر سبب. الشاشة بتكتب الكود والمسافة وبس.
   });
   return reasons;
 }

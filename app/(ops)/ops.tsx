@@ -37,6 +37,7 @@ import {
   opsNeedsSettlement,
   opsHealthCertificates,
   opsOpenLedgerRows,
+  opsHelpReasons,
   opsSettleLedgerRow,
   LEDGER_KIND_AR,
   type HealthRow,
@@ -68,6 +69,42 @@ function photosWord(n: number): string {
   if (n === 2) return 'صورتين';
   if (n >= 3 && n <= 10) return 'صور';
   return 'صورة';
+}
+
+/**
+ * الكاش المفتوح لكل أوردر من صفوف دفتر الكاش اللي اللوحة بتحمّلها أصلًا.
+ *
+ * «كاش في إيد المندوب» = اللي قبضه من العميل (أو من رسوم التوصيل) ولسه ما
+ * اتسوّاش. «دفع للمحل» = فلوس خرجت من جيبه ولسه مستحق له. الأرقام دي كانت
+ * مطلوبة في «محتاج تدخّل»: الأوردر اللي فيه كاش مفتوح مع المندوب ويحتاج
+ * تدخّل هو أول حاجة المكتب لازم يشوفها، مش أوردر بأرقام صفر.
+ */
+function openCashByOrder(
+  rows: OpenLedgerRow[],
+): Record<string, { collected: number; paidShop: number; owed: number }> {
+  const map: Record<string, { collected: number; paidShop: number; owed: number }> = {};
+  for (const row of rows) {
+    if (!row.order_id) continue;
+    const slot = (map[row.order_id] ??= { collected: 0, paidShop: 0, owed: 0 });
+    if (row.kind === 'courier_collected_customer' || row.kind === 'courier_collected_delivery') {
+      slot.collected += row.amount_cents;
+    } else if (row.kind === 'courier_paid_shop') {
+      slot.paidShop += row.amount_cents;
+    } else if (row.kind === 'courier_delivery_earning') {
+      slot.owed += row.amount_cents;
+    }
+  }
+  return map;
+}
+
+/** سطر فلوس الأوردر: بيقول مين معاه كام، وبيختفي لو مفيش كاش مفتوح. */
+function cashLine(cash: { collected: number; paidShop: number; owed: number } | undefined): string | null {
+  if (!cash) return null;
+  const parts: string[] = [];
+  if (cash.collected > 0) parts.push(`كاش في إيد المندوب ${egp(cash.collected)}`);
+  if (cash.paidShop > 0) parts.push(`المندوب دفع للمحل ${egp(cash.paidShop)}`);
+  if (cash.owed > 0) parts.push(`أجر مستحق للمندوب ${egp(cash.owed)}`);
+  return parts.length > 0 ? parts.join(' · ') : null;
 }
 
 export default function OpsScreen() {
@@ -113,6 +150,8 @@ export default function OpsScreen() {
   const [ledgerBusy, setLedgerBusy] = useState<string | null>(null);
   const [ledgerError, setLedgerError] = useState<string | null>(null);
   const [settleRows, setSettleRows] = useState<SettlementRow[]>([]);
+  // سبب علامة «محتاج تدخّل» لكل أوردر — اللي بيتصل بالمحل لازم يعرف يقول إيه.
+  const [helpReasons, setHelpReasons] = useState<Record<string, string>>({});
   const [settleNames, setSettleNames] = useState<Record<string, string>>({});
   // حالة كل مندوب من نفس الاستعلام اللي بياخد منه الدين: الشاشة كانت بتعرض
   // اللي لسه في المراجعة على إنه «متاح» بياخد أوردرات، وبتطبع تقييم 5 لحد
@@ -169,6 +208,8 @@ export default function OpsScreen() {
     .filter((w) => w.minutes >= STALE_PREP_MINUTES)
     .filter((w) => !cleared[w.order_id]);
   const helpTotal = liveHelpCount + stalePrep.length;
+  // فلوس كل أوردر المفتوحة: بترتّب «محتاج تدخّل» وبتبان على الكارت نفسه.
+  const orderCash = openCashByOrder(ledger);
 
 
   // كل نداء في اللوحة بيمشي بسقف زمني. الطلب اللي بيعلّق (شبكة، أو قفل صفوف
@@ -196,6 +237,10 @@ export default function OpsScreen() {
       opsOpenLedgerRows(100)
         .then((rows) => setLedger(rows))
         .catch(() => setLedger([]));
+      // أسباب «محتاج تدخّل»: للعلم بس، وفشلها ما يوقفش اللوحة.
+      opsHelpReasons()
+        .then((rows) => setHelpReasons(rows))
+        .catch(() => setHelpReasons({}));
       // الشهادة الصحية: قراية بس، وفشلها ما يوقفش اللوحة.
       opsHealthCertificates()
         .then((rows) => setHealthRows(rows))
@@ -750,10 +795,10 @@ export default function OpsScreen() {
             // الشكلين بيتجمعوا في لستة واحدة: اللي جاي من «جاهز» مالوش سبب مكتوب،
             // واللي جاي من «المحل قَبِل وساب» ليه. النوع مكتوب صريح عشان
             // `why` تبقى اختيارية في الاتنين بدل ما TS يستنتجها من أول عنصر.
-            type Flagged = { id: string; code: string; address: string; zone: string | null; why?: string | null };
+            type Flagged = { id: string; code: string; address: string; zone: string | null; why?: string | null; cash: { collected: number; paidShop: number; owed: number } };
             const flagged: Flagged[] = [
-              ...board.ready.filter((o) => o.needs_help).map((o) => ({ id: o.order_id, code: o.code, address: o.dropoff_address, zone: o.dropoff_zone ?? null })),
-              ...board.on_the_road.filter((o) => o.needs_help).map((o) => ({ id: o.order_id, code: o.code, address: o.dropoff_address, zone: o.dropoff_zone ?? null, why: null as string | null })),
+              ...board.ready.filter((o) => o.needs_help).map((o) => ({ id: o.order_id, code: o.code, address: o.dropoff_address, zone: o.dropoff_zone ?? null, why: helpReasons[o.order_id] ?? null, cash: orderCash[o.order_id] ?? { collected: 0, paidShop: 0, owed: 0 } })),
+              ...board.on_the_road.filter((o) => o.needs_help).map((o) => ({ id: o.order_id, code: o.code, address: o.dropoff_address, zone: o.dropoff_zone ?? null, why: helpReasons[o.order_id] ?? null, cash: orderCash[o.order_id] ?? { collected: 0, paidShop: 0, owed: 0 } })),
               // المحل قَبِل وبعدين ساب: السبب مكتوب على الكارت عشان اللي بيتصل
               // بالمحل يعرف يقول إيه من أول كلمة.
               ...stalePrep.map((o) => ({
@@ -762,8 +807,13 @@ export default function OpsScreen() {
                 address: o.dropoff_address,
                 zone: o.zone ?? null,
                 why: `المحل قَبِل الأوردر وواقف على ${o.minutes} دقيقة من غير ما يخلّصه ولا يطلبه مندوب.`,
+                cash: orderCash[o.order_id] ?? { collected: 0, paidShop: 0, owed: 0 },
               })),
-            ].filter((o) => !cleared[o.id]);
+            ]
+              .filter((o) => !cleared[o.id])
+              // الأوردر اللي فيه كاش مفتوح مع المندوب الأول — ده اللي ممكن يضيع
+              // فلوس لو المكتب اتأخر. الأوردر بأرقام صفر ينزل آخر القايمة.
+              .sort((a, b) => b.cash.collected - a.cash.collected || b.cash.paidShop - a.cash.paidShop);
             // اللوحة دي عن أوردر محتاج تدخّل من المكتب، مش عن مندوب.
             if (flagged.length === 0) return <P muted style={text}>مفيش أوردر محتاج تدخّلك دلوقتي.</P>;
             return [
@@ -778,6 +828,7 @@ export default function OpsScreen() {
                 <H2 style={text}>{`\u2066#${o.code}\u2069`}</H2>
                 <P muted>{o.zone ? `${o.zone} · ${o.address}` : o.address}</P>
                 {o.why ? <P muted style={text}>{o.why}</P> : null}
+                {cashLine(o.cash) ? <P muted style={text}>{cashLine(o.cash)}</P> : null}
                 {o.why ? null : (
                 <Btn
                   small
@@ -974,13 +1025,42 @@ export default function OpsScreen() {
           <Card key={order.order_id} style={styles.gridItem}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <H2>{orderCode(order.code)}</H2>
-              <Badge label={status(order.status)} tone="warn" />
+              {order.needs_help ? <Badge label={t('needsHelp')} tone="danger" /> : <Badge label={status(order.status)} tone="warn" />}
             </View>
             <Row label={t('courierLabel')} value={order.courier_name ?? '—'} />
             <Row label={t('pickups')} value={`${order.shops_count} · ${egp(order.delivery_fee_cents)} ${t('feeWord')}`} />
+            {cashLine(orderCash[order.order_id]) ? (
+              <Row label="الفلوس" value={cashLine(orderCash[order.order_id]) as string} />
+            ) : null}
             <P muted>{order.dropoff_zone ? `${order.dropoff_zone} · ${order.dropoff_address}` : order.dropoff_address}</P>
             {order.dropoff_map_url ? (
               <Btn small kind="ghost" label="افتح الخريطة" onPress={() => Linking.openURL(order.dropoff_map_url as string).catch(() => undefined)} />
+            ) : null}
+            {/* الأوردر اللي المندوب مش قادر يوصّله كان بيتعرض هنا كارت عادي بزر
+                إلغاء وبس: الكاش اللي في إيده ما كانش ظاهر، وقرار المكتب
+                (رجوع للمحل / تسليم بكرة) كان مستخبي ورا شريحة «محتاج تدخّل».
+                دلوقتي السبب والفلوس والقرار على الكارت نفسه. */}
+            {order.needs_help && !cleared[order.order_id] ? (
+              <View style={{ gap: 6 }}>
+                {helpReasons[order.order_id] ? <P muted style={text}>{helpReasons[order.order_id]}</P> : null}
+                <CantReachResolver orderId={order.order_id} onDone={() => setCleared((prev) => ({ ...prev, [order.order_id]: true }))} />
+                <Btn
+                  small
+                  kind="ghost"
+                  label={t('clearFlag')}
+                  busy={busy === `clear:${order.order_id}`}
+                  onPress={() =>
+                    act(
+                      `clear:${order.order_id}`,
+                      async () => {
+                        await opsClearHelp(order.order_id);
+                        setCleared((prev) => ({ ...prev, [order.order_id]: true }));
+                      },
+                      'العلامة اتشالت.',
+                    )
+                  }
+                />
+              </View>
             ) : null}
             {cancelFor?.id === order.order_id ? (
               cancelBlock(order.order_id, order.code, true)
