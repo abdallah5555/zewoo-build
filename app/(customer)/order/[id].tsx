@@ -361,7 +361,11 @@ export default function OrderDetail() {
     : 0;
 
   return (
-    <Screen header={<AppBar title={t('myOrders')} onBack={() => router.replace('/my-orders')} />}>
+    <Screen
+      header={<AppBar title={t('myOrders')} onBack={() => router.replace('/my-orders')} />}
+      // زرار تواصل واحد بس: بعد ما الأوردر يخلص يبقى «كلّمنا على واتساب» اللي تحت،
+      // ومش بنعرض «كلّمنا» العام معاه.
+      hideContact={order.status === 'delivered' || order.status === 'cancelled'}>
       <View style={[dirRow, { justifyContent: 'space-between', alignItems: 'center' }]}>
         {order.status === 'delivered' ? <AdCarousel slotKey="order_delivered" /> : null}
         <H1>{orderCode(order.code)}</H1>

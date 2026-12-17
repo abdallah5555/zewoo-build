@@ -127,12 +127,15 @@ export function Screen({
   footer,
   header,
   bg,
+  hideContact = false,
 }: {
   children: ReactNode;
   scroll?: boolean;
   footer?: ReactNode;
   header?: ReactNode;
   bg?: string;
+  /** شاشة عندها زرار تواصل واحد خاص بيها: تخفي «كلّمنا» العام. */
+  hideContact?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const body = scroll ? (
@@ -153,9 +156,11 @@ export function Screen({
         <SideBar />
       </View>
       {body}
-      <View style={{ paddingHorizontal: 16, paddingBottom: Math.max(6, insets.bottom > 0 ? 0 : 6) }}>
-        <ContactButton />
-      </View>
+      {hideContact ? null : (
+        <View style={{ paddingHorizontal: 16, paddingBottom: Math.max(6, insets.bottom > 0 ? 0 : 6) }}>
+          <ContactButton />
+        </View>
+      )}
       {footer ? <View style={[styles.footer, { paddingBottom: Math.max(space.md, insets.bottom) }]}>{footer}</View> : null}
     </SafeAreaView>
   );
