@@ -416,7 +416,10 @@ export default function CourierHome() {
               {day ? day.trips_count : '—'}
               <Text style={styles.statUnit}> {t('tripWord')}</Text>
             </Text>
-            <Text style={[styles.statLabel, text]}>{t('deliveries')}</Text>
+            {/* «٠ مشوار» جنب «فيه ١ أوردر مستني» كانا بيقروا كأنهم نفس الحقيقة.
+                الرقم ده مشاوير خلصت النهاردة، واللي في إيده بيتقال فوق قايمة
+                «معاك» بنص صريح. */}
+            <Text style={[styles.statLabel, text]}>مكتمل النهاردة</Text>
           </View>
           <View style={styles.statBox}>
             {/* نفس رقم «أرباح النهاردة» في شاشة أرباحي، من نفس الدالة
@@ -497,7 +500,7 @@ export default function CourierHome() {
             </View>
           </Tap>
         }>
-        {t('stopsOnRoad')}
+        {active.length > 0 ? `${t('stopsOnRoad')} · معاك ${active.length}` : t('stopsOnRoad')}
       </SectionTitle>
 
       {/* أوردر كان في إيده واتقفل: كارت بيقول إيه اللي حصل، بدل ما يختفي في سكوت
