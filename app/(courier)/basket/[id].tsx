@@ -271,7 +271,9 @@ export default function CourierBasketScreen() {
             nextPickup.payment_method === 'cash'
               ? basket.kind === 'shop'
                 ? t('pickedUpPaidShop', { amount: egp(nextPickup.subtotal_cents) })
-                : t('pickedUpPaid', { amount: egp(nextPickup.subtotal_cents) })
+                : nextPickup.subtotal_cents > 0
+                  ? t('pickedUpPaid', { amount: egp(nextPickup.subtotal_cents) })
+                  : 'استلمت الطرد'
               : t('pickedUp'),
           busy: busy === nextPickup.order_shop_id,
           onPress: () => act(nextPickup.order_shop_id, () => pickupStop(nextPickup.order_shop_id)),
