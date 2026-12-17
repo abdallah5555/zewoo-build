@@ -295,6 +295,14 @@ export default function CourierBasketScreen() {
         </>
       ) : null}
 
+      {/* التذكير على شاشة المندوب نفسها، مش عمود في الداتابيز. الرقم من
+          delivering_since (المرساة الثابتة) عن طريق courier_basket. */}
+      {basket.mine && Number(basket.delay_minutes ?? 0) >= 25 ? (
+        <Note tone="danger">
+          {`الأوردر معاك بقاله ${basket.delay_minutes} دقيقة. العميل مستني — حدّث الحالة أو كلّمه.`}
+        </Note>
+      ) : null}
+
       <Card>
         <H2 style={text}>{t('dropoff')}</H2>
         {allPicked || basket.status === 'delivering' ? (
