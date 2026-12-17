@@ -186,6 +186,9 @@ async function logClaimRefusal(orderId: string, message: string): Promise<void> 
     order_id: orderId,
     courier_id: courierId,
     reason: code,
+    // صريح: الصف ده رفض. الجدول بيسجل كمان صفوف «عدّى» (زي NO_ELIGIBLE_NEARER)،
+    // ولو مفيش عمود بيقول الفرق فالعدّ بيغلط.
+    outcome: 'refused',
     ...(nums ? { diff_degrees: Number(nums[1]), active_orders: Number(nums[2]) } : {}),
   });
 }

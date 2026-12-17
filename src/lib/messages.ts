@@ -416,6 +416,44 @@ export function isKnownRefusal(raw: string | null | undefined): boolean {
   return REFUSALS.has(text) || REFUSALS.has(head);
 }
 
+/**
+ * رفض «خد السلة» بجملة واحدة على الشاشة. المطابقة على أول كلمة لأن السيرفر
+ * بيبعت الكود ومعاه أرقام (CAPACITY_EXCEEDED capacity=20 active=20)، ولازم
+ * المندوب يشوف سبب الرفض جنب الزرار — مش في الكونسول ومش في أعلى الصفحة.
+ */
+export function claimRefusalArabic(raw: string | null | undefined): string {
+  const head = (raw ?? '').trim().split(/\s+/)[0] ?? '';
+  if (head.startsWith('ORDER_NOT_OPEN')) {
+    return say('This order is not open for pickup now.', 'الأوردر مش مفتوح للاستلام دلوقتي');
+  }
+  switch (head) {
+    case 'NEARER_COURIER_EXISTS':
+      return say('A courier closer to the shop took it first. Try another order.', 'فيه مندوب أقرب للمحل منك، جرّب أوردر تاني');
+    case 'CAPACITY_EXCEEDED':
+    case 'BASKET_LIMIT_REACHED':
+    case 'HOLDING_LIMIT_REACHED':
+      return say('You are carrying enough already. Finish one first.', 'معاك أوردرات كتير دلوقتي، خلّص واحد الأول');
+    case 'CASH_LIMIT_REACHED':
+      return say('You are holding too much cash. Hand some over first.', 'معاك كاش كتير في إيدك، سلّم جزء الأول');
+    case 'TOO_FAR':
+      return say('This order is too far from you.', 'الأوردر بعيد عنك');
+    case 'OPPOSITE_DIRECTION':
+      return say('This order is the opposite way from where you are heading.', 'الأوردر ده في اتجاه عكس اللي إنت ماشي فيه');
+    case 'ORDER_ALREADY_TAKEN':
+      return say('Another courier took this one.', 'مندوب تاني خد الأوردر ده');
+    case 'ORDER_NOT_READY_YET':
+      return say('The shop has not finished it yet.', 'المحل لسه ما خلّصش الأوردر');
+    case 'ALREADY_REJECTED_BY_YOU':
+      return say('You already turned this one down.', 'إنت رفضت الأوردر ده قبل كده');
+    case 'CANNOT_TAKE_YOUR_OWN_ORDER':
+      return say('This is your own order.', 'ده أوردر بتاعك إنت');
+    case 'COURIER_NOT_APPROVED':
+      return say('Your account is not approved yet.', 'حسابك لسه ما اتوافقش عليه');
+    default:
+      return say('Not available to you right now.', 'مش متاح ليك دلوقتي');
+  }
+}
+
 export function readableDbError(raw: string | null | undefined): string {
   const key = (raw ?? '').trim();
   if (!key) return say('Something went wrong. Try again.', 'حصلت مشكلة. جرب تاني.');

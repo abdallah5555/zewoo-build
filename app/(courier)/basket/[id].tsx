@@ -34,7 +34,7 @@ import {
 } from '../../../src/lib/courier';
 import { egp, km, ORDER_STATUS, SHOP_STATUS } from '../../../src/lib/format';
 import { useI18n } from '../../../src/lib/i18n';
-import { readableDbError } from '../../../src/lib/messages';
+import { claimRefusalArabic, readableDbError } from '../../../src/lib/messages';
 import { reportHandled } from '../../../src/lib/errorReport';
 import { myCustomerRatings, rateCustomer } from '../../../src/lib/ratings';
 import { RatingCard } from '../../../src/components/RatingCard';
@@ -62,6 +62,8 @@ export default function CourierBasketScreen() {
   const [code, setCode] = useState('');
   // دوسة على زرار مقفول: السطر بيتحوّل أحمر عشان الدوسة تبان إنها وصلت.
   const [nudge, setNudge] = useState(0);
+  // سبب رفض «خد السلة» — بيتكتب جنب الزرار نفسه ويفضل ظاهر ٩ ثواني.
+  const [claimRefusal, setClaimRefusal] = useState<string | null>(null);
   const [customer, setCustomer] = useState<{ name: string | null; phone: string | null } | null>(null);
   const [bill, setBill] = useState<Bill | null>(null);
   const [customerId, setCustomerId] = useState<string | null>(null);
@@ -163,6 +165,28 @@ export default function CourierBasketScreen() {
     }
   }
 
+  /**
+   * «خد السلة»: الرفض مش عطل، فبيتقال بالعربي جنب الزرار نفسه ويفضل ظاهر
+   * ٩ ثواني، والزرار بيرجع قابل للدوس. قبل كده كان بيروح في سطر فوق خالص
+   * برسالة عامة، والمندوب كان بيدوس تاني وتالت وهو مش فاهم.
+   */
+  async function claimNow() {
+    if (!basket) return;
+    setBusy('claim');
+    setError(null);
+    setClaimRefusal(null);
+    try {
+      await claimBasket(basket.order_id);
+      await load();
+    } catch (caught) {
+      reportHandled('courier claim', caught);
+      setClaimRefusal(claimRefusalArabic((caught as Error).message));
+      setTimeout(() => setClaimRefusal(null), 9000);
+    } finally {
+      setBusy(null);
+    }
+  }
+
   if (loading) return <Loading />;
   if (!basket) {
     return (
@@ -238,7 +262,7 @@ export default function CourierBasketScreen() {
         key: 'claim',
         label: t('takeBasket', { amount: egp(basket.delivery_fee_cents) }),
         busy: busy === 'claim',
-        onPress: () => act('claim', () => claimBasket(basket.order_id)),
+        onPress: () => claimNow(),
       }
     : nextPickup
       ? {
@@ -258,7 +282,12 @@ export default function CourierBasketScreen() {
     <Screen
       header={<AppBar title={t('basket')} onBack={() => router.replace('/courier')} />}
       footer={
-        pinned ? <Btn label={pinned.label} busy={pinned.busy} onPress={pinned.onPress} /> : undefined
+        pinned ? (
+          <View style={{ gap: 6 }}>
+            {claimRefusal ? <Note tone="danger">{claimRefusal}</Note> : null}
+            <Btn label={pinned.label} busy={pinned.busy} onPress={pinned.onPress} />
+          </View>
+        ) : undefined
       }>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <H1>{`\u2066#${basket.code}\u2069`}</H1>
@@ -635,10 +664,11 @@ export default function CourierBasketScreen() {
 
       {!basket.mine ? (
         <View style={{ gap: 8 }}>
+          {claimRefusal ? <Note tone="danger">{claimRefusal}</Note> : null}
           <Btn
             label={t('takeBasket', { amount: egp(basket.delivery_fee_cents) })}
             busy={busy === 'claim'}
-            onPress={() => act('claim', () => claimBasket(basket.order_id))}
+            onPress={() => claimNow()}
           />
           <Btn
             label={t('notThisOne')}
