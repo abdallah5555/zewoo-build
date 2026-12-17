@@ -909,13 +909,14 @@ export default function OpsScreen() {
                 <Btn small label={t('keepIt')} kind="ghost" onPress={() => setCancelling(null)} />
               </View>
             ) : (
-              {order.needs_help && !cleared[order.order_id] ? (
-                <CantReachResolver
-                  orderId={order.order_id}
-                  onDone={() => setCleared((prev) => ({ ...prev, [order.order_id]: true }))}
-                />
-              ) : null}
-              <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ gap: 8 }}>
+                {order.needs_help && !cleared[order.order_id] ? (
+                  <CantReachResolver
+                    orderId={order.order_id}
+                    onDone={() => setCleared((prev) => ({ ...prev, [order.order_id]: true }))}
+                  />
+                ) : null}
+                <View style={{ flexDirection: 'row', gap: 8 }}>
                 {order.needs_help && !cleared[order.order_id] ? (
                   <View style={{ flex: 1 }}>
                     <Btn
@@ -946,6 +947,7 @@ export default function OpsScreen() {
                       setNote('');
                     }}
                   />
+                </View>
                 </View>
               </View>
             )}
