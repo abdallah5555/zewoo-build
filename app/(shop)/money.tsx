@@ -91,11 +91,14 @@ export default function ShopMoney() {
           <View style={{ flexDirection: 'row', gap: space.sm }}>
             <Card style={{ flex: 1 }}>
               <P muted style={text}>كسبت النهاردة</P>
-              <P style={[text, { fontSize: 22, fontWeight: '800', color: color.success }]}>{egp(earnedCents)}</P>
+              {/* «كسبت» = اللي اتسلّم بس. الفلوس اللي وصلت من أوردر اتلغى
+                  بتتقال في سطرها لوحدها تحت، مش جوّه الرقم الكبير — الرقم
+                  الكبير كان بيقول ٢٠٠ وفيهم ٢٥ من أوردر ما وصلش. */}
+              <P style={[text, { fontSize: 22, fontWeight: '800', color: color.success }]}>{egp(deliveredCents)}</P>
               <P muted style={text}>{`${earnedCount} أوردر اتقفل`}</P>
               {coveredCents > 0 ? (
                 <P muted style={text}>
-                  {`منها ${egpInline(coveredCents)} من أوردرات اتلغت بعد ما المندوب دفع للمحل، و${egpInline(deliveredCents)} من أوردرات وصلت للعميل.`}
+                  {`وفيه كمان ${egpInline(coveredCents)} وصلوا من أوردرات اتلغت بعد ما المندوب دفع للمحل — مش محسوبين في الرقم اللي فوق.`}
                 </P>
               ) : null}
             </Card>
@@ -107,7 +110,7 @@ export default function ShopMoney() {
           </View>
           <Card>
             <H2 style={text}>تفصيل النهاردة</H2>
-            <Row label="أوردرات اتقفلت (مكسب)" value={egp(earnedCents)} strong />
+            <Row label="أوردرات اتقفلت (مكسب)" value={egp(deliveredCents)} strong />
             {coveredCents > 0 ? (
               <Row label="منها أوردرات اتلغت بعد ما المندوب دفع للمحل" value={egp(coveredCents)} />
             ) : null}
