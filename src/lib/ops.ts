@@ -430,9 +430,18 @@ export async function opsHelpReasons(): Promise<Record<string, string>> {
   return map;
 }
 
-/** إغلاق صف واحد: السبب إجباري، وsettled_by بيتكتب من السيرفر. */
-export async function opsSettleLedgerRow(id: string, note: string): Promise<void> {
-  const { error } = await supabase.rpc('ops_settle_ledger_row', { p_ledger_id: id, p_note: note });
+/** إزاي الفلوس رجعت — إجباري عند قفل صف في الدفتر (0325). */
+export type SettleHow = 'shop_returned_courier' | 'courier_own_pocket' | 'platform_borne';
+
+export const SETTLE_HOW_AR: { id: SettleHow; label: string }[] = [
+  { id: 'shop_returned_courier', label: 'المحل رجّع كاش للمندوب' },
+  { id: 'courier_own_pocket', label: 'المندوب دفع من جيبه' },
+  { id: 'platform_borne', label: 'المنصة تحمّلت' },
+];
+
+/** إغلاق صف واحد: السبب وإزاي الفلوس رجعت إجباريين، وsettled_by بيتكتب من السيرفر. */
+export async function opsSettleLedgerRow(id: string, note: string, how: SettleHow): Promise<void> {
+  const { error } = await supabase.rpc('ops_settle_ledger_row', { p_ledger_id: id, p_note: note, p_how: how });
   if (error) throw new Error(error.message);
 }
 

@@ -40,6 +40,8 @@ import {
   opsHelpReasons,
   opsSettleLedgerRow,
   LEDGER_KIND_AR,
+  SETTLE_HOW_AR,
+  type SettleHow,
   type HealthRow,
   type OpenLedgerRow,
   opsSettlementRows,
@@ -147,6 +149,8 @@ export default function OpsScreen() {
   // دفتر الكاش المفتوح: الأوبس تقفل صف واحد بسبب مكتوب. قراية وتأكيد بس.
   const [ledger, setLedger] = useState<OpenLedgerRow[]>([]);
   const [ledgerNote, setLedgerNote] = useState<Record<string, string>>({});
+  // إزاي الفلوس رجعت لكل صف — إجباري قبل القفل (0325).
+  const [ledgerHow, setLedgerHow] = useState<Record<string, SettleHow | undefined>>({});
   const [ledgerBusy, setLedgerBusy] = useState<string | null>(null);
   const [ledgerError, setLedgerError] = useState<string | null>(null);
   const [settleRows, setSettleRows] = useState<SettlementRow[]>([]);
@@ -626,17 +630,36 @@ export default function OpsScreen() {
                 onChangeText={(value) => setLedgerNote((prev) => ({ ...prev, [row.id]: value }))}
                 placeholder="مثال: الأوردر اتلغى قبل التسليم — مفيش استحقاق"
               />
+              {/* إزاي الفلوس رجعت: اختيار واحد إجباري قبل القفل. الصف المفتوح
+                  معناه فلوس في إيد حد، وقفله بسبب وبس بيسيب السؤال الحقيقي. */}
+              <P muted style={text}>الفلوس رجعت إزاي؟</P>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {SETTLE_HOW_AR.map((choice) => (
+                  <Btn
+                    key={choice.id}
+                    small
+                    kind={ledgerHow[row.id] === choice.id ? 'primary' : 'ghost'}
+                    label={choice.label}
+                    onPress={() => setLedgerHow((prev) => ({ ...prev, [row.id]: choice.id }))}
+                  />
+                ))}
+              </View>
               <Btn
                 label="اقفل الصف"
                 kind="secondary"
                 small
                 busy={ledgerBusy === row.id}
-                disabled={(ledgerNote[row.id] ?? '').trim().length < 5}
+                disabled={(ledgerNote[row.id] ?? '').trim().length < 5 || !ledgerHow[row.id]}
                 onPress={async () => {
+                  const how = ledgerHow[row.id];
+                  if (!how) {
+                    setLedgerError('اختار الأول: الفلوس رجعت إزاي؟');
+                    return;
+                  }
                   setLedgerBusy(row.id);
                   setLedgerError(null);
                   try {
-                    await opsSettleLedgerRow(row.id, (ledgerNote[row.id] ?? '').trim());
+                    await opsSettleLedgerRow(row.id, (ledgerNote[row.id] ?? '').trim(), how);
                     setLedger((prev) => prev.filter((line) => line.id !== row.id));
                   } catch (caught) {
                     setLedgerError(readableDbError((caught as Error).message));
