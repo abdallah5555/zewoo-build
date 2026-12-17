@@ -40,8 +40,27 @@ function loginEmail(phone) {
   return `p${digits}@phone.delivery.app`;
 }
 
+const TOKEN_CACHE = '/tmp/load-tokens.json';
+let cache = {};
+try { cache = JSON.parse(fs.readFileSync(TOKEN_CACHE, 'utf8')) || {}; } catch { cache = {}; }
+function saveCache() { try { fs.writeFileSync(TOKEN_CACHE, JSON.stringify(cache)); } catch {} }
+
+function roleOf(token) {
+  try {
+    const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+    return { role: payload?.user_metadata?.role ?? null, exp: (payload?.exp ?? 0) * 1000 };
+  } catch { return { role: null, exp: 0 }; }
+}
+
 async function signIn(phone) {
   const started = Date.now();
+  const hit = cache[phone];
+  if (hit?.token) {
+    const meta = roleOf(hit.token);
+    if (meta.role === 'customer' && meta.exp > Date.now() + 120000) {
+      return { phone, token: hit.token, role: 'customer', ms: 0 };
+    }
+  }
   const res = await fetch(`${URL_BASE}/auth/v1/token?grant_type=password`, {
     method: 'POST',
     headers: { apikey: ANON, 'content-type': 'application/json' },
@@ -51,7 +70,19 @@ async function signIn(phone) {
   if (!res.ok || !body.access_token) {
     throw new Error(`sign-in ${phone}: ${res.status} ${body.error_description || body.msg || ''}`);
   }
-  return { phone, token: body.access_token, ms: Date.now() - started };
+  // الدور من جوه التوكن نفسه: توكن محل/مندوب في قايمة العملاء بيخلّي الطلب
+  // يرجع ONLY_CUSTOMERS_CAN_ORDER، وده بيضيّع خانة من الخمسين في كل جلسة.
+  let role = null;
+  try {
+    const payload = JSON.parse(Buffer.from(body.access_token.split('.')[1], 'base64url').toString('utf8'));
+    role = payload?.user_metadata?.role ?? null;
+  } catch {}
+  if (role === 'customer') {
+    const meta = roleOf(body.access_token);
+    cache[phone] = { token: body.access_token, exp: meta.exp };
+    saveCache();
+  }
+  return { phone, token: body.access_token, role, ms: Date.now() - started };
 }
 
 function record(row) {
@@ -195,7 +226,7 @@ async function sessionBody() {
   const isPeak = minute % 30 < 3;
   // طلبه بالحرف: ٥٠+ أوردر في نفس اللحظة. الـ٥٠ دول Promise.all واحد، يعني
   // متزامنين فعلًا مش واحد ورا التاني.
-  const count = isPeak ? 60 : 50;
+  const want = isPeak ? 60 : 50;
   const label = isPeak ? 'peak' : 'base';
 
   // حارس ضد جلسة مكررة: لو في جلسة اتسجلت في آخر ٨ دقايق (من GitHub أو من
@@ -209,7 +240,7 @@ async function sessionBody() {
       .then((r) => (r.ok ? r.json() : []))
       .catch(() => []);
     const lastAt = last[0]?.ran_at ? Date.parse(last[0].ran_at) : 0;
-    if (lastAt && Date.now() - lastAt < 8 * 60 * 1000) {
+    if (!process.env.LOAD_FORCE && lastAt && Date.now() - lastAt < 8 * 60 * 1000) {
       console.log(`في جلسة اتسجلت ${Math.round((Date.now() - lastAt) / 60000)} دقيقة قبل كده — مش بنعمل واحدة تانية.`);
       return;
     }
@@ -217,6 +248,9 @@ async function sessionBody() {
 
   const sessions = [];
   for (const phone of CUSTOMERS) {
+    // بنوقف عند اللي محتاجينه: محاولة الدخول لكل الـ109 بتضرب rate limit على
+    // auth، فالـ20 اللي بينجحوا بيتوهوا وسط 89 محاولة فاشلة في كل جلسة.
+    if (sessions.length >= want) break;
     try { sessions.push(await signIn(phone)); } catch {}
   }
   if (!sessions.length) {
@@ -237,7 +271,18 @@ async function sessionBody() {
   // الأوردرات المفتوحة من الجلسات اللي فاتت بتتقفل الأول. من غير كده بعد
   // جلسة أو اتنين كل عميل عنده أوردر مفتوح، وكل الردود تبقى
   // ORDER_ALREADY_PLACED — أرقام حواجز مش حمل.
-  const recycle = await rpc('load_test_recycle', { p_limit: 400 }, sessions[0].token);
+  // أي حساب مش عميل بيتشال قبل الموجة، مش بعد ما يحرق طلب.
+  const customersOnly = sessions.filter((x) => x.role === 'customer');
+  if (customersOnly.length !== sessions.length) {
+    console.log(`اتشال ${sessions.length - customersOnly.length} حساب مش عميل من القايمة (${sessions.filter((x) => x.role !== 'customer').map((x) => x.phone).join(', ')})`);
+  }
+  if (customersOnly.length === 0) throw new Error('مفيش ولا حساب عميل صالح في القايمة');
+  const count = Math.min(want, customersOnly.length);
+  if (count < want) console.log(`عملاء صالحين ${customersOnly.length} بس — الجلسة هتبقى ${count} مش ${want}.`);
+  sessions.length = 0;
+  sessions.push(...customersOnly);
+
+  const recycle = await rpc('load_test_recycle', { p_limit: 500 }, sessions[0].token);
   if (!recycle.ok) console.log('تحذير: تنضيف الأوردرات القديمة ما اشتغلش', recycle.status, recycle.raw || '');
   else console.log(`اتقفل ${recycle.data} أوردر مفتوح من جلسات فاتت`);
 
@@ -273,6 +318,14 @@ async function sessionBody() {
     orders_total: metrics.orders_total,
   });
   summarise(`${label} · ${count} متزامن`, results);
+
+  // التنضيف بعد الجلسة كمان، مش قبلها بس: الجلسة نفسها بتسيب أوردرات مفتوحة،
+  // ولو مااتقفلوش كل جلسة بتاكل خانة من الخمسين اللي بعدها.
+  const cleanup = await rpc('load_test_recycle', { p_limit: 500 }, sessions[0].token);
+  if (!cleanup.ok) console.log('تحذير: تنضيف بعد الجلسة ما اشتغلش', cleanup.status, cleanup.raw || '');
+  else console.log(`اتقفل ${cleanup.data} أوردر بعد الجلسة`);
+  const after = await rpc('load_test_metrics');
+  console.log('أوردرات حمل مفتوحة بعد التنضيف:', after.data?.open_load_orders ?? '—');
 }
 
 async function main() {
