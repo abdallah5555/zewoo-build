@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 
 import { Btn, Card, H1, H2, Loading, Note, P, Row, Screen } from '../../src/components/ui';
 import { RoleTabs } from '../../src/components/RoleTabs';
+import { WalletCard } from '../../src/components/WalletCard';
 import { useI18n } from '../../src/lib/i18n';
 import { egp, orderCode } from '../../src/lib/format';
 import { courierDay, courierWallet, recentClosedOrder, type CourierDay, type CourierWallet } from '../../src/lib/courier';
@@ -77,6 +78,8 @@ export default function CourierEarnings() {
           <Btn label="حدّث" kind="secondary" small onPress={() => load()} />
         </Card>
       ) : null}
+      {/* المحفظة: قراية بس ومقفولة لحد ١ مارس (wallet_is_open). */}
+      <WalletCard />
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <Card style={{ flex: 1 }}>
           <P muted style={text}>أرباح النهاردة</P>

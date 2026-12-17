@@ -334,6 +334,7 @@ export default function ShopHome() {
             </View>
           ) : null}
 
+          {approved ? <WalletCard /> : null}
           {day && approved ? (
             <Card>
               <H2 style={text}>{t('shopDayTitle')}</H2>

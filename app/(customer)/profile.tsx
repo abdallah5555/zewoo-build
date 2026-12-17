@@ -7,6 +7,7 @@ import { appRuntimeLabel, appVersionLabel } from '../../src/lib/appVersion';
 import { BiometricSetting } from '../../src/components/BiometricSetting';
 import { DeleteAccount } from '../../src/components/DeleteAccount';
 import { RoleTabs } from '../../src/components/RoleTabs';
+import { WalletCard } from '../../src/components/WalletCard';
 import { useAuth } from '../../src/lib/auth';
 import { displayAccount } from '../../src/lib/phone';
 import { useI18n } from '../../src/lib/i18n';
@@ -26,6 +27,7 @@ export default function CustomerProfile() {
   return (
     <Screen footer={<RoleTabs role="customer" active="profile" />}>
       <H1 style={text}>{t('account')}</H1>
+      <WalletCard />
       <RoleSwitcher />
 
       <Card>
