@@ -230,6 +230,10 @@ export default function ShopSetup() {
           ...(walletTouched ? { wallet_number: wallet.trim() || null } : {}),
           external_url: external.trim() || null,
         });
+        // الفئة كانت بتتحفظ بس لحظة ما الخانة تفقد التركيز، فالنص الحر لمحل
+        // موجود كان بيضيع والزرار يقول «اتحفظ». دلوقتي الحفظ بياخد الفئة معاه.
+        const finalCategory = homeKitchen ? 'home_food' : category === 'other' ? customCategory.trim() : category;
+        if (finalCategory) await setShopCategory(shop.id, finalCategory);
         setNotice(t('shopPageSaved'));
         await AsyncStorage.removeItem(SHOP_DRAFT_KEY).catch(() => undefined);
         await load();

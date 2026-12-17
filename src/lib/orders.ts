@@ -147,6 +147,9 @@ export type Order = {
   payment_mode: 'cash' | 'wallet';
   /** ليه الأوردر اتلغى — الشاشات بتقراه لعرض السبب، والعمود موجود في الجدول. */
   cancel_reason?: string | null;
+  /** الأوردر محتاج تدخّل أوبس (المندوب مش قادر يوصّل مثلًا) — ده مش إلغاء. */
+  needs_help?: boolean | null;
+  needs_help_reason?: string | null;
   placed_at: string;
   kind?: 'shop' | 'parcel' | 'buy_for_me';
   parcel_description?: string | null;

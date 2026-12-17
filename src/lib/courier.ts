@@ -472,3 +472,25 @@ export async function saveMyRoute(orderIds: string[]): Promise<void> {
   const { error } = await supabase.rpc('courier_route_set', { p_order_ids: orderIds });
   if (error) throw new Error(error.message);
 }
+
+/**
+ * «مش قادر أوصل» بعد ما يبقى الأكل في إيده. دي **مش** إلغاء: الأوردر بيفضل على
+ * حالته، والمندوب بيفضل مسؤول عنه، والأوبس بتوصله رسالة فورًا وتقرر من شاشة
+ * «حلّ الأوردر». الحالة والمندوب والفلوس ما بيتغيّروش.
+ */
+export async function cantReach(orderId: string, reason: string): Promise<void> {
+  const { error } = await supabase.rpc('courier_cant_reach', {
+    p_order_id: orderId,
+    p_reason: reason,
+  });
+  if (!error) return;
+  // زي flagDeliveryProblem: الفشل ما يبقاش نجاح. الشاشة تفضل مكانها والمندوب
+  // يشوف إن البلاغ ما اتسجلش، بدل ما يمشي وهو فاكر إن الإدارة عرفت.
+  await reportError({
+    message: 'courier cant reach',
+    screen: `basket/${orderId}`,
+    note: `cant_reach (failed: ${error.message.slice(0, 80)})`,
+    source: 'auto',
+  });
+  throw new Error(error.message);
+}

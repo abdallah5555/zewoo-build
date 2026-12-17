@@ -6,7 +6,7 @@ import { Badge, Btn, Card, Divider, Field, H1, H2, Loading, Note, P, Row, Screen
 import { PhoneLink, StopActions } from '../../../src/components/PhoneLink';
 import { BillCard } from '../../../src/components/Bill';
 import { orderBill, type Bill } from '../../../src/lib/bill';
-import { courierOrderWord, customerSafeShopReason, orderPaymentChoice, orderTransition, PARCEL_REFUSE_REASONS } from '../../../src/lib/orders';
+import { courierOrderWord, customerSafeShopReason, orderPaymentChoice, PARCEL_REFUSE_REASONS } from '../../../src/lib/orders';
 import { NumberConfirm } from '../../../src/components/NumberConfirm';
 import { useAuth } from '../../../src/lib/auth';
 import { supabase } from '../../../src/lib/supabase';
@@ -25,6 +25,7 @@ import {
   parcelSetPhoto,
   COURIER_RELEASE_REASONS,
   releaseBasket,
+  cantReach,
   COURIER_RELEASE_ENABLED,
   pickupStop,
   rejectBasket,
@@ -526,7 +527,8 @@ export default function CourierBasketScreen() {
             disabled={!failReason}
             onPress={() =>
               act('fail', async () => {
-                await orderTransition(basket.order_id, 'failed', failReason);
+                // ده مش إلغاء: الحالة تفضل زي ما هي، والأوبس بتقرر.
+                await cantReach(basket.order_id, failReason);
                 router.replace('/courier' as never);
               })
             }
