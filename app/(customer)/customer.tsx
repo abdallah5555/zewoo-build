@@ -148,6 +148,12 @@ export default function CustomerHome() {
         .filter((id) => SHOP_CATEGORIES.some((row) => row.id === id)),
     ),
   ).slice(0, 5);
+  // «من البيت»: مطابخ ناس بتطبخ في بيتها. بتظهر مع المطاعم بس معلّمة،
+  // والعميل يعرف إنها من بيت قبل ما يدوس (قراره ١٣ ديسمبر).
+  const homeKitchens = visibleShops
+    .filter((shop) => shop.seller_kind === 'home_kitchen' && shop.is_open === true)
+    .slice(0, 10);
+
   const wanted = visibleShops.filter((shop) => {
     if (category && (shop.category ?? '').trim() !== category) return false;
     const needle = q.trim();
@@ -343,6 +349,33 @@ export default function CustomerHome() {
       {error ? <Note tone="danger">{error}</Note> : null}
 
       <NudgeCard role="customer" />
+
+      {homeKitchens.length > 0 ? (
+        <>
+          <SectionTitle>من البيت · أكل بيتي</SectionTitle>
+          <P muted style={text}>مطابخ ناس بتطبخ في بيتها. التوصيل زي أي محل، ووقت التحضير هو اللي بيتوعد بيه.</P>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+            {homeKitchens.map((shop) => (
+              <Tap key={shop.id} onPress={() => router.push(`/shop/${shop.id}` as never)}>
+                <View style={styles.homeCard}>
+                  {shop.logo_url ? (
+                    <Image source={{ uri: shop.logo_url }} style={styles.homePhoto} />
+                  ) : (
+                    <View style={styles.homePhotoEmpty}>
+                      <Text style={styles.homeLetter}>{shop.name.trim().charAt(0)}</Text>
+                    </View>
+                  )}
+                  <Badge label="أكل بيتي" tone="ok" />
+                  <Text style={[T.small, text, { fontWeight: '700' }]} numberOfLines={1}>{shop.name}</Text>
+                  <Text style={{ fontSize: 10.5, fontWeight: '600', color: color.muted }} numberOfLines={1}>
+                    {`بيتطبخ في ${shop.prep_minutes ?? 30} دقيقة`}
+                  </Text>
+                </View>
+              </Tap>
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
 
       <SectionTitle action={<Tap onPress={() => router.push('/offers' as never)}><Text style={[T.small, { color: color.primary }]}>كل العروض</Text></Tap>}>
         عروض النهاردة
@@ -560,6 +593,26 @@ function QuickAction({ icon, label, onPress }: { icon: 'scooter' | 'store' | 'or
 }
 
 const styles = StyleSheet.create({
+  homeCard: {
+    width: 150,
+    backgroundColor: color.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: color.line,
+    padding: space.sm,
+    gap: 6,
+    alignItems: 'center',
+  },
+  homePhoto: { width: 60, height: 60, borderRadius: 30, backgroundColor: color.primarySoft },
+  homePhotoEmpty: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: color.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  homeLetter: { ...T.h2, color: color.primaryDark },
   top: {
     flexDirection: 'row',
     alignItems: 'center',
