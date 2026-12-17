@@ -156,9 +156,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         step('فتح الجلسة');
         // لو قراءة الجلسة فشلت في التوازي، بنحاول لوحدها مرة (نفس السلوك القديم).
-        const data = sessionRead ?? (await withTimeout(supabase.auth.getSession(), 'فتح الجلسة'));
+        const read = sessionRead ?? (await withTimeout(supabase.auth.getSession(), 'فتح الجلسة'));
         if (!active) return;
-        setSession(data.session);
+        setSession(read.data.session);
 
         if (data.session) {
           step('قراءة بيانات الحساب');
