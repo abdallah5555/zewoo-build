@@ -63,13 +63,15 @@ export default function ShopScreen() {
       setProducts(loadedProducts);
       // حالة الشهادة الصحية: قراية منفصلة ومسامحة — فشلها = مفيش لافتة.
       if (loadedShop) {
-        void supabase
-          .rpc('shop_health_certificate', { p_shop_id: loadedShop.id })
-          .then(({ data }) => {
+        void (async () => {
+          try {
+            const { data } = await supabase.rpc('shop_health_certificate', { p_shop_id: loadedShop.id });
             const row = data as { required?: boolean; accepts_orders?: boolean } | null;
             setHealthBlocks(Boolean(row?.required) && row?.accepts_orders === false);
-          })
-          .catch(() => setHealthBlocks(false));
+          } catch {
+            setHealthBlocks(false);
+          }
+        })();
       }
       // شارة «موثّق»: قراية منفصلة ومسامحة — لو فشلت الشارة تغيب وخلاص.
       setVerified(loadedShop ? (await verifiedShops([loadedShop.id]).catch(() => new Set<string>())).has(loadedShop.id) : false);
