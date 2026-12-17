@@ -654,9 +654,23 @@ export default function CourierBasketScreen() {
                 keyboardType="number-pad"
                 placeholder={t('fourDigits')}
               />
-              {deliverBlocked ? <Note tone={nudge > 0 ? 'danger' : 'warn'}>{deliverBlocked}</Note> : null}
+              {deliverBlocked ? (
+                <Note tone={nudge > 0 ? 'danger' : 'warn'}>
+                  {nudge > 0 ? `مش هينفع تسلّم دلوقتي. ${deliverBlocked}` : deliverBlocked}
+                </Note>
+              ) : null}
+              {/* مفيش زرار بيسكت: لو الدوسة مش هتعدّي، الزرار نفسه بيقول الناقص،
+                  وكل دوسة بتغيّر حاجة على الشاشة (السطر بيبقى أحمر ومقدّم بكلمة
+                  «مش هينفع تسلّم دلوقتي»). قبل كده كان الدوسة بتزوّد رقم مش باين
+                  والواجهة ما بتتغيّرش خالص، فالـQA داس مرتين وشاف صفر رد. */}
               <Btn
-                label={t('delivered')}
+                label={
+                  deliverBlocked
+                    ? missingBeforeDelivery.length > 0
+                      ? `مش هينفع — ناقص: ${missingBeforeDelivery.join(' و')}`
+                      : 'اكتب كود العميل (٤ أرقام)'
+                    : t('delivered')
+                }
                 busy={busy === 'deliver'}
                 onPress={() => {
                   if (deliverBlocked) {
