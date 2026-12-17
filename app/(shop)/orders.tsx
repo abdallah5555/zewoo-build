@@ -65,7 +65,7 @@ export default function ShopOrders() {
   const [bills, setBills] = useState<Record<string, Bill | null>>({});
   const [customerRatings, setCustomerRatings] = useState<Record<string, number>>({});
   const [day, setDay] = useState<ShopDay | null>(null);
-  const [stateTab, setStateTab] = useState<'new' | 'prep' | 'ready' | 'waiting'>('new');
+  const [stateTab, setStateTab] = useState<'new' | 'prep' | 'ready' | 'waiting' | 'onway'>('new');
   // ساعة الشاشة: العدّاد لازم ينزل لوحده. من غيرها الرقم بيفضل زي ما هو لحد
   // ما الشاشة تعمل تحديث، وصاحب المحل بيحسب على رقم غلط.
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -73,13 +73,16 @@ export default function ShopOrders() {
     const timer = setInterval(() => setNowMs(Date.now()), 30000);
     return () => clearInterval(timer);
   }, []);
-  const TAB_LABEL: Record<'new' | 'prep' | 'ready' | 'waiting', string> = {
+  const TAB_LABEL: Record<'new' | 'prep' | 'ready' | 'waiting' | 'onway', string> = {
     new: 'جديد',
     prep: 'بيتجهز',
     // «جاهز» لوحدها كانت بتتقري غلط: التاب دي بتعد الأوردر اللي جاهز ومندوبه
     // اتسند، والتاب التانية بتعد الجاهز اللي لسه مستني. الاسمين بقوا بيقولوا كده.
     ready: 'جاهز ومندوب جاي',
     waiting: 'جاهز مستني مندوب',
+    // الأوردر اللي المندوب خده مش «جاهز» خلاص: هو ماشي في الطريق. تاب لوحده
+    // عشان صاحب المحل يشوفه من غير ما يدور في تاب تاني.
+    onway: 'في الطريق',
   };
   const [meId, setMeId] = useState<string | null>(null);
   // صلاحية الأوردرات: العضو اللي مقفولة عليه بيشوف اللوحة فاضية، فلازم نقول له
@@ -271,11 +274,14 @@ export default function ShopOrders() {
   const active = rows.filter((row) => ACTIVE.includes(row.status) && orderLive(row));
   const done = rows.filter((row) => !active.includes(row));
 
+  const ON_WAY = ['assigned', 'picking_up', 'delivering'];
+  const onWay = (row: OrderShop) => ON_WAY.includes(row.orders?.status ?? '');
   const buckets = {
     new: active.filter((row) => row.status === 'pending'),
     prep: active.filter((row) => row.status === 'accepted' || row.status === 'preparing'),
-    ready: active.filter((row) => row.status === 'ready' && !!row.orders?.courier_id),
+    ready: active.filter((row) => row.status === 'ready' && !!row.orders?.courier_id && !onWay(row)),
     waiting: active.filter((row) => row.status === 'ready' && !row.orders?.courier_id),
+    onway: active.filter(onWay),
   };
   const shown = buckets[stateTab];
 
@@ -307,6 +313,7 @@ export default function ShopOrders() {
           ['prep', TAB_LABEL.prep, buckets.prep.length],
           ['ready', TAB_LABEL.ready, buckets.ready.length],
           ['waiting', TAB_LABEL.waiting, buckets.waiting.length],
+          ['onway', TAB_LABEL.onway, buckets.onway.length],
         ] as const).map(([key, label, n]) => (
           <Btn
             key={key}
