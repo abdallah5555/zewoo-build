@@ -251,13 +251,13 @@ export default function CourierHome() {
     }
   }
 
-  if (loading) return <Loading label={t('loadingRoute')} />;
   // نفس قاعدة المحل: المندوب ما بيترماش على المعالج. شاشته بتفضل شاشته،
   // واللي ناقصه بيتكتب فيها (ReviewStatus تحت). التحويل كان بيخلي المندوب
   // اللي فتح التطبيق يلاقي نفسه قدام فورم بدل شغله، ومش عارف هو فين.
 
   const online = wallet?.is_available === true;
   const suspended = wallet?.is_suspended === true;
+
 
   // ── ترتيب الأوردرات ────────────────────────────────────────────────────
   // الأقدم الأول (الأكل ما يبردش)، والتعادل بالأقرب. لو المندوب رتّب بإيده،
@@ -283,6 +283,7 @@ export default function CourierHome() {
     });
   }, [pickedOne, plan, savedRoute.length]);
 
+  if (loading) return <Loading label={t('loadingRoute')} />;
   const moveOrder = (id: string, delta: number) => {
     const ids = plan.map((order) => order.id);
     const from = ids.indexOf(id);
