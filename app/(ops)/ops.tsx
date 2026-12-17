@@ -531,13 +531,13 @@ export default function OpsScreen() {
 
       {/* الشهادة الصحية: مطابخ البيت اللي مهلة شهادتها خلصت أو قربت تخلص أو
           شهادتها اترفضت. قراية بس — القرار قراره، ومفيش أي إيقاف بيتعمل من هنا. */}
-      {healthRows.filter((row) => row.health?.required && !row.health?.has_certificate).length > 0 ? (
+      {healthRows.filter((row) => row.health?.required && row.health?.grace_ends_on && !row.health?.has_certificate).length > 0 ? (
         <Card>
           <H2 style={text}>
-            {`الشهادة الصحية · ${healthRows.filter((row) => row.health?.required && !row.health?.has_certificate).length}`}
+            {`الشهادة الصحية · ${healthRows.filter((row) => row.health?.required && row.health?.grace_ends_on && !row.health?.has_certificate).length}`}
           </H2>
           <P muted style={text}>
-            مطابخ بيتية من غير شهادة صحية مقبولة. بعد المهلة بتوقف استقبال أوردرات جديدة، وصفحتها وأوردراتها الشغالة بتكمّل.
+            مطابخ بيتية متوافق عليها ولسه من غير شهادة صحية. بعد المهلة بتوقف استقبال أوردرات جديدة، وصفحتها وأوردراتها الشغالة بتكمّل. المطابخ اللي لسه في المراجعة مش هنا — مهلتها بتبدأ من الموافقة.
           </P>
           {healthRows
             .filter((row) => row.health?.required && !row.health?.has_certificate)
