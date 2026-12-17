@@ -29,9 +29,23 @@ jobs:
       - name: install
         run: npm ci --no-audit --no-fund
       - name: build web
-        run: npm run build:web
+        # الفشل لازم يبقى مقروء: اللوج الكامل محتاج صلاحيات admin (403)،
+        # فآخر السطور بتتحوّل annotations على الكوميت — بتتقري من غير توكن.
+        run: |
+          set -o pipefail
+          npm run build:web 2>&1 | tee /tmp/build.log || {
+            echo "::error::build:web failed — last lines:"
+            tail -n 12 /tmp/build.log | sed 's/^/::error::/'
+            exit 1
+          }
       - name: typecheck
-        run: npm run typecheck
+        run: |
+          set -o pipefail
+          npm run typecheck 2>&1 | tee /tmp/typecheck.log || {
+            echo "::error::typecheck failed — last lines:"
+            tail -n 20 /tmp/typecheck.log | sed 's/^/::error::/'
+            exit 1
+          }
       - name: check the built bundle
         run: node scripts/check-web-build.mjs dist
       - name: deploy to a preview branch (not the live site)
