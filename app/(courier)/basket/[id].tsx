@@ -345,7 +345,16 @@ export default function CourierBasketScreen() {
           <PhoneLink phone={customer?.phone ?? null} label={customer?.name ?? t('customerWord')} />
         ) : null}
         <Divider />
-        <Row label={t('pickups')} value={`${stops.length} · ${km(basket.straight_km)}`} />
+        {/* «0.01 كم» على شاشة المندوب بتبان كأن الرقم مكسور وهو واقف على النقطة.
+            تحت ٥٠ متر بنقول الحقيقة بالكلام بدل الرقم. */}
+        <Row
+          label={t('pickups')}
+          value={
+            basket.straight_km != null && basket.straight_km < 0.05
+              ? 'إنت عند نقطة الاستلام'
+              : `${stops.length} · ${km(basket.straight_km)}`
+          }
+        />
         <Row label={t('youEarn')} value={egp(basket.delivery_fee_cents)} strong />
         <Row
           label={t('payment')}
