@@ -39,8 +39,10 @@ export function NudgeCard({ role }: { role: 'customer' | 'shop' | 'courier' }) {
         {/* «اقفل» كانت كلمة على حرف الكارت شكلها لينك نص، والزرار مش واضح إنه
             بيشيل الكارت. بقى ✕ صغيرة في الركن بشكل زرار. */}
         <Tap onPress={() => setHidden(true)} accessibilityLabel="اقفل">
-          <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: color.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="close" size={13} color={color.muted} />
+          <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: color.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="close" size={13} color={color.muted} />
+            </View>
           </View>
         </Tap>
       </View>
