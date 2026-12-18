@@ -357,6 +357,28 @@ export type RecentClosedOrder = {
   earning_cents: number;
 };
 
+export type CourierTrip = {
+  id: string;
+  code: string;
+  status: string;
+  cancel_reason: string | null;
+  closed_at: string;
+  total_cents: number;
+  delivery_fee_cents: number;
+  earning_cents: number;
+  shops: string;
+};
+
+/**
+ * تاريخ مشاوير المندوب — قراية بس. السقف ٥٠، و«حمّل أكتر» بند بعد الإطلاق.
+ * الأجر بيتقرا من cash_ledger زي ما هو مكتوب، مش محسوب هنا.
+ */
+export async function myTrips(limit = 50): Promise<CourierTrip[]> {
+  const { data, error } = await supabase.rpc('courier_my_trips', { p_limit: limit });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as CourierTrip[];
+}
+
 export async function recentClosedOrder(): Promise<RecentClosedOrder | null> {
   const { data, error } = await supabase.rpc('courier_recent_closed');
   if (error) throw new Error(error.message);

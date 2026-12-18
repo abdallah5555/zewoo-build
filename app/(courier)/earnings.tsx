@@ -7,7 +7,7 @@ import { RoleTabs } from '../../src/components/RoleTabs';
 import { WalletCard } from '../../src/components/WalletCard';
 import { useI18n } from '../../src/lib/i18n';
 import { egp, orderCode } from '../../src/lib/format';
-import { courierDay, courierWallet, recentClosedOrder, type CourierDay, type CourierWallet } from '../../src/lib/courier';
+import { courierDay, courierWallet, myTrips, recentClosedOrder, type CourierDay, type CourierTrip, type CourierWallet } from '../../src/lib/courier';
 import { cancelReasonArabic } from '../../src/lib/orders';
 import { color, space } from '../../src/design/tokens';
 
@@ -16,6 +16,8 @@ export default function CourierEarnings() {
   const { text, t } = useI18n();
   const [day, setDay] = useState<CourierDay | null>(null);
   const [wallet, setWallet] = useState<CourierWallet | null>(null);
+  // تاريخ المشاوير: قراية بس، وسقفه ٥٠ (قرار main ١٨ ديسمبر).
+  const [trips, setTrips] = useState<CourierTrip[]>([]);
   const [loading, setLoading] = useState(true);
   // الأوردر اللي كان في إيده واتلغى: مكانه في يومه، مش يختفي من السجل.
   const [lost, setLost] = useState<{ code: string; status: string; earningCents: number } | null>(null);
@@ -34,6 +36,7 @@ export default function CourierEarnings() {
     }
     try {
       setWallet(await courierWallet());
+      setTrips(await myTrips(50));
     } catch {
       ok = false;
     }
@@ -130,6 +133,28 @@ export default function CourierEarnings() {
           <P muted style={text}>المشاوير دي مش داخلة في أرباح النهاردة.</P>
         </Card>
       ) : null}
+
+      <Card>
+        <H2 style={text}>مشاوير فاتت</H2>
+        {trips.length === 0 ? (
+          <P muted style={text}>لسه مفيش مشاوير مقفولة.</P>
+        ) : (
+          <>
+            {trips.map((trip) => (
+              <Row
+                key={trip.id}
+                label={`${orderCode(trip.code)} · ${new Date(trip.closed_at).toLocaleDateString('ar-EG')}${trip.shops ? ` · ${trip.shops}` : ''}${
+                  trip.status === 'delivered' ? '' : ` · ${trip.status === 'cancelled' ? 'اتلغى' : 'فشل'}`
+                }`}
+                value={egp(trip.earning_cents)}
+              />
+            ))}
+            {trips.length >= 50 ? (
+              <P muted style={text}>دي آخر ٥٠ مشوار. القايمة الأقدم هتيجي بعد الإطلاق.</P>
+            ) : null}
+          </>
+        )}
+      </Card>
 
       <Card>
         <H2 style={text}>أوردرات النهاردة</H2>
