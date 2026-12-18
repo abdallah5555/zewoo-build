@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BiometricSetting } from '../../src/components/BiometricSetting';
 import { CantReachResolver } from '../../src/components/CantReachResolver';
 import { VersionFoot } from '../../src/components/VersionFoot';
@@ -189,6 +189,17 @@ export default function OpsScreen() {
   // وبتضغط تاني بترجع. شريحة بتبان زرار ومش بتعمل حاجة أسوأ من شريحة ساكتة.
   const [focus, setFocus] = useState<'waiting' | 'ready' | 'road' | 'help' | 'delivered' | 'apps' | 'deletions' | null>(null);
   const helpOnly = focus === 'help';
+  // الدوسة على الشريحة لازم تودّي القسم قدام اللي بيدوس، مش تحطه في الصفحة
+  // وبس. على الويب الـView عنصر DOM فـscrollIntoView بتوصله؛ على الموبايل
+  // الدالة مش موجودة، والقسم أصلاً بقى أول حاجة تحت الشرايط.
+  const helpRef = useRef<{ scrollIntoView?: (opts?: { behavior?: string; block?: string }) => void } | null>(null);
+  useEffect(() => {
+    if (!helpOnly) return;
+    const timer = setTimeout(() => {
+      helpRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [helpOnly]);
   // العدّاد من الأوردرات الحية بس. العلم ممكن يفضل على أوردر اتقفل، والعدّاد
   // اللي بيقول ١ ومفيش وراه حاجة بيعلّم المشغّل يتجاهل الشريحة.
   const liveHelpCount = board ? [...board.ready, ...board.on_the_road].filter((o) => o.needs_help).length : 0;
@@ -834,6 +845,7 @@ export default function OpsScreen() {
       ) : null : null}
 
       {helpOnly ? (
+        <View ref={helpRef as never}>
         <Card>
           <H2 style={text}>{`${t('needsHelp')} · ${helpTotal}`}</H2>
           {/* العدد من اللوحة، والقايمة من الأوردرات اللي اللوحة بترجّعها. لو
@@ -905,6 +917,7 @@ export default function OpsScreen() {
           })()}
           <Btn small kind="secondary" label={t('close')} onPress={() => setFocus(null)} />
         </Card>
+        </View>
       ) : null}
 
       {/* القسمين فاضيين سوا: سطر واحد بيقول الحالة، مش تلات سطور أصفار تحت
