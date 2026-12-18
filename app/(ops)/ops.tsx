@@ -698,7 +698,7 @@ export default function OpsScreen() {
 
       {/* الشهادة الصحية: مطابخ البيت اللي مهلة شهادتها خلصت أو قربت تخلص أو
           شهادتها اترفضت. قراية بس — القرار قراره، ومفيش أي إيقاف بيتعمل من هنا. */}
-      {healthRows.filter((row) => row.health?.required && row.health?.grace_ends_on && !row.health?.has_certificate).length > 0 ? (
+      {!helpOnly && healthRows.filter((row) => row.health?.required && row.health?.grace_ends_on && !row.health?.has_certificate).length > 0 ? (
         <Card>
           <H2 style={text}>
             {`الشهادة الصحية · ${healthRows.filter((row) => row.health?.required && row.health?.grace_ends_on && !row.health?.has_certificate).length}`}
@@ -738,7 +738,7 @@ export default function OpsScreen() {
           الشاشة دي بتعرض بس — مفيش زرار بيسوّي ولا بيغيّر حالة، لأن القرار
           بتاعه هو. المصدر `ops_needs_settlement()` (بترفض لغير الأوبس)،
           والتفصيل من صفوف cash_ledger المفتوحة نفسها. */}
-      {settle.length > 0 ? (
+      {!helpOnly && settle.length > 0 ? (
         <Card>
           <H2 style={text}>{`محتاج تسوية · ${settle.length}`}</H2>
           <P muted style={text}>أوردرات اتلغت وفلوسها لسه مفتوحة — قراية بس، مفيش حاجة بتتغيّر من هنا.</P>
