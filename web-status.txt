@@ -1,0 +1,131 @@
+job_status=success
+sha=b5b6686
+at=2026-12-18T17:53:22Z
+--- /tmp/build.log ---
+xpo/static/js/web/_layout-30ed3edc314334747f0d7259b93f5778.js (28KB)
+_expo/static/js/web/_layout-3425f724fe03a5f72c7eb7c1b308bcd1.js (276B)
+_expo/static/js/web/_layout-4245d2e96ce647d8659eca73ef043a20.js (276B)
+_expo/static/js/web/_layout-663fe8af22b3617e918e707da2711b55.js (276B)
+_expo/static/js/web/_layout-9f9fe4a44d3af7592f393e109369e7c8.js (276B)
+_expo/static/js/web/_layout-be8d71021f3ae00116811fa0f13a1506.js (276B)
+_expo/static/js/web/_layout-bf1d0dfe05d9c7fe6b1018b993fda519.js (276B)
+_expo/static/js/web/_layout-fb1f7e86ca564e047facd13dea90d07d.js (276B)
+_expo/static/js/web/[id]-507f828843c9932989630bfaa4f3a6ea.js (14KB)
+_expo/static/js/web/[id]-679959b0c322d4d4745844b3d4db597f.js (7.8KB)
+_expo/static/js/web/[id]-6d16737cceba82350b96804c9f98501a.js (15KB)
+_expo/static/js/web/[id]-a427d61f1479cf3fe7cba41154d5b77f.js (33KB)
+_expo/static/js/web/[id]-a9ad017f2cc25a15648283c98ecb83b0.js (5.2KB)
+_expo/static/js/web/[id]-d345d6385857f34847b0c9470c563790.js (4.2KB)
+_expo/static/js/web/[id]-ebca9c60b19cf5f60e21dd39f0fb050f.js (25KB)
+_expo/static/js/web/[phone]-33c9831f9044c96a43783f801a699259.js (9.4KB)
+_expo/static/js/web/addresses-c852da1f873ed6e8f5ec2fa28f854c32.js (4.1KB)
+_expo/static/js/web/ads-c7569f2ffbd5892c02351dbe9344722e.js (12KB)
+_expo/static/js/web/basket-e0fb96867976c1c2d0f98dc6a2d0b3f4.js (13KB)
+_expo/static/js/web/buy-for-me-a0bed06799f70b969050c999200349a0.js (12KB)
+_expo/static/js/web/captain-68a4063157a0b38752e9c5529901e6a8.js (12KB)
+_expo/static/js/web/catalogue-cf419e210e30500c1ca5a8841df0751a.js (13KB)
+_expo/static/js/web/courier-applications-bad13797f42b89d5e66d97c5c0205f95.js (13KB)
+_expo/static/js/web/courier-b3680392760d81e548a4ec06f19f9a82.js (37KB)
+_expo/static/js/web/couriers-ac21d76ad2a2359c8eeab0c7cc51e01b.js (9KB)
+_expo/static/js/web/customer-8371ea655d08603b37715cdda1107af8.js (28KB)
+_expo/static/js/web/customers-59d865dc47014f53e1c1f6b10bd1b405.js (4.9KB)
+_expo/static/js/web/delete-account-f3474346497a6af5648fe5403397fb33.js (4.9KB)
+_expo/static/js/web/download-38d08d03631c2774d8755bb531196260.js (241B)
+_expo/static/js/web/earnings-cea955f11731c194211c0e251e6f89ad.js (6.9KB)
+_expo/static/js/web/entry-7c029e99593f21941b79f5baad4705aa.js (1.1MB)
+_expo/static/js/web/feedback-f6d760ad63eda947875bd65f66f9df0a.js (2.4KB)
+_expo/static/js/web/fleets-a41f76f1bc6294284304a2e0343e8d1c.js (5KB)
+_expo/static/js/web/go-0ff78008d71e52f785b7afa637039174.js (2.6KB)
+_expo/static/js/web/Haptics-b6e5dffc411c801c4eb1039787135dd1.js (3.6KB)
+_expo/static/js/web/help-121749bfbb2e1384ffb438ca26db3fe9.js (17KB)
+_expo/static/js/web/hours-79865b80b04c27f476ca3e598d10224e.js (10KB)
+_expo/static/js/web/index-1dbca4cf434b2b569d235124ad6ad195.js (38KB)
+_expo/static/js/web/index-32d2217e9735ab3736a37cfd95b3fa76.js (17KB)
+_expo/static/js/web/index-52136b9bc8118bdd0037f7fa826b1352.js (11KB)
+_expo/static/js/web/index-ad601615287c57aa1c095faab55e424f.js (63KB)
+_expo/static/js/web/index-b1c97139ca0003bba93d4d3ba9a2c60e.js (785B)
+_expo/static/js/web/inventory-34605d6a2e44183d91ba6d2ba50d3353.js (9.7KB)
+_expo/static/js/web/join-courier-2e8282ebf172c7bd4c0e0f847273ba68.js (11KB)
+_expo/static/js/web/keep-alive-269e7c6b66f1f349f65da20e26acfb30.js (1.6KB)
+_expo/static/js/web/kitchen-2ace97f18ab479ca2c44bab7ab9fd89a.js (12KB)
+_expo/static/js/web/menu-07c8494abc32b3b0eef70c2f331e8495.js (4.1KB)
+_expo/static/js/web/money-4df0b3bb4b0d8cb07ac424efaf2aa6c7.js (6.3KB)
+_expo/static/js/web/money-511d669874c0a900bf92bda0d90646b1.js (6.5KB)
+_expo/static/js/web/more-0179772687fa4f09fc3887cd3c37bc0e.js (5.9KB)
+_expo/static/js/web/my-orders-5cb1dc47c2ff816b0f41d3078a846642.js (3.6KB)
+_expo/static/js/web/numbers-55f4ffbb3138eb60a1b87f1f5ed98af3.js (4.4KB)
+_expo/static/js/web/offers-13dbb2691d3eddf9ad33bde709346c95.js (2.7KB)
+_expo/static/js/web/ops-842b6192482b7140d282986ec8d10b45.js (77KB)
+_expo/static/js/web/orders-9f258afa36f75b2a894baffd21657d6e.js (16KB)
+_expo/static/js/web/orders-bab68b5b3a9726feb595a6fc6ce8c467.js (4.7KB)
+_expo/static/js/web/parcel-2a03a44cbacc535e71509c73ac92909b.js (9.1KB)
+_expo/static/js/web/privacy-4d336dd44b06700c9e58f191436c2307.js (11KB)
+_expo/static/js/web/products-e5c61f49e4e518dfa5bfaf995a95c2e2.js (266B)
+_expo/static/js/web/profile-2974501021245f67771345e767b678e5.js (4.8KB)
+_expo/static/js/web/profile-3e43e72de1994f1f3d5d4f7bdd0b5abe.js (3.7KB)
+_expo/static/js/web/profile-7c354084a9a5c1bdb739d32c1a251ad9.js (2.9KB)
+_expo/static/js/web/quick-add-433c73aad2591a5a8c683400bd909d37.js (6.2KB)
+_expo/static/js/web/rates-392aca45086f273504f3262d57c0f4a1.js (16KB)
+_expo/static/js/web/ratings-5f0f987c16faffffe5baf38f20c11f69.js (3.8KB)
+_expo/static/js/web/reports-e514e35c948fb976f539cbca399b86d8.js (8.2KB)
+_expo/static/js/web/search-29db4226baaaed9570ff28da9a549dce.js (265B)
+_expo/static/js/web/setup-d6374d2d894896015275464aeac7aeb0.js (9.4KB)
+_expo/static/js/web/shop-f557e6e15aca8f53aea5b0089514c18c.js (16KB)
+_expo/static/js/web/shop-keep-alive-75c8c932e02a64d5a73f2c60313e063b.js (1.6KB)
+_expo/static/js/web/shops-1f198a1db2358145483f4b61822a486d.js (5KB)
+_expo/static/js/web/sign-in-45b802283f208f66328349cbe4614166.js (11KB)
+_expo/static/js/web/sign-up-7f3b2f19e91a25290cb36ddfbdc2a66f.js (9.8KB)
+_expo/static/js/web/staff-607586901d49cf03ecd4f5eaaa862791.js (10KB)
+_expo/static/js/web/start-93e375704b27bb20c30e6e7bd5b282fe.js (11KB)
+_expo/static/js/web/subscriptions-9c5b8f43f9f8ba225c3ca222816e1628.js (8.5KB)
+_expo/static/js/web/support-026eb606948e48ed2133f2fdff3c53f8.js (3.2KB)
+_expo/static/js/web/terms-6c2fd5b5352611cf94a98de6aa4732af.js (7.9KB)
+_expo/static/js/web/waitlist-20779a360874abfe4fd4c2e7e6f2a6e7.js (4.2KB)
+_expo/static/js/web/whatsapp-b9b1a64386ad4f7bb28fc8af84625e41.js (8.9KB)
+_expo/static/js/web/zones-8f502b97674f4b538d40ba3f0c05992a.js (5.5KB)
+
+› Files (3):
+favicon.ico (15KB)
+index.html (1.4KB)
+metadata.json (49B)
+
+Exported: dist
+injected the PWA head into index.html
+injected the first-frame splash
+web bundle: 2.7 MB across 83 files
+pwa-postbuild: ok, build id 7baf4429bc99
+
+--- /tmp/deploy.log ---
+npm warn deprecated rollup-plugin-inject@3.0.2: This package has been deprecated and is no longer maintained. Please use @rollup/plugin-inject.
+npm warn deprecated sourcemap-codec@1.4.8: Please use @jridgewell/sourcemap-codec instead
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mWarning: Your working directory is a git repo and has uncommitted changes[0m
+
+  To silence this warning, pass in --commit-dirty=true
+
+
+Uploading... (108/113)
+Uploading... (110/113)
+Uploading... (111/113)
+Uploading... (113/113)
+✨ Success! Uploaded 5 files (108 already uploaded) (1.13 sec)
+
+✨ Uploading _headers
+✨ Uploading _redirects
+🌎 Deploying...
+✨ Deployment complete! Take a peek over at https://1c14a673.zewoo.pages.dev
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mWarning: Your working directory is a git repo and has uncommitted changes[0m
+
+  To silence this warning, pass in --commit-dirty=true
+
+
+Uploading... (108/113)
+Uploading... (109/113)
+Uploading... (111/113)
+Uploading... (113/113)
+✨ Success! Uploaded 5 files (108 already uploaded) (1.32 sec)
+
+✨ Uploading _headers
+✨ Uploading _redirects
+🌎 Deploying...
+✨ Deployment complete! Take a peek over at https://067651c9.delivery-60l.pages.dev
+
