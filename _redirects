@@ -1,0 +1,9 @@
+# الشاشة اسمها /money مش /shop/money. لينك قديم أو بوكمارك على
+# /shop/money كان بيقع على الهوم بفضل الـcatch-all تحت، وصاحب المحل
+# مش بيلاقي فلوسه. السطر ده بيوديه للشاشة الصح.
+/shop/money    /money    301
+# The policy pages live in their own folders, so /privacy/ and /terms/ are real
+# static pages: a link to them opens the text, not the app shell, and it works
+# without signing in. Everything else is the single-page app, and without the
+# catch-all a refresh on /ops (the board) or /order/ABC1 would 404.
+/*    /index.html   200

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <title>زيو دليفري</title>
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  <link rel="icon" href="/favicon.ico"/><!--
+  PWA head tags for the web export.
+
+  Expo's SPA export writes its own index.html and ignores app/+html.tsx (that
+  file only applies to static rendering, which this app cannot use yet), so
+  scripts/pwa-postbuild.mjs injects this block into dist/index.html after every
+  export. Keep the tags here, not in two places.
+-->
+<meta name="description" content="زيو دليفري: اطلب من أكتر من محل في أوردر واحد، ومندوب واحد يوصّلك." />
+
+<!-- Share preview. واتساب وفيسبوك بيقروا الصورة دي من اللينك، وكان مفيش
+     صورة خالص فالبريفيو كان بيطلع فاضي. -->
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="زيو دليفري" />
+<meta property="og:title" content="زيو دليفري — أوردر من أكتر من محل، ومندوب واحد" />
+<meta property="og:description" content="اطلب من أكتر من محل في أوردر واحد، ومندوب واحد يوصّلك." />
+<meta property="og:url" content="https://zewoo.pages.dev/" />
+<meta property="og:image" content="https://zewoo.pages.dev/og/zewoo-1200x630.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="زيو دليفري" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="زيو دليفري — أوردر من أكتر من محل، ومندوب واحد" />
+<meta name="twitter:description" content="اطلب من أكتر من محل في أوردر واحد، ومندوب واحد يوصّلك." />
+<meta name="twitter:image" content="https://zewoo.pages.dev/og/zewoo-1200x630.png" />
+
+
+<!-- The app talks to the database on the very first call of every cold load,
+     and that first call pays DNS, TCP and TLS. Starting them here, before any
+     JavaScript has parsed, takes that cost off the first screen. -->
+<link rel="preconnect" href="https://jgodjcugfzwrxhunvwof.supabase.co" crossorigin />
+<link rel="dns-prefetch" href="https://jgodjcugfzwrxhunvwof.supabase.co" />
+<!-- The browser chrome colour and the installed app's name. -->
+<meta name="theme-color" content="#1f3754" />
+<meta name="application-name" content="زيو دليفري" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+
+<!-- iPhone home screen -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="زيو دليفري" />
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png" />
+<!-- نفس الأيقونة بالاسم اللي بعض الزواحف ومدققي اللينكات بيسألوا عليه. -->
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/splash-1170x2532.png" />
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/splash-1179x2556.png" />
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/splash-1290x2796.png" />
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/splash-1284x2778.png" />
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/splash-1125x2436.png" />
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/splash-828x1792.png" />
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/splash-750x1334.png" />
+
+<style>
+  html,
+  body {
+    background-color: #ffffff;
+  }
+  body {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+</style>
+
+<script>
+  (function () {
+    if (!('serviceWorker' in navigator)) return;
+    var secure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (!secure) return;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js').catch(function () {
+        /* The service worker is an enhancement: the app runs without it. */
+      });
+    });
+  })();
+</script>
+
+</head>
+
+  <body>
+    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <!-- The root element for your Expo app. -->
+    <div id="root"></div>
+    <!--
+  أول حاجة بتترسم في الشاشة قبل ما أي JavaScript يشتغل.
+  قبل كده كانت الصفحة بيضا لثواني، وده اللي بيخلي الواحد يفتكر إن الموقع واقع.
+  الحاجة دي HTML و CSS بس، فبتظهر على طول، والتطبيق بيشيلها أول ما يجهز.
+-->
+<div id="boot-splash" role="status" aria-live="polite">
+  <div class="boot-brand">زيو دليفري</div>
+  <div class="boot-ring" aria-hidden="true"></div>
+  <div class="boot-note" id="boot-note">بنفتح التطبيق…</div>
+  <!-- لو التطبيق ما فتحش (نت قطع أو الملف ما نزلش)، مفيش حاجة تتلمس في الشاشة.
+       الزرار ده هو المخرج: من غير ما حد يقفل الصفحة ويفتحها بإيده. -->
+  <button class="boot-retry" id="boot-retry" type="button">جرّب تاني</button>
+</div>
+<style>
+  #boot-splash {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: #1f3754;
+    color: #ffffff;
+    z-index: 2147483647;
+    font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+    transition: opacity 180ms ease-out;
+  }
+  #boot-splash.boot-gone { opacity: 0; pointer-events: none; }
+  #boot-splash .boot-brand { font-size: 34px; font-weight: 700; letter-spacing: 0.5px; }
+  #boot-splash .boot-ring {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.25);
+    border-top-color: #ffffff;
+    animation: boot-spin 900ms linear infinite;
+  }
+  #boot-splash .boot-note { font-size: 14px; color: rgba(255, 255, 255, 0.85); }
+  #boot-splash .boot-retry {
+    display: none;
+    padding: 10px 20px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  #boot-splash.boot-stuck .boot-retry { display: inline-block; }
+  #boot-splash.boot-stuck .boot-ring { display: none; }
+  @keyframes boot-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    #boot-splash .boot-ring { animation-duration: 2.4s; }
+  }
+</style>
+<script>
+  (function () {
+    function start() {
+    var splash = document.getElementById('boot-splash');
+    var root = document.getElementById('root');
+    var note = document.getElementById('boot-note');
+    if (!splash || !root) return;
+
+    var done = false;
+    function hide() {
+      if (done) return;
+      done = true;
+      splash.className = 'boot-gone';
+      setTimeout(function () {
+        if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+      }, 200);
+    }
+
+    // التطبيق بيقول لنا لما أول شاشة بقت جاهزة تترسم (__deliveryReady).
+    // قبل كده كنا بنشيل الغطا أول ما #root يبقى فيه أي عنصر، وده بيحصل قبل
+    // ما الشاشة ترسم، فالواحد كان بيشوف صفحة نصها فاضي بدل ما يشوف العلامة.
+    var started = Date.now();
+    var tries = 0;
+    var poll = setInterval(function () {
+      tries += 1;
+      var ready = window.__deliveryReady === true;
+      var mounted = root.childElementCount > 0;
+      // الاحتياط: لو الإشارة ما وصلتش والموبايل بطيء، ما نسيبهوش محبوس.
+      if (ready || (mounted && Date.now() - started > 3000)) {
+        clearInterval(poll);
+        hide();
+      } else if (tries > 600) {
+        // عدّى دقيقة والتطبيق ما فتحش: ما بنسيبش الشاشة فاضية. بنفضل على الغطا
+        // ومعه زرار يعيد المحاولة.
+        clearInterval(poll);
+        if (note) note.textContent = 'التطبيق ما فتحش. جرّب تاني.';
+        stuck();
+      }
+    }, 100);
+
+    var retry = document.getElementById('boot-retry');
+    if (retry) {
+      retry.addEventListener('click', function () {
+        retry.disabled = true;
+        if (note) note.textContent = 'بنحاول تاني…';
+        location.reload();
+      });
+    }
+    function stuck() {
+      if (!done && splash) splash.className = 'boot-stuck';
+    }
+
+    // لو التحميل طال، بنقول للشخص إنه بياخد وقت بدل ما يفضل يتفرج على نفس الشاشة.
+    setTimeout(function () {
+      if (!done && note) note.textContent = 'النت بطيء شوية… استنى ثانية.';
+    }, 6000);
+
+    // وبعد ١٢ ثانية بنطلع له مخرج بإيده بدل ما يستنى للأبد.
+    setTimeout(function () {
+      if (!done) stuck();
+    }, 12000);
+
+    // لو حصل خطأ قبل ما التطبيق يفتح، ما نسيبهوش على شاشة فاضية للأبد.
+    window.addEventListener('error', function () {
+      if (!done && note) note.textContent = 'حصلت مشكلة في التحميل. جرّب تاني.';
+      stuck();
+    });
+
+    if (root.childElementCount > 0) hide();
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', start);
+    } else {
+      start();
+    }
+  })();
+</script>
+
+  <script src="/_expo/static/js/web/__expo-metro-runtime-bb21d83bfcba176144b133f9db5631d8.js" defer></script><script src="/_expo/static/js/web/__common-b7b19c03aaff894705e8efa165012c78.js" defer></script><script src="/_expo/static/js/web/entry-7c029e99593f21941b79f5baad4705aa.js" defer></script>
+</body>
+</html>
