@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingTop: space.sm,
   },
-  tab: { alignItems: 'center', justifyContent: 'center', gap: 3, minWidth: 56, paddingHorizontal: 2 },
-  label: { ...T.caption, color: color.faint, fontSize: 10.5, letterSpacing: 0 },
+  tab: { alignItems: 'center', justifyContent: 'center', gap: 3, minWidth: 56, minHeight: 44, paddingVertical: 4, paddingHorizontal: 2 },
+  label: { ...T.caption, color: color.faint, fontSize: 11.5, letterSpacing: 0 },
   labelOn: { color: color.primary, fontWeight: '800' },
 });

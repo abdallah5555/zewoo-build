@@ -46,8 +46,8 @@ export function ContactButton() {
         <View
           style={{
             alignSelf: 'flex-start',
-            paddingHorizontal: 10,
-            paddingVertical: 5,
+            paddingHorizontal: 12,
+            paddingVertical: 9,
             borderRadius: 12,
             borderWidth: 1,
             borderColor: color.line,

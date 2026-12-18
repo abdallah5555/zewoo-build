@@ -128,7 +128,9 @@ export default function CustomerAddresses() {
       </Card>
 
       <Tap onPress={() => router.back()}>
-        <Text style={[T.small, text, { color: color.muted, textAlign: 'center' }]}>رجوع</Text>
+        <View style={{ paddingVertical: space.md, alignItems: 'center' }}>
+          <Text style={[T.small, text, { color: color.muted, textAlign: 'center' }]}>رجوع</Text>
+        </View>
       </Tap>
     </Screen>
   );
