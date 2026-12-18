@@ -161,17 +161,26 @@ export default function CustomerHome() {
     const needle = q.trim();
     return needle.length === 0 || shop.name.includes(needle);
   });
+  // «مقفول» من السيرفر (shops_open_now) أو من العمود — أي إشارة إغلاق كفاية.
+  // المنتج من محل مقفول مش نتيجة بحث صالحة: العميل يدوس عليه ويلاقي محل ما
+  // بيستقبلش أوردرات. المحل نفسه بيفضل في نتايج المحلات ببادج «مقفول دلوقتي».
+  const closedShopIds = new Set(
+    visibleShops
+      .filter((shop) => shop.is_open === false || openBadge(openFlags.get(shop.id), t).tone === 'danger')
+      .map((shop) => shop.id),
+  );
   // البحث لازم يلاقي الصنف كمان مش اسم المحل بس. اللي بيدوّر على «كبدة» مش
   // عارف اسم المحل، ولما القايمة تفضل زي ما هي بيقفل التطبيق ويقول مفيش.
   const needle = q.trim();
-  const matchedProducts = needle.length === 0 ? [] : visibleProducts.filter((product) => (product.name ?? '').includes(needle));
+  const matchedProducts = needle.length === 0
+    ? []
+    : visibleProducts.filter((product) => (product.name ?? '').includes(needle) && !closedShopIds.has(product.shop_id));
   const matchedShops = needle.length === 0 ? [] : visibleShops.filter((shop) => shop.name.includes(needle));
   const searching = needle.length > 0;
   // الأكتر مبيعاً وجديد بيرفعوا محل مقفول فوق كل حاجة — والعميل بيدوس
   // فيلاقيه مقفول. القرار: المحل المقفول يختفي من الرِيلين دول بس، ويفضل
   // ظاهر في تاب المحلات والبحث وبادج «مقفول دلوقتي». is_open مش معروف
   // (undefined) مش مقفول: بنشيل بس اللي قال صريح إنه مقفول.
-  const closedShopIds = new Set(visibleShops.filter((shop) => shop.is_open === false).map((shop) => shop.id));
   const sellableProducts = visibleProducts.filter((product) => !closedShopIds.has(product.shop_id));
   const best = sellableProducts.slice(0, 6);
   // العروض الحقيقية: صنف سعره أقل من سعره قبل العرض. قبل كده البلوك كان
