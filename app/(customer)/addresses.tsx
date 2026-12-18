@@ -90,20 +90,17 @@ export default function CustomerAddresses() {
       {(rows ?? []).map((row) => (
         <Card key={row.id}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, gap: 4 }}>
               <Text style={[T.h2, text]} numberOfLines={1}>
                 {row.label}
               </Text>
               <Text style={[T.small, text, { color: color.muted }]} numberOfLines={3}>
                 {row.address_text}
               </Text>
-              <Text style={[T.small, { color: color.faint }]} numberOfLines={1}>
-                {`\u2066${row.lat.toFixed(5)}, ${row.lng.toFixed(5)}\u2069`}
-              </Text>
             </View>
             {row.is_default ? <Badge label="الافتراضي" tone="ok" /> : null}
           </View>
-          <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
+          <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xs }}>
             {row.is_default ? null : (
               <View style={{ flex: 1 }}>
                 <Btn

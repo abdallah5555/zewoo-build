@@ -769,8 +769,8 @@ const styles = StyleSheet.create({
   state: { ...T.small, color: color.muted },
   dot: { width: 8, height: 8, borderRadius: 4 },
   smallBtn: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: 14,
     backgroundColor: color.surface,
     borderWidth: 1,
