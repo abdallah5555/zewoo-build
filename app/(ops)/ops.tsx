@@ -804,7 +804,7 @@ export default function OpsScreen() {
         </Card>
       ) : null}
 
-      {(focus === null || focus === 'waiting') && focus !== 'help' ? waitingOnShops > 0 ? (
+      {focus === null || focus === 'waiting' ? waitingOnShops > 0 ? (
         <Card>
           {/* الأوردر اللي لسه مستني المحلات كان بيعدّ في رقم ومش بيتعرض في
               لستة، فأوبس بيبص على اللوحة مايشوفهوش. ده بيوريه زي ما هو. */}
