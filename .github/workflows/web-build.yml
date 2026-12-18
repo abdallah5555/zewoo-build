@@ -59,7 +59,35 @@ jobs:
       # من الـJS المنشور. مش أسرار، ومكانهم هنا في البيلد مش في الخزنة. من
       # غيرهم البيلد بيطلع من غير backend خالص والتطبيق بيقف على سبينر.
       - name: typecheck
-        run: npm run typecheck
+        # الفشل هنا كان بيطلع أحمر من غير أي نص: سجلات الـjob مقفولة (403)
+        # والـannotations مش بتوصل. من 18 ديسمبر بنبعت آخر ٢٥ سطر من خطأ
+        # الـtsc لجدول ci_trace، فاللي بيصلّح بيعرف الخطأ من غير ما يخمّن.
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://jgodjcugfzwrxhunvwof.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impnb2RqY3VnZnp3cnhodW52d29mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1OTgzMjIsImV4cCI6MjExMjE3NDMyMn0.FdrVI9AcF6Z5aP6tovERZtjCw4iXxIaxYDZG7L3wGUo
+        run: |
+          set +e
+          npm run typecheck > /tmp/tsc.log 2>&1
+          CODE=$?
+          tail -c 3000 /tmp/tsc.log
+          if [ "$CODE" -ne 0 ]; then
+            python3 - "$EXPO_PUBLIC_SUPABASE_URL" "$EXPO_PUBLIC_SUPABASE_ANON_KEY" <<'PYEOF'
+          import json, os, sys, urllib.request
+          url, key = sys.argv[1], sys.argv[2]
+          try:
+              log = open('/tmp/tsc.log', encoding='utf-8', errors='replace').read()
+          except OSError:
+              log = ''
+          body = json.dumps({"job": "web-build", "step": "typecheck", "status": "error", "note": log[-2500:]}).encode()
+          req = urllib.request.Request(url + '/rest/v1/ci_trace', data=body, method='POST', headers={
+              'apikey': key, 'authorization': 'Bearer ' + key, 'content-type': 'application/json'})
+          try:
+              urllib.request.urlopen(req, timeout=15).read()
+          except Exception as exc:
+              print('trace post failed:', exc)
+          PYEOF
+            exit "$CODE"
+          fi
       - name: build web
         env:
           EXPO_PUBLIC_SUPABASE_URL: https://jgodjcugfzwrxhunvwof.supabase.co
