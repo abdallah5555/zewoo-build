@@ -85,7 +85,7 @@ export function AdminShell({
               <Tap key={tab.href} onPress={() => router.push(tab.href as never)} accessibilityLabel={tab.label}>
                 <View style={styles.tab}>
                   <Icon name={tab.icon} size={21} color={active ? color.primary : color.faint} />
-                  <Text style={{ fontSize: 10, fontWeight: '700', color: active ? color.primary : color.faint }}>{tab.label}</Text>
+                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: active ? color.primary : color.faint }}>{tab.label}</Text>
                 </View>
               </Tap>
             );
