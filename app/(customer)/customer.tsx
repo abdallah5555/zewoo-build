@@ -397,7 +397,7 @@ export default function CustomerHome() {
         </>
       ) : null}
 
-      <SectionTitle action={<Tap onPress={() => router.push('/offers' as never)}><Text style={[T.small, { color: color.primary }]}>كل العروض</Text></Tap>}>
+      <SectionTitle action={<Tap onPress={() => router.push('/offers' as never)}><View style={{ paddingVertical: 12, paddingHorizontal: 6 }}><Text style={[T.small, { color: color.primary }]}>كل العروض</Text></View></Tap>}>
         عروض النهاردة
       </SectionTitle>
       {onOffer.length === 0 ? (
