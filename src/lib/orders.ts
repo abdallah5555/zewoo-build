@@ -562,7 +562,9 @@ export async function changeOrderAddress(
   return data as { delivery_fee_cents: number; previous_fee_cents: number; changed: boolean };
 }
 
-export async function myOrders(): Promise<Order[]> {
+export const MY_ORDERS_PAGE = 30;
+
+export async function myOrders(offset = 0): Promise<Order[]> {
   // فلتر العميل بالـid الحقيقي، مش بالـRLS وبس. من غير الفلتر، الاستعلام
   // بيقرا `orders` بترتيب `placed_at` لحد ما يلاقي ٣٠ صف مسموح — يعني عميل
   // عنده أوردرين بيتقري له الجدول كله، وده اللي طلّع `57014 statement timeout`.
@@ -575,10 +577,13 @@ export async function myOrders(): Promise<Order[]> {
     .select(ORDER_SELECT)
     .eq('customer_id', userId)
     .order('placed_at', { ascending: false })
-    .limit(30);
+    // صفحة صفحة: السقف كان ٣٠ من غير «حمّل أكتر»، وعميل عنده ٥٤ أوردر
+    // كان ٢٤ منهم مش بيوصلوا خالص. الصفحة ٣٠ والمزيد بزرار.
+    .range(offset, offset + MY_ORDERS_PAGE - 1);
   if (error) throw new Error(error.message);
   return (data ?? []) as Order[];
 }
+
 
 /** Everything the shop's own order board shows: its part of each basket. */
 export type OrderShopPayment = {

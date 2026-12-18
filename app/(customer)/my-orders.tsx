@@ -9,7 +9,7 @@ import { dayTime, egp } from '../../src/lib/format';
 import { RatingsAboutMe } from '../../src/components/RatingsAboutMe';
 import { useI18n } from '../../src/lib/i18n';
 import { readableDbError } from '../../src/lib/messages';
-import { customerOrderWord, myOrders, type Order } from '../../src/lib/orders';
+import { customerOrderWord, MY_ORDERS_PAGE, myOrders, type Order } from '../../src/lib/orders';
 import { color, radius, shadow, space, type as T } from '../../src/design/tokens';
 import { Text } from '../../src/components/Text';
 
@@ -28,17 +28,40 @@ export default function MyOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // آخر صفحة رجعت كاملة = فيه احتمال أكبر. العميل عنده ٥٤ أوردر كان بيشوف
+  // ٣٠ وبس، والباقي مش موجود في أي مكان.
+  const [hasMore, setHasMore] = useState(false);
+  const [moreBusy, setMoreBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
       setError(null);
-      setOrders(await myOrders());
+      const page = await myOrders(0);
+      setOrders(page);
+      setHasMore(page.length === MY_ORDERS_PAGE);
     } catch (caught) {
       setError(readableDbError((caught as Error).message));
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const loadMore = useCallback(async () => {
+    if (moreBusy || !hasMore) return;
+    setMoreBusy(true);
+    try {
+      const page = await myOrders(orders.length);
+      setOrders((prev) => {
+        const seen = new Set(prev.map((o) => o.id));
+        return [...prev, ...page.filter((o) => !seen.has(o.id))];
+      });
+      setHasMore(page.length === MY_ORDERS_PAGE);
+    } catch (caught) {
+      setError(readableDbError((caught as Error).message));
+    } finally {
+      setMoreBusy(false);
+    }
+  }, [hasMore, moreBusy, orders.length]);
 
   useFocusEffect(
     useCallback(() => {
@@ -110,6 +133,10 @@ export default function MyOrders() {
           </View>
         </Tap>
       ))}
+
+      {hasMore ? (
+        <Btn label={moreBusy ? 'بيحمّل…' : 'حمّل أكتر'} kind="secondary" busy={moreBusy} onPress={loadMore} />
+      ) : null}
 
       <HelpLink slug="customer-track" text="مش لاقي أوردر أو عايز تعرف هو فين؟" />
       <RatingsAboutMe role="customer" />

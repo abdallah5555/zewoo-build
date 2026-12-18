@@ -154,6 +154,19 @@ export default function OpsScreen() {
   const [ledgerHow, setLedgerHow] = useState<Record<string, SettleHow | undefined>>({});
   const [ledgerBusy, setLedgerBusy] = useState<string | null>(null);
   const [ledgerError, setLedgerError] = useState<string | null>(null);
+  // ملاحظات الدفتر بتتكتب من الداتابيز بالإنجليزي (0153/0154/0155). اللي
+  // بيقرا الشاشة دي أوبس مصري، مش مبرمج — فبتتترجم عند العرض، والنص الأصلي
+  // في الداتابيز ما بيتغيّرش.
+  const ledgerNoteAr = (note: string | null | undefined): string | null => {
+    if (!note) return null;
+    if (note.startsWith('platform_borne: order cancelled after the courier paid the shop')) {
+      return 'المنصة تحمّلت: الأوردر اتلغى بعد ما المندوب دفع للمحل — المبلغ مستحق للمندوب لحد ما يتسوّى';
+    }
+    if (note.startsWith('platform_borne: order closed after the courier paid the shop')) {
+      return 'المنصة تحمّلت: الأوردر اتقفل بعد ما المندوب دفع للمحل';
+    }
+    return note;
+  };
   const [settleRows, setSettleRows] = useState<SettlementRow[]>([]);
   // سبب علامة «محتاج تدخّل» لكل أوردر — اللي بيتصل بالمحل لازم يعرف يقول إيه.
   const [helpReasons, setHelpReasons] = useState<Record<string, string>>({});
@@ -181,7 +194,10 @@ export default function OpsScreen() {
   const liveHelpCount = board ? [...board.ready, ...board.on_the_road].filter((o) => o.needs_help).length : 0;
   // الأوردر اللي عليه علامة «محتاج تدخّل» مكانه شاشة الحل، مش قايمة «في الطريق»:
   // كان بيظهر في الاتنين، واللي بيتابع الطريق كان بيحسبه أوردر عادي.
-  const roadClean = board ? board.on_the_road.filter((o) => !o.needs_help) : [];
+  // الأوردر المعلّم كان بيتشال من «في الطريق» وبيتحط في «محتاج تدخّل» بس.
+  // لو القايمة التانية مش ظاهرة على الشاشة، الأوردر بيختفي من الاتنين — ده اللي
+  // حصل مع #83QH. دلوقتي بيفضل في الطريق كمان، وعليه بادج خطر.
+  const roadClean = board ? board.on_the_road : [];
   // المحلات اللي لسه في المراجعة بتطلع في نفس الاستعلام اللي بيرسم كارت
   // المراجعة، فبنستبعدها من رَوستر المحلات بالـid بدل ما نخممّن عمود.
   const pendingShopIds = new Set((review?.shops ?? []).map((shop) => shop.id));
@@ -623,7 +639,7 @@ export default function OpsScreen() {
                   row.shop_name,
                   row.order_status,
                   new Date(row.created_at).toLocaleDateString('ar-EG'),
-                  row.note,
+                  ledgerNoteAr(row.note),
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -788,7 +804,7 @@ export default function OpsScreen() {
         </Card>
       ) : null}
 
-      {focus === null || focus === 'waiting' ? waitingOnShops > 0 ? (
+      {(focus === null || focus === 'waiting') && focus !== 'help' ? waitingOnShops > 0 ? (
         <Card>
           {/* الأوردر اللي لسه مستني المحلات كان بيعدّ في رقم ومش بيتعرض في
               لستة، فأوبس بيبص على اللوحة مايشوفهوش. ده بيوريه زي ما هو. */}
@@ -818,6 +834,13 @@ export default function OpsScreen() {
       {helpOnly ? (
         <Card>
           <H2 style={text}>{`${t('needsHelp')} · ${helpTotal}`}</H2>
+          {/* العدد من اللوحة، والقايمة من الأوردرات اللي اللوحة بترجّعها. لو
+              الرقم أكبر، بنقول كده صريح بدل ما الأوردر يختفي بلا سبب. */}
+          {board.counts.needs_help > board.ready.filter((o) => o.needs_help).length + board.on_the_road.filter((o) => o.needs_help).length ? (
+            <Note tone="warn">
+              {`اللوحة شايفة ${board.counts.needs_help} أوردر معلّم، والقايمة فيها ${board.ready.filter((o) => o.needs_help).length + board.on_the_road.filter((o) => o.needs_help).length}. الباقي في مرحلة «مستني المحل» — تلاقيه في لوحة الإدارة.`}
+            </Note>
+          ) : null}
           {(() => {
             // الشكلين بيتجمعوا في لستة واحدة: اللي جاي من «جاهز» مالوش سبب مكتوب،
             // واللي جاي من «المحل قَبِل وساب» ليه. النوع مكتوب صريح عشان
@@ -826,6 +849,7 @@ export default function OpsScreen() {
             const flagged: Flagged[] = [
               ...board.ready.filter((o) => o.needs_help).map((o) => ({ id: o.order_id, code: o.code, address: o.dropoff_address, zone: o.dropoff_zone ?? null, why: helpReasonLabel(helpReasons[o.order_id]), cash: orderCash[o.order_id] ?? { collected: 0, paidShop: 0, owed: 0 } })),
               ...board.on_the_road.filter((o) => o.needs_help).map((o) => ({ id: o.order_id, code: o.code, address: o.dropoff_address, zone: o.dropoff_zone ?? null, why: helpReasonLabel(helpReasons[o.order_id]), cash: orderCash[o.order_id] ?? { collected: 0, paidShop: 0, owed: 0 } })),
+
               // المحل قَبِل وبعدين ساب: السبب مكتوب على الكارت عشان اللي بيتصل
               // بالمحل يعرف يقول إيه من أول كلمة.
               ...stalePrep.map((o) => ({
@@ -1044,7 +1068,7 @@ export default function OpsScreen() {
           <H2 style={[text, styles.sectionHead]}>{`${t('onTheRoad')} · ${board.counts.on_the_road}`}</H2>
         )
       ) : null}
-      {(focus !== null && focus !== 'road') || (board.ready.length === 0 && board.on_the_road.length === 0) ? null : roadClean.length === 0 ? (
+      {(focus !== null && focus !== 'road') || helpOnly || (board.ready.length === 0 && board.on_the_road.length === 0) ? null : roadClean.length === 0 ? (
         <P muted style={text}>{t('noBasketWithCourier')}</P>
       ) : (
         <View style={styles.grid}>
