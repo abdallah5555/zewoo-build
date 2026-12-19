@@ -242,7 +242,11 @@ export default function AdminDistributors() {
       {created ? (
         <Card>
           <Text style={{ fontSize: 13, fontWeight: '800', color: color.ink }}>اتعمل موزّع بكود {created} — ابعتله اللينك</Text>
-          <Text selectable style={{ fontSize: 12.5, fontWeight: '700', color: color.primaryDark }} numberOfLines={2}>
+          <Text
+            selectable
+            style={{ fontSize: 12.5, fontWeight: '700', color: color.ink, fontFamily: 'monospace' }}
+            numberOfLines={2}
+          >
             {joinLink(created)}
           </Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -260,11 +264,17 @@ export default function AdminDistributors() {
       </View>
 
       <Card>
-        <Text style={{ fontSize: 12.5, fontWeight: '600', color: color.muted, lineHeight: 21 }}>
-          الموزّع بياخد نسبته من نصيبنا على أوردرات الناس اللي جابهم (١٠٪ من المشوار + ١٠٪ من أكل البيتي)،
-          مش من إجمالي الأوردر. الافتراضي ٧٠٪ و٢٠٪، وكل موزّع بيتعدل لوحده. الدفع مسقوف بالمستحق —
-          مينفعش يتسجل أكبر منه — والدفع الجزئي مسموح. كله مقفول لحد ١ مارس.
-        </Text>
+        <View style={{ gap: 6 }}>
+          <Text style={{ fontSize: 12.5, fontWeight: '600', color: color.muted, lineHeight: 21 }}>
+            الموزّع بياخد نسبته من نصيبنا، مش من إجمالي الأوردر: ١٠٪ من المشوار + ١٠٪ من أكل البيتي.
+          </Text>
+          <Text style={{ fontSize: 12.5, fontWeight: '600', color: color.muted, lineHeight: 21 }}>
+            الافتراضي ٧٠٪ من الأوردرات و٢٠٪ من الاشتراك، وكل موزّع بيتعدل لوحده.
+          </Text>
+          <Text style={{ fontSize: 12.5, fontWeight: '600', color: color.muted, lineHeight: 21 }}>
+            الدفع مسقوف بالمستحق — مش أكبر منه — والجزئي مسموح. كله مقفول لحد ١ مارس.
+          </Text>
+        </View>
       </Card>
 
       {!loading && rows.length === 0 ? <Note>مفيش موزّعين لسه.</Note> : null}
@@ -286,7 +296,11 @@ export default function AdminDistributors() {
           {/* لينك الموزّع كامل وظاهر: عبدالله بيدوس زرار واحد ويبعته، من غير ما
               يكتب الصيغة بإيده ولا يفكر فيها. بيتحدّث لوحده لو الكود اتغير. */}
           <View style={{ gap: 6 }}>
-            <Text selectable style={{ fontSize: 12.5, fontWeight: '700', color: color.primaryDark }} numberOfLines={2}>
+            <Text
+              selectable
+              style={{ fontSize: 12.5, fontWeight: '700', color: color.ink, fontFamily: 'monospace' }}
+              numberOfLines={2}
+            >
               {joinLink(d.code)}
             </Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
