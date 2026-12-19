@@ -7,7 +7,7 @@ import { RoleTabs } from '../../src/components/RoleTabs';
 import { WalletCard } from '../../src/components/WalletCard';
 import { useI18n } from '../../src/lib/i18n';
 import { egp, orderCode } from '../../src/lib/format';
-import { courierDay, courierWallet, myTrips, recentClosedOrder, type CourierDay, type CourierTrip, type CourierWallet } from '../../src/lib/courier';
+import { courierDay, courierWallet, myCaptainCuts, myTrips, recentClosedOrder, type CaptainCut, type CourierDay, type CourierTrip, type CourierWallet } from '../../src/lib/courier';
 import { cancelReasonArabic } from '../../src/lib/orders';
 import { color, space } from '../../src/design/tokens';
 
@@ -18,6 +18,8 @@ export default function CourierEarnings() {
   const [wallet, setWallet] = useState<CourierWallet | null>(null);
   // تاريخ المشاوير: قراية بس، وسقفه ٥٠ (قرار main ١٨ ديسمبر).
   const [trips, setTrips] = useState<CourierTrip[]>([]);
+  // نصيب الكابتن: سطر منفصل، ومش بيتخصم من أجر المشوار المسجل.
+  const [cuts, setCuts] = useState<CaptainCut[]>([]);
   const [loading, setLoading] = useState(true);
   // الأوردر اللي كان في إيده واتلغى: مكانه في يومه، مش يختفي من السجل.
   const [lost, setLost] = useState<{ code: string; status: string; earningCents: number } | null>(null);
@@ -37,6 +39,7 @@ export default function CourierEarnings() {
     try {
       setWallet(await courierWallet());
       setTrips(await myTrips(50));
+      setCuts(await myCaptainCuts());
     } catch {
       ok = false;
     }
@@ -131,6 +134,23 @@ export default function CourierEarnings() {
             />
           ))}
           <P muted style={text}>المشاوير دي مش داخلة في أرباح النهاردة.</P>
+        </Card>
+      ) : null}
+
+      {cuts.length > 0 ? (
+        <Card>
+          {/* نصيب الأسطول: سطر مستقل عشان المندوب يشوفه وميتلخبطش مع أجره. */}
+          <H2 style={text}>نصيب الأسطول</H2>
+          {cuts.map((cut) => (
+            <Row
+              key={cut.id}
+              label={`${orderCode(cut.code)} · ${cut.fleet_name ?? 'أسطول'}`}
+              value={egp(cut.amount_cents)}
+            />
+          ))}
+          <P muted style={text}>
+            ده نصيب الأسطول اللي انت تابع له، بيتسجل سطر لوحده ومش بيتخصم من أجر المشوار.
+          </P>
         </Card>
       ) : null}
 

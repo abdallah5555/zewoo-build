@@ -379,6 +379,22 @@ export async function myTrips(limit = 50): Promise<CourierTrip[]> {
   return (data ?? []) as CourierTrip[];
 }
 
+/** نصيب الكابتن على مشاوير المندوب: سطر مستقل في كشفه، باسم الأسطول. */
+export type CaptainCut = {
+  id: string;
+  code: string;
+  at: string;
+  amount_cents: number;
+  note: string | null;
+  fleet_name: string | null;
+};
+
+export async function myCaptainCuts(): Promise<CaptainCut[]> {
+  const { data, error } = await supabase.rpc('courier_my_captain_cuts');
+  if (error) throw new Error(error.message);
+  return (data ?? []) as CaptainCut[];
+}
+
 export async function recentClosedOrder(): Promise<RecentClosedOrder | null> {
   const { data, error } = await supabase.rpc('courier_recent_closed');
   if (error) throw new Error(error.message);
