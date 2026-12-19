@@ -57,7 +57,7 @@ function StatLine({ items }: { items: Stat[] }) {
             }}>
             {item.value}
           </Text>
-          <Text style={{ fontSize: 11.5, fontWeight: '700', color: color.muted }} numberOfLines={1}>
+          <Text style={{ fontSize: 11.5, fontWeight: '700', color: color.muted, textAlign: 'center' }} numberOfLines={2}>
             {item.label}
           </Text>
         </View>

@@ -79,9 +79,10 @@ export function DataTable<T>({
     );
   }
 
+  const winW = useWindowDimensions().width;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
-    <View style={[styles.wrap, { minWidth: 560 }]}>
+    <View style={[styles.wrap, winW >= 700 ? { minWidth: 560 } : null]}>
       <View style={styles.head}>
         {columns.map((col) => (
           <View key={col.key} style={{ width: col.width ?? 0, flex: col.width ? undefined : 1, alignItems: col.align === 'end' ? 'flex-end' : 'flex-start' }}>
