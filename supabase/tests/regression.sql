@@ -1552,6 +1552,58 @@ begin
         v_def like '%home_goods%', coalesce(v_def, 'مفيش قيد'));
 end $$;
 
+-- ── الأدوار: مفيش دور بيدخل من غير ما نعرفه (fail closed) ─────────────────
+-- قرار main، ١٩ ديسمبر: الباب ده أهم من أي فيتشر. أي قيمة مسموحة في
+-- profiles.role لازم تكون في _known_roles()، والتلات دوال لازم تحرس بيها.
+do $$
+declare
+    v_def     text;
+    v_allowed text[];
+    v_known   text[];
+    v_extra   text[];
+    v_guard   integer := 0;
+begin
+    select pg_get_constraintdef(oid) into v_def from pg_constraint where conname = 'profiles_role_check';
+    v_allowed := coalesce(
+        (select array_agg(m[1]) from regexp_matches(coalesce(v_def, ''), '''([a-z_]+)''', 'g') as m), array[]::text[]);
+    v_known := public._known_roles();
+
+    select coalesce(array_agg(a), array[]::text[]) into v_extra
+      from unnest(v_allowed) a where a <> all (v_known);
+    perform pg_temp.rec('new', 'every role allowed on a profile is a known role',
+        cardinality(v_extra) = 0,
+        case when cardinality(v_extra) = 0 then format('%s دور مسموح وكلهم معروفين', cardinality(v_allowed))
+             else 'دور مش معروف: ' || array_to_string(v_extra, ',') end);
+
+    select count(*) into v_guard
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public'
+       and p.proname in ('my_review_state', 'role_can_work', '_required_documents')
+       and pg_get_functiondef(p.oid) like '%_known_roles%';
+    perform pg_temp.rec('new', 'review, work and documents all fail closed on an unknown role',
+        v_guard = 3, format('دوال محروسة = %s من ٣', v_guard));
+
+    select pg_get_functiondef(p.oid) into v_def from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname = '_required_documents';
+    perform pg_temp.rec('new', 'a home-goods seller must upload the national ID card',
+        v_def like '%home_goods%' and v_def like '%national_id_front%',
+        case when v_def like '%home_goods%' then 'البطاقة مطلوبة' else 'مفيش شرط' end);
+end $$;
+
+-- ── نوع البائع بيتحدد من الدور (مش افتراضي) ─────────────────────────────
+do $$
+declare v_def text;
+begin
+    select pg_get_functiondef(p.oid) into v_def from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname = '_shops_home_kitchen_guard';
+    perform pg_temp.rec('new', 'the shop kind trigger knows the third seller kind',
+        v_def like '%home_goods%',
+        case when v_def like '%home_goods%' then 'النوع من الدور لكل التلاتة' else 'لسه بيفرض restaurant' end);
+    perform pg_temp.rec('existing', 'a shop owner still cannot change the kind himself',
+        v_def like '%SELLER_KIND_LOCKED%',
+        case when v_def like '%SELLER_KIND_LOCKED%' then 'مقفول على صاحب المحل' else 'الباب مفتوح' end);
+end $$;
+
 -- ── التقرير ────────────────────────────────────────────────────────────────
 -- سطر JSON واحد في الآخر: السكربت (supabase/tests/run-regression.mjs) بيقراه
 -- ويكتبه في public.regression_runs، فالنتيجة بتبقى مسجلة مش محفوظة في الذاكرة.
