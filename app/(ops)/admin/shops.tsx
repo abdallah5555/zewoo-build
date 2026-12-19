@@ -6,7 +6,7 @@ import { AdminShell } from '../../../src/components/admin/AdminShell';
 import { StatRow } from '../../../src/components/admin/Stats';
 import { SHOP_CATEGORIES } from '../../../src/lib/review';
 import { readableDbError } from '../../../src/lib/messages';
-import { Cell, DataTable, RowLink } from '../../../src/components/admin/Table';
+import { Cell, DataTable } from '../../../src/components/admin/Table';
 import { Badge, Btn, Field, Note } from '../../../src/components/ui';
 import { Text } from '../../../src/components/Text';
 import { color } from '../../../src/design/tokens';
@@ -82,7 +82,7 @@ export default function AdminShops() {
         footer={<Text12 text={`${rows.length} محل`} />}
         columns={[
           { key: 'name', label: 'المحل', width: 230, render: (row) => <Cell strong>{row.name}</Cell> },
-          { key: 'cat', label: 'النوع', width: 130, render: (row) => <Cell>{SHOP_CATEGORIES.find((c) => c.id === row.category)?.ar ?? row.category ?? '—'}</Cell> },
+          { key: 'cat', label: 'النوع', width: 130, render: (row) => <Cell>{(SHOP_CATEGORIES.find((c) => c.id === row.category)?.ar ?? row.category) || ''}</Cell> },
           { key: 'review', label: 'الاعتماد', width: 140, render: (row) => <Badge label={REVIEW[row.review_status]?.label ?? row.review_status} tone={REVIEW[row.review_status]?.tone ?? 'warn'} /> },
           { key: 'open', label: 'الحالة', width: 110, render: (row) => <Badge label={row.is_open ? 'فاتح' : 'مقفول'} tone={row.is_open ? 'ok' : 'chip'} /> },
           { key: 'orders', label: 'أوردرات', width: 90, align: 'end', render: (row) => <Cell ltr>{String(row.orders_count)}</Cell> },
@@ -96,7 +96,7 @@ export default function AdminShops() {
             render: (row) => (
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end', flex: 1 }}>
                 <Btn label={row.is_open ? 'اقفل' : 'افتح'} kind={row.is_open ? 'secondary' : 'primary'} small busy={busy === row.id} onPress={() => toggle(row)} />
-                <RowLink label="التفاصيل" onPress={() => router.push(`/admin/shops/${row.id}` as never)} />
+                <Btn label="التفاصيل" kind="secondary" small onPress={() => router.push(`/admin/shops/${row.id}` as never)} />
               </View>
             ),
           },
