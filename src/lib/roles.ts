@@ -1,4 +1,4 @@
-export type RoleId = 'customer' | 'shop' | 'cook' | 'courier' | 'ops' | 'captain';
+export type RoleId = 'customer' | 'shop' | 'cook' | 'home_goods' | 'courier' | 'ops' | 'captain';
 
 /** Roles a person can pick when signing up. Ops and fleet captain accounts are provisioned by the team. */
 export type SignupRole = Exclude<RoleId, 'ops' | 'captain'>;
@@ -41,6 +41,16 @@ export const ROLES: Record<RoleId, RoleMeta> = {
       'Take orders and get paid',
     ],
   },
+  home_goods: {
+    id: 'home_goods',
+    title: 'Home goods',
+    description: 'Sell things from home through the app.',
+    planned: [
+      'Put your things up with photos and prices',
+      'Take orders and get them ready',
+      'Hand over to the courier and get paid',
+    ],
+  },
   courier: {
     id: 'courier',
     title: 'Courier',
@@ -73,18 +83,18 @@ export const ROLES: Record<RoleId, RoleMeta> = {
   },
 };
 
-export const SIGNUP_ROLES: SignupRole[] = ['customer', 'shop', 'cook', 'courier'];
+export const SIGNUP_ROLES: SignupRole[] = ['customer', 'shop', 'cook', 'home_goods', 'courier'];
 
 /**
  * مطبخ البيت بيشتغل على شاشات المحل نفسها: نفس لوحة الأوردر، نفس الأصناف،
  * نفس شاشة الفلوس. الفرق في الأيام والكميات واللافتة، مش في الدور كله.
  */
 export function isShopSide(role: RoleId): boolean {
-  return role === 'shop' || role === 'cook';
+  return role === 'shop' || role === 'cook' || role === 'home_goods';
 }
 
 export function roleHome(role: RoleId): string {
   // المطبخ البيتي مالهوش شاشة رئيسية لوحده: بيدخل على شاشة المحل.
-  if (role === 'cook') return '/shop';
+  if (role === 'cook' || role === 'home_goods') return '/shop';
   return `/${role}`;
 }

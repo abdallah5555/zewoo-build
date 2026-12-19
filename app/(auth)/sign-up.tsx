@@ -24,10 +24,11 @@ import { normalizePhone } from '../../src/lib/phone';
 import { SIGNUP_ROLES, type SignupRole } from '../../src/lib/roles';
 import { Text, TextInput } from '../../src/components/Text';
 
-const ROLE_LABEL: Record<SignupRole, { title: 'roleCustomer' | 'roleShop' | 'roleCook' | 'roleCourier'; body: 'roleCustomerBody' | 'roleShopBody' | 'roleCookBody' | 'roleCourierBody' }> = {
+const ROLE_LABEL: Record<SignupRole, { title: 'roleCustomer' | 'roleShop' | 'roleCook' | 'roleHomeGoods' | 'roleCourier'; body: 'roleCustomerBody' | 'roleShopBody' | 'roleCookBody' | 'roleHomeGoodsBody' | 'roleCourierBody' }> = {
   customer: { title: 'roleCustomer', body: 'roleCustomerBody' },
   shop: { title: 'roleShop', body: 'roleShopBody' },
   cook: { title: 'roleCook', body: 'roleCookBody' },
+  home_goods: { title: 'roleHomeGoods', body: 'roleHomeGoodsBody' },
   courier: { title: 'roleCourier', body: 'roleCourierBody' },
 };
 
