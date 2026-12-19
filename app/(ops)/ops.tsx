@@ -620,15 +620,16 @@ export default function OpsScreen() {
           />
           <StatChip label={t('readyNoCourier')} value={board.counts.ready} active={focus === 'ready'} onPress={() => toggleFocus('ready')} />
 
+      {/* الشريحة قعدة جوّه صف الشرايط نفسه. أول مرة حطّيتها في غلاف
+          flexDirection: row جوّه الصف، الغلاف أخد عرض المحتوى وانهار على عمود
+          حرف ورا حرف — الشيب لازم يبقى ابن الصف مباشرة عشان ياخد ٤٧٪ زي أخواته. */}
       {hiddenTestOrders > 0 ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <StatChip
-            label={showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'}
-            value={hiddenTestOrders}
-            active={!showTest}
-            onPress={() => setShowTest((v) => !v)}
-          />
-        </View>
+        <StatChip
+          label={showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'}
+          value={hiddenTestOrders}
+          active={!showTest}
+          onPress={() => setShowTest((v) => !v)}
+        />
       ) : null}
           {/* أرقام لسه ما اتأكدتش: مش شرط على العميل (قراره ٧٣)، بس الإدارة
               لازم تشوفها. الدوسة بتودي لقايمة العملاء مفلترة على اللي لسه. */}
