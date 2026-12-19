@@ -1,6 +1,6 @@
 /** جدول بيانات للوحة الإدارة: هيدر ثابت الشكل، صفوف رقيقة، وحالة فاضية واضحة. */
 import { ReactNode } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { color, radius, shadow } from '../../design/tokens';
 import { Text } from '../Text';
@@ -80,7 +80,8 @@ export function DataTable<T>({
   }
 
   return (
-    <View style={styles.wrap}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
+    <View style={[styles.wrap, { minWidth: 560 }]}>
       <View style={styles.head}>
         {columns.map((col) => (
           <View key={col.key} style={{ width: col.width ?? 0, flex: col.width ? undefined : 1, alignItems: col.align === 'end' ? 'flex-end' : 'flex-start' }}>
@@ -115,6 +116,7 @@ export function DataTable<T>({
       )}
       {footer ? <View style={styles.footer}>{footer}</View> : null}
     </View>
+    </ScrollView>
   );
 }
 

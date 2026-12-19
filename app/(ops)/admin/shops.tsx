@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 
-import { AdminShell, Kpi } from '../../../src/components/admin/AdminShell';
+import { AdminShell } from '../../../src/components/admin/AdminShell';
+import { StatRow } from '../../../src/components/admin/Stats';
 import { SHOP_CATEGORIES } from '../../../src/lib/review';
 import { readableDbError } from '../../../src/lib/messages';
 import { Cell, DataTable, RowLink } from '../../../src/components/admin/Table';
@@ -58,9 +59,13 @@ export default function AdminShops() {
       {error ? <Note tone="danger">{error}</Note> : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <Kpi label="محلات على المنصة" value={String(rows.length)} hint="كل المحلات المسجلة" />
-        <Kpi label="فاتح دلوقتي" value={String(open)} tone="earned" hint="بيستقبل أوردرات" />
-        <Kpi label="مستني المراجعة" value={String(pending)} tone={pending > 0 ? 'alert' : 'neutral'} hint="محتاج قرار" />
+        <StatRow
+          items={[
+            { label: 'محلات على المنصة', value: rows.length },
+            { label: 'فاتح دلوقتي', value: open },
+            { label: 'مستني المراجعة', value: pending, tone: pending > 0 ? 'alert' : undefined },
+          ]}
+        />
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>

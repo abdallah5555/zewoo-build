@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 
-import { AdminShell, Kpi } from '../../../src/components/admin/AdminShell';
+import { AdminShell } from '../../../src/components/admin/AdminShell';
+import { StatRow } from '../../../src/components/admin/Stats';
 import { readableDbError } from '../../../src/lib/messages';
 import { Cell, DataTable } from '../../../src/components/admin/Table';
 import { Badge, Btn, Note } from '../../../src/components/ui';
@@ -69,10 +70,14 @@ export default function AdminMoney() {
       {error ? <Note tone="danger">{error}</Note> : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <Kpi label="مستحق للمحلات" value={egp(openShops)} tone="owed" hint="دفعه المناديب ولسه ما رجعش" />
-        <Kpi label="أرباح مناديب مستحقة" value={egp(openEarnings)} tone="owed" hint="لسه ما اتصرفتش" />
-        <Kpi label="مرتجعات للعملاء" value={egp(owedRefunds)} tone={owedRefunds > 0 ? 'alert' : 'neutral'} hint={`${refunds?.owed.length ?? 0} حالة`} />
-        <Kpi label="حركات في الخزنة" value={String(rows.length)} hint="كل القيود" />
+        <StatRow
+          items={[
+            { label: 'مستحق للمحلات', value: egp(openShops) },
+            { label: 'أرباح مناديب مستحقة', value: egp(openEarnings) },
+            { label: 'مرتجعات للعملاء', value: egp(owedRefunds), tone: owedRefunds > 0 ? 'alert' : undefined },
+            { label: 'حركات في الخزنة', value: rows.length },
+          ]}
+        />
       </View>
 
       {(refunds?.owed.length ?? 0) > 0 ? (
