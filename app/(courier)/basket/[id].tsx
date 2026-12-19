@@ -14,7 +14,9 @@ import {
   claimBasket,
   collectCash,
   collectCashStop,
+  collectDebt,
   collectDeliveryFee,
+  orderDebtShare,
   deliveryFeeState,
   flagDeliveryProblem,
   deliverBasket,
@@ -59,6 +61,8 @@ export default function CourierBasketScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // نصيب الدين اللي بيتحصل مع الأوردر ده (لو العميل عليه دين).
+  const [debtShare, setDebtShare] = useState(0);
   const [code, setCode] = useState('');
   // دوسة على زرار مقفول: السطر بيتحوّل أحمر عشان الدوسة تبان إنها وصلت.
   const [nudge, setNudge] = useState(0);
@@ -105,6 +109,7 @@ export default function CourierBasketScreen() {
       const found = await getBasket(id);
       setBasket(found);
       setFeeTaken(found?.mine ? (await deliveryFeeState(id).catch(() => null))?.collected_at != null : null);
+      setDebtShare(await orderDebtShare(id).catch(() => 0));
       setCustomer(await courierCustomerContact(id).catch(() => null));
       setChat(await orderProofThread(id).catch(() => []));
       setPayChoice(await orderPaymentChoice(id).catch(() => null));
@@ -642,8 +647,21 @@ export default function CourierBasketScreen() {
           label={t('deliveryYours')}
           value={feeTaken ? `${egp(basket.delivery_fee_cents)} · ${t('collectedLabel')}` : egp(basket.delivery_fee_cents)}
         />
+        {debtShare > 0 ? (
+          <Row label="تحصيل دين عميل" value={egp(debtShare)} />
+        ) : null}
         <Divider />
-        <Row label={t('customerPays')} value={egp(basket.total_cents)} strong />
+        <Row
+          label={t('customerPays')}
+          value={egp(basket.total_cents + debtShare)}
+          strong
+        />
+        {debtShare > 0 ? (
+          <Note>
+            المبلغ ده مش من الأوردر: دين قديم على العميل، بيتحصل كاش مع التوصيل. نصيب المندوب الأصلي منه
+            بيتسجل «مستحق — هيتحول لمحفظته ١ مارس».
+          </Note>
+        ) : null}
         <Row label={t('collectedFromCustomer')} value={cashCollected ? t('yes') : t('notYet')} />
         {walletWaiting.length > 0 ? (
           <Note>
@@ -664,6 +682,14 @@ export default function CourierBasketScreen() {
         {/* زرار التحصيل بيظهر بس لما فيه فلوس تتحصّل. الطرد المتدفوع أونلاين
             كاشه ٠، وكان الزرار بيظهر ويكتب في الداتا «اتحصّل ٠» من غير أي
             لازمة — والدوسة عليه كانت بتلخبط المندوب إن الأوردر خلص. */}
+        {basket.mine && debtShare > 0 && (basket.status === 'picking_up' || basket.status === 'delivering') ? (
+          <Btn
+            label={`استلمت تحصيل الدين (${egp(debtShare)})`}
+            kind="ok"
+            busy={busy === 'debt'}
+            onPress={() => act('debt', async () => { await collectDebt(basket.order_id); })}
+          />
+        ) : null}
         {basket.mine && cashOpen.length > 0 && cashToCollect > 0 ? (
           <Btn
             label={t('collectedAmount', { amount: egp(cashToCollect) })}

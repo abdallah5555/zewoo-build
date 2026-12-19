@@ -379,6 +379,20 @@ export async function myTrips(limit = 50): Promise<CourierTrip[]> {
   return (data ?? []) as CourierTrip[];
 }
 
+/** نصيب الدين اللي بيتحصل مع الأوردر ده (صفر لو مفيش). */
+export async function orderDebtShare(orderId: string): Promise<number> {
+  const { data, error } = await supabase.rpc('order_debt_share', { p_order_id: orderId });
+  if (error) throw new Error(error.message);
+  return Number(data ?? 0);
+}
+
+/** المندوب بيقبض نصيب الدين مع الأوردر. السيرفر بيرفض لو مفيش دين أو اتقبض قبل كده. */
+export async function collectDebt(orderId: string): Promise<Record<string, unknown>> {
+  const { data, error } = await supabase.rpc('courier_collect_debt', { p_order_id: orderId });
+  if (error) throw new Error(error.message);
+  return (data ?? {}) as Record<string, unknown>;
+}
+
 /** نصيب الكابتن على مشاوير المندوب: سطر مستقل في كشفه، باسم الأسطول. */
 export type CaptainCut = {
   id: string;
