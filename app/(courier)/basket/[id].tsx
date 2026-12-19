@@ -43,6 +43,7 @@ import { myCustomerRatings, rateCustomer } from '../../../src/lib/ratings';
 import { RatingCard } from '../../../src/components/RatingCard';
 import { ProofThread } from '../../../src/components/ProofThread';
 import { orderProofAdd, orderProofThread, pickImageFile, proofUpload, type ProofMessage } from '../../../src/lib/proof';
+import { pickImage } from '../../../src/lib/pickImage';
 
 type Tr = (key: any, vars?: Record<string, string | number>) => string;
 
