@@ -129,6 +129,25 @@ export async function opsDistributorAddByPhone(phone: string, displayName?: stri
   return data as { distributor_id: string; code: string };
 }
 
+export type DistributorPhoneLookup = {
+  found: boolean;
+  profile_id?: string;
+  full_name?: string | null;
+  phone?: string | null;
+  role?: string | null;
+  is_distributor?: boolean;
+  distributor_name?: string | null;
+  distributor_code?: string | null;
+  distributor_active?: boolean;
+};
+
+/** صاحب الرقم ده مين، وهل هو موزّع خلاص — قبل أي تحويل. */
+export async function opsDistributorLookupPhone(phone: string): Promise<DistributorPhoneLookup> {
+  const { data, error } = await supabase.rpc('ops_distributor_lookup_phone', { p_phone: phone });
+  if (error) throw new Error(error.message);
+  return data as DistributorPhoneLookup;
+}
+
 /** الموزّع بيضيف مساعده برقمه ويعلّم له الصلاحيات. */
 export async function distributorAddAssistant(
   phone: string,

@@ -9,7 +9,7 @@ import { color } from '../../../src/design/tokens';
 import { egp } from '../../../src/lib/format';
 import { readableDbError } from '../../../src/lib/messages';
 import { bpsPercent } from '../../../src/lib/fleet';
-import { opsDistributors, opsDistributorAddByPhone, opsMarkDistributorPaid, opsUpdateDistributor, type OpsDistributor } from '../../../src/lib/distributors';
+import { opsDistributors, opsDistributorAddByPhone, opsDistributorLookupPhone, opsMarkDistributorPaid, opsUpdateDistributor, type OpsDistributor, type DistributorPhoneLookup } from '../../../src/lib/distributors';
 
 /** الموزّعين: كل واحد بكوده ونسبته وناسه ومستحقه، وزر «تم الدفع». */
 export default function AdminDistributors() {
@@ -26,6 +26,9 @@ export default function AdminDistributors() {
   const [busy, setBusy] = useState<string | null>(null);
   const [newPhone, setNewPhone] = useState('');
   const [newName, setNewName] = useState('');
+  // صاحب الرقم قبل التحويل: الاسم والحالة. مفيش تحويل قبل ما الأوبس تشوفهم.
+  const [lookup, setLookup] = useState<DistributorPhoneLookup | null>(null);
+  const [linkCopied, setLinkCopied] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -93,6 +96,26 @@ export default function AdminDistributors() {
     }
   }
 
+  /** خطوة أولى: مين صاحب الرقم ده؟ مفيش تحويل قبل ما الأوبس تشوف الاسم. */
+  async function checkPhone() {
+    const phone = newPhone.trim();
+    if (phone.replace(/[^0-9]/g, '').length < 10) {
+      setError('اكتب رقم موبايل صحيح بالكامل.');
+      return;
+    }
+    setError(null);
+    setNotice(null);
+    setBusy('check');
+    try {
+      setLookup(await opsDistributorLookupPhone(phone));
+    } catch (caught) {
+      setError(readableDbError((caught as Error).message));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** خطوة تانية: التحويل نفسه، بعد ما الاسم ظهر. */
   async function addByPhone() {
     const phone = newPhone.trim();
     if (phone.replace(/[^0-9]/g, '').length < 10) {
@@ -105,12 +128,28 @@ export default function AdminDistributors() {
       const created = await opsDistributorAddByPhone(phone, newName.trim() || undefined);
       setNewPhone('');
       setNewName('');
+      setLookup(null);
       setNotice(`اتعمل موزّع بكود ${created.code}`);
       await load();
     } catch (caught) {
       setError(readableDbError((caught as Error).message));
     } finally {
       setBusy(null);
+    }
+  }
+
+  function joinLink(code: string): string {
+    return `https://zewoo.pages.dev/join?code=${encodeURIComponent(code)}`;
+  }
+
+  async function copyText(value: string, tag: string) {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(value);
+        setLinkCopied(tag);
+      }
+    } catch {
+      setLinkCopied(null);
     }
   }
 
@@ -123,9 +162,47 @@ export default function AdminDistributors() {
 
       <Card>
         <Text style={{ fontSize: 12.5, fontWeight: '700', color: color.ink }}>حوّل حساب موجود لموزّع برقمه</Text>
-        <Field label="رقم الموبايل" value={newPhone} onChangeText={setNewPhone} keyboardType="phone-pad" placeholder="01xxxxxxxxx" />
-        <Field label="الاسم (اختياري)" value={newName} onChangeText={setNewName} placeholder="اسم الموزّع" />
-        <Btn label="حوّله موزّع" small busy={busy === 'new'} disabled={!newPhone.trim()} onPress={addByPhone} />
+        <Field
+          label="رقم الموبايل"
+          value={newPhone}
+          onChangeText={(v) => {
+            setNewPhone(v);
+            setLookup(null);
+            setError(null);
+          }}
+          keyboardType="phone-pad"
+          placeholder="01xxxxxxxxx"
+        />
+        {lookup === null ? (
+          <Btn label="اتأكد من الرقم" small busy={busy === 'check'} onPress={checkPhone} />
+        ) : !lookup.found ? (
+          <View style={{ gap: 8 }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: color.danger, lineHeight: 22 }}>
+              الرقم ده مش مسجل في التطبيق لسه — خليه ينزّل التطبيق ويسجل بنفس الرقم الأول، وبعدها حوّله موزّع.
+            </Text>
+            <Btn
+              label={linkCopied === 'download' ? 'اتنسخ' : 'انسخ لينك التحميل'}
+              kind="secondary"
+              small
+              onPress={() => copyText('https://delivery-updates.pages.dev/apk', 'download')}
+            />
+          </View>
+        ) : lookup.is_distributor ? (
+          <Text style={{ fontSize: 13, fontWeight: '700', color: color.ink, lineHeight: 22 }}>
+            الرقم ده موزّع خلاص: {lookup.distributor_name ?? lookup.full_name ?? 'بدون اسم'} — كود {lookup.distributor_code}
+          </Text>
+        ) : (
+          <View style={{ gap: 8 }}>
+            <Text style={{ fontSize: 13.5, fontWeight: '800', color: color.ink }}>
+              {lookup.full_name ?? 'بدون اسم'}
+            </Text>
+            <Text style={{ fontSize: 12.5, fontWeight: '600', color: color.muted, lineHeight: 21 }}>
+              الرقم مسجل باسم الشخص ده ({lookup.role ?? '—'}). اتأكد إنه هو قبل التحويل.
+            </Text>
+            <Field label="الاسم (اختياري)" value={newName} onChangeText={setNewName} placeholder="اسم الموزّع" />
+            <Btn label="أكّد التحويل لموزّع" small busy={busy === 'new'} onPress={addByPhone} />
+          </View>
+        )}
       </Card>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
@@ -155,6 +232,20 @@ export default function AdminDistributors() {
               </Text>
             </View>
             <Badge label={d.is_active ? 'شغال' : 'موقوف'} tone={d.is_active ? 'ok' : 'danger'} />
+          </View>
+
+          {/* لينك الموزّع كامل وظاهر: عبدالله بيدوس زرار واحد ويبعته، من غير ما
+              يكتب الصيغة بإيده ولا يفكر فيها. بيتحدّث لوحده لو الكود اتغير. */}
+          <View style={{ gap: 6 }}>
+            <Text selectable style={{ fontSize: 12.5, fontWeight: '700', color: color.primaryDark }} numberOfLines={2}>
+              {joinLink(d.code)}
+            </Text>
+            <Btn
+              label={linkCopied === d.id ? 'اتنسخ' : 'انسخ اللينك'}
+              kind="secondary"
+              small
+              onPress={() => copyText(joinLink(d.code), d.id)}
+            />
           </View>
 
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
