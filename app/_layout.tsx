@@ -28,6 +28,7 @@ import {
   pushStateLine,
   registerPushToken,
   requestNotificationPermission,
+  installBackgroundReceiptHandler,
   watchNotificationReceipts,
   watchNotificationTaps,
 } from '../src/lib/push';
@@ -435,6 +436,9 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
     </View>
   );
 }
+
+// لازم في نطاق الموديول: إشعار والتطبيق مقفول مفيش حاجة بتلقطه غير الـtask ده.
+installBackgroundReceiptHandler();
 
 export default function RootLayout() {
   // الخط ما بيوقفش الشاشة أبداً. الأول كان بيحجز الشاشة فاضية لحد ما ينزل،

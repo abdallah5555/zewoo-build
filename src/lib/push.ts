@@ -182,6 +182,10 @@ export function watchNotificationReceipts(): () => void {
         body: content.body ?? null,
         data: (content.data ?? {}) as Record<string, unknown>,
         source,
+        // foreground = التطبيق كان مفتوح في الإيد. false = وصل والتطبيق في
+        // الخلفية أو مقفول، وده اللي بيهم المستخدم فعلًا.
+        foreground: source === 'foreground',
+        kind: 'received',
         app_version: (Constants.expoConfig?.version as string | undefined) ?? null,
         platform: Platform.OS,
       });
@@ -253,8 +257,11 @@ export function watchNotificationTaps(handlers: {
     const Notifications = await import('expo-notifications');
     if (cancelled) return;
     const cold = await Notifications.getLastNotificationResponseAsync().catch(() => null);
+    if (cold) void logNotificationTap((cold as any).notification);
     deliver(readNotificationRoute(cold as never));
     sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      // الدوسة نفسها بتتسجل: أقوى دليل إن الإشعار ظهر على الشاشة.
+      void logNotificationTap((response as any).notification);
       deliver(readNotificationRoute(response as never));
     });
   })().catch(() => undefined);
@@ -263,4 +270,70 @@ export function watchNotificationTaps(handlers: {
     cancelled = true;
     sub?.remove();
   };
+}
+
+/**
+ * الإشعار والتطبيق مقفول أو في الخلفية: ده المسار اللي بيهم المستخدم فعلًا.
+ * من غير الـtask ده مفيش أي أثر إن الإشعار وصل وهو في جيبه.
+ *
+ * لازم يتنادى في نطاق الموديول (بره أي كومبوننت) عشان expo يلقطه.
+ */
+export const BACKGROUND_NOTIFICATION_TASK = 'zewoo-background-notification';
+
+export function installBackgroundReceiptHandler(): void {
+  if (Platform.OS === 'web') return;
+  (async () => {
+    const [Notifications, TaskManager] = await Promise.all([
+      import('expo-notifications'),
+      import('expo-task-manager'),
+    ]);
+    TaskManager.defineTask(BACKGROUND_NOTIFICATION_TASK, async ({ data, error }: any) => {
+      if (error) return;
+      try {
+        const content = (data as any)?.notification?.request?.content ?? (data as any)?.notification?.data;
+        const title = content?.title ?? null;
+        const body = content?.body ?? null;
+        const payload = content?.data ?? null;
+        await supabase.from('push_received').insert({
+          profile_id: null,
+          title,
+          body,
+          data: payload ?? {},
+          source: 'background',
+          foreground: false,
+          kind: 'received',
+          app_version: (Constants.expoConfig?.version as string | undefined) ?? null,
+          platform: Platform.OS,
+        });
+      } catch {
+        // التسجيل ما بيكسرش التطبيق.
+      }
+    });
+    await Notifications.registerTaskAsync(BACKGROUND_NOTIFICATION_TASK).catch(() => undefined);
+  })().catch(() => undefined);
+}
+
+/** دوسة الإشعار: أقوى دليل إن الإشعار ظهر على الشاشة وحد لمسه. */
+export async function logNotificationTap(notification: unknown): Promise<void> {
+  if (Platform.OS === 'web') return;
+  try {
+    const content = (notification as {
+      request?: { content?: { title?: string | null; body?: string | null; data?: unknown } };
+    })?.request?.content;
+    if (!content) return;
+    const profileId = await currentUserId().catch(() => null);
+    await supabase.from('push_received').insert({
+      profile_id: profileId,
+      title: content.title ?? null,
+      body: content.body ?? null,
+      data: (content.data ?? {}) as Record<string, unknown>,
+      source: 'tap',
+      foreground: false,
+      kind: 'tapped',
+      app_version: (Constants.expoConfig?.version as string | undefined) ?? null,
+      platform: Platform.OS,
+    });
+  } catch {
+    // التسجيل ما بيكسرش التطبيق.
+  }
 }
