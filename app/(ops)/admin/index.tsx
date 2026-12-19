@@ -179,9 +179,7 @@ const styles = {
   groupTitle: { fontSize: 13.5, fontWeight: '800' as const, color: color.ink, marginTop: 6 },
   grid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 10 },
   tile: {
-    flexGrow: 1,
-    flexBasis: '47%' as const,
-    maxWidth: '49%' as const,
+    width: '48%' as const,
     gap: 4,
     paddingVertical: 12,
     paddingHorizontal: 12,
