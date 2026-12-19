@@ -108,13 +108,18 @@ export default function AdminHome() {
       <View style={styles.grid}>
       <Tile icon="user" title="ديون العملاء" sub="اللي مردوش بعد الكاش، وبيتحصل على أوردرين" href="/admin/debts" />
       <Tile icon="wallet" title="طلبات الدفع بالتحويل" sub="التحويلات اللي محتاجة تأكيد" href="/admin/money" />
+      </View>
+      <View style={styles.grid}>
       <Tile icon="clock" title="اشتراك المحلات" sub="السعر والفاتورة الشهرية" href="/admin/subscriptions" />
+      <View style={{ flex: 1 }} />
       </View>
 
       <Text style={styles.groupTitle}>التشغيل</Text>
       <View style={styles.grid}>
       <Tile icon="pin" title="المناطق والمواعيد" sub="السقف النقدي ومواعيد التشغيل" href="/admin/zones" />
       <Tile icon="scooter" title="الأساطيل" sub="كباتن ومندوبيهم ونسبهم" href="/admin/fleets" />
+      </View>
+      <View style={styles.grid}>
       <Tile icon="megaphone" title="الإعلانات" sub="مساحات الإعلان والمميزين" href="/admin/ads" />
       <Tile icon="user" title="طلبات مناديب" sub="ناس طلبت تشتغل مندوب" href="/admin/courier-applications" />
       </View>
@@ -123,16 +128,24 @@ export default function AdminHome() {
       <View style={styles.grid}>
       <Tile icon="user" title="العملاء" sub="أوردراتهم ومبيعاتهم" href="/admin/customers" />
       <Tile icon="sparkle" title="التقييمات" sub="المناديب والمحلات والعملاء" href="/admin/ratings" />
+      </View>
+      <View style={styles.grid}>
       <Tile icon="store" title="المحلات" sub="الموافقات والحالة" href="/admin/shops" />
       <Tile icon="clock" title="قائمة الانتظار" sub="أرقام عايزة التطبيق" href="/admin/waitlist" />
+      </View>
+      <View style={styles.grid}>
       <Tile icon="user" title="الموزّعين" sub="الكود والناس والمستحق وتم الدفع" href="/admin/distributors" />
+      <View style={{ flex: 1 }} />
       </View>
 
       <Text style={styles.groupTitle}>التقارير والتواصل</Text>
       <View style={styles.grid}>
       <Tile icon="chart" title="التقارير" sub="الأوردرات والمبيعات يوم بيوم" href="/admin/reports" />
       <Tile icon="bell" title="واتساب" sub="رسايل العملاء والمحلات" href="/admin/whatsapp" />
+      </View>
+      <View style={styles.grid}>
       <Tile icon="sparkle" title="آراء العملاء" sub="اللي بيتقال بعد التسليم" href="/admin/feedback" />
+      <View style={{ flex: 1 }} />
       </View>
     </AdminShell>
   );
@@ -177,9 +190,9 @@ const styles = {
   bigTitle: { fontSize: 15.5, fontWeight: '800' as const, color: color.ink },
   bigSub: { fontSize: 11.5, fontWeight: '600' as const, color: color.muted },
   groupTitle: { fontSize: 13.5, fontWeight: '800' as const, color: color.ink, marginTop: 6 },
-  grid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 10 },
+  grid: { flexDirection: 'row' as const, gap: 10 },
   tile: {
-    width: '48%' as const,
+    flex: 1,
     gap: 4,
     paddingVertical: 12,
     paddingHorizontal: 12,
