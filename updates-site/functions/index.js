@@ -32,6 +32,28 @@ export async function onRequestGet(context) {
   const { request, env } = context;
   const url = new URL(request.url);
 
+  // لينك ثابت لأحدث APK: /apk (و /apk-latest) بيحوّلوا على اللي مكتوب في
+  // apk.json جوه نفس الموقع. الهدف بيتفحص قبل التحويل: لازم يكون على نفس
+  // الريبو العام وباسم الملف zewoo.apk، عشان الملف ميقدرش يودّي حد على أي
+  // حاجة تانية. تحديث الرابط = تعديل سطر واحد في apk.json.
+  if (url.pathname === '/apk' || url.pathname === '/apk-latest') {
+    const ptrUrl = new URL('/apk.json', url.origin);
+    const ptrRes = await env.ASSETS.fetch(new Request(ptrUrl.toString(), { headers: { accept: 'application/json' } }));
+    if (!ptrRes.ok) {
+      return new Response('no apk pointer', { status: 503, headers: { 'cache-control': 'no-store' } });
+    }
+    let target = '';
+    try {
+      target = String((await ptrRes.json()).url || '');
+    } catch {
+      target = '';
+    }
+    if (!/^https:\/\/github\.com\/abdallah5555\/zewoo-build\/releases\/download\/[A-Za-z0-9._-]+\/zewoo\.apk$/.test(target)) {
+      return new Response('bad apk pointer', { status: 500, headers: { 'cache-control': 'no-store' } });
+    }
+    return new Response(null, { status: 302, headers: { location: target, 'cache-control': 'no-store' } });
+  }
+
   const channel = (request.headers.get('expo-channel-name') || 'preview').trim();
   const runtime = (request.headers.get('expo-runtime-version') || '').trim();
   const protocol = (request.headers.get('expo-protocol-version') || '1').trim();

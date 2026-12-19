@@ -1,0 +1,12 @@
+{
+  "version": "0.4.37",
+  "versionCode": 46,
+  "runtimeVersion": "1",
+  "bytes": 105099247,
+  "sha256": "ea16305afaa0b51f4cb28b3cf51a0ec264b6ada1c927e448df96219e707410f4",
+  "built_from_commit": "53c57e301c82aef74f2b7fc8d468cc3e007cff83",
+  "url": "https://github.com/abdallah5555/zewoo-build/releases/download/apk-0.4.37/zewoo.apk",
+  "release": "https://github.com/abdallah5555/zewoo-build/releases/tag/apk-0.4.37",
+  "updated_at": "2026-12-19T13:55:00Z",
+  "note": "لينك ثابت: https://delivery-updates.pages.dev/apk بيحوّل على الـurl ده. لما تنشر APK جديد، عدّل version وversionCode وbytes وsha256 وurl هنا وبس."
+}
