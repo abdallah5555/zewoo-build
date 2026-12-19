@@ -139,7 +139,7 @@ export default function AdminHome() {
       <Tile cardW={halfW} icon="clock" title="قائمة الانتظار" sub="أرقام عايزة التطبيق" href="/admin/waitlist" />
       </View>
       <View style={styles.grid}>
-      <Tile cardW={halfW} icon="user" title="الموزّعين" sub="الكود والناس والمستحق وتم الدفع" href="/admin/distributors" />
+      <Tile cardW={halfW} icon="user" title="الموزّعين" sub="الكود والناس والمستحق" href="/admin/distributors" />
       <View style={{ width: halfW }} />
       </View>
 
