@@ -25,9 +25,16 @@ export function StatRow({ items }: { items: Stat[] }) {
 }
 
 function StatLine({ items }: { items: Stat[] }) {
+  // صف ناقص بيتكمّل بفراغات بنفس العرض، عشان الكارت الوحيد ما يتمددش على
+  // عرض الشاشة ويبان كأنه رقم أهم من التانيين.
+  const padded: (Stat | null)[] = [...items];
+  while (padded.length < 3) padded.push(null);
   return (
     <View style={{ flexDirection: 'row', gap: 10 }}>
-      {items.map((item) => (
+      {padded.map((item, index) =>
+        item === null ? (
+          <View key={`gap-${index}`} style={{ flex: 1 }} />
+        ) : (
         <View
           key={item.label}
           style={{
@@ -41,7 +48,13 @@ function StatLine({ items }: { items: Stat[] }) {
             borderColor: color.line,
             ...shadow.card,
           }}>
-          <Text style={{ fontSize: 24, fontWeight: '800', color: item.tone === 'alert' ? color.danger : color.ink }}>
+          <Text
+            numberOfLines={1}
+            style={{
+              fontSize: String(item.value).length > 6 ? 17 : 24,
+              fontWeight: '800',
+              color: item.tone === 'alert' ? color.danger : color.ink,
+            }}>
             {item.value}
           </Text>
           <Text style={{ fontSize: 11.5, fontWeight: '700', color: color.muted }} numberOfLines={1}>
