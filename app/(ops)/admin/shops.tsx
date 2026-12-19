@@ -7,7 +7,7 @@ import { StatRow } from '../../../src/components/admin/Stats';
 import { SHOP_CATEGORIES } from '../../../src/lib/review';
 import { readableDbError } from '../../../src/lib/messages';
 import { Cell, DataTable } from '../../../src/components/admin/Table';
-import { Badge, Btn, Field, Note } from '../../../src/components/ui';
+import { Badge, Btn, Chip, Field, Note } from '../../../src/components/ui';
 import { Text } from '../../../src/components/Text';
 import { color } from '../../../src/design/tokens';
 import { opsSetShopOpen } from '../../../src/lib/ops';
@@ -22,6 +22,9 @@ const REVIEW: Record<string, { label: string; tone: 'ok' | 'warn' | 'danger' }> 
 export default function AdminShops() {
   const [rows, setRows] = useState<OpsShopRow[]>([]);
   const [search, setSearch] = useState('');
+  // محل تجريبي مش محل حقيقي: بيختفي افتراضيًا، والعدّاد بيقول كام واحد مخفي،
+  // والأوبس تقدر تشيل الفلتر لما تحتاجه.
+  const [showTest, setShowTest] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,17 +54,19 @@ export default function AdminShops() {
     }
   }
 
+  const testCount = rows.filter((row) => row.is_test).length;
+  const shownRows = showTest ? rows : rows.filter((row) => !row.is_test);
   const open = rows.filter((r) => r.is_open).length;
   const pending = rows.filter((r) => r.review_status === 'pending').length;
 
   return (
-    <AdminShell title="المحلات" subtitle={`${rows.length} محل · ${open} فاتح دلوقتي`} actions={<Btn label="تحديث" kind="secondary" small onPress={() => load()} />}>
+    <AdminShell title="المحلات" subtitle={`${shownRows.length} محل · ${open} فاتح دلوقتي${testCount > 0 ? ` · ${testCount} تجريبي مخفي` : ''}`} actions={<Btn label="تحديث" kind="secondary" small onPress={() => load()} />}>
       {error ? <Note tone="danger">{error}</Note> : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         <StatRow
           items={[
-            { label: 'محلات على المنصة', value: rows.length },
+            { label: 'محلات على المنصة', value: shownRows.length },
             { label: 'فاتح دلوقتي', value: open },
             { label: 'مستني المراجعة', value: pending, tone: pending > 0 ? 'alert' : undefined },
           ]}
@@ -75,11 +80,18 @@ export default function AdminShops() {
         <Btn label="دوّر" kind="secondary" onPress={() => load(search)} />
       </View>
 
+      {testCount > 0 ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <Chip label={showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'} active={!showTest} onPress={() => setShowTest((v) => !v)} />
+          <Text12 text={`${testCount} محل تجريبي`} />
+        </View>
+      ) : null}
+
       <DataTable<OpsShopRow>
-        rows={rows}
+        rows={shownRows}
         keyOf={(row) => row.id}
         empty={loading ? 'بتحممّل…' : 'مفيش محلات بالبحث ده.'}
-        footer={<Text12 text={`${rows.length} محل`} />}
+        footer={<Text12 text={`${shownRows.length} محل`} />}
         columns={[
           { key: 'name', label: 'المحل', width: 230, render: (row) => <Cell strong>{row.name}</Cell> },
           { key: 'cat', label: 'النوع', width: 130, render: (row) => <Cell>{(SHOP_CATEGORIES.find((c) => c.id === row.category)?.ar ?? row.category) || ''}</Cell> },

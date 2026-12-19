@@ -19,7 +19,7 @@ export type OpsOrderRow = {
 export type OpsShopRow = {
   id: string; name: string; category: string | null; is_open: boolean; phone: string | null;
   address_text: string | null; review_status: string; rating_avg: number; rating_count: number;
-  orders_count: number; products_count: number; members_count: number; created_at: string;
+  orders_count: number; products_count: number; members_count: number; is_test?: boolean; created_at: string;
 };
 
 export type OpsCourierRow = {
