@@ -459,12 +459,15 @@ export default function CustomerHome() {
         </>
       ) : null}
 
-      <SectionTitle action={<Tap onPress={() => router.push('/offers' as never)}><View style={{ paddingVertical: 12, paddingHorizontal: 6 }}><Text style={[T.small, { color: color.primary }]}>كل العروض</Text></View></Tap>}>
-        عروض النهاردة
-      </SectionTitle>
-      {onOffer.length === 0 ? (
-        <P muted style={text}>مفيش عرض شغال دلوقتي، والمحلات تحت كلها شغالة.</P>
-      ) : (
+      {onOffer.length === 0 && best.length === 0 && fresh.length === 0 ? (
+        <P muted style={text}>مفيش محلات في منطقتك لسه، بنجهزلك.</P>
+      ) : null}
+      {onOffer.length > 0 ? (
+        <SectionTitle action={<Tap onPress={() => router.push('/offers' as never)}><View style={{ paddingVertical: 12, paddingHorizontal: 6 }}><Text style={[T.small, { color: color.primary }]}>كل العروض</Text></View></Tap>}>
+          عروض النهاردة
+        </SectionTitle>
+      ) : null}
+      {onOffer.length === 0 ? null : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
           {onOffer.map((product) => {
             const before = Number(product.compare_price_cents ?? 0);
@@ -505,10 +508,8 @@ export default function CustomerHome() {
       )}
       <AdCarousel slotKey="home_carousel" />
 
-      <SectionTitle>الأكتر مبيعاً</SectionTitle>
-      {best.length === 0 ? (
-        <P muted style={text}>لسه مفيش حاجات معروضة.</P>
-      ) : (
+      {best.length > 0 ? <SectionTitle>الأكتر مبيعاً</SectionTitle> : null}
+      {best.length === 0 ? null : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
           {best.map((product) => (
             <Tap key={product.id} onPress={() => router.push(`/shop/${product.shop_id}`)}>
@@ -539,10 +540,8 @@ export default function CustomerHome() {
         </ScrollView>
       )}
 
-      <SectionTitle>جديد</SectionTitle>
-      {fresh.length === 0 ? (
-        <P muted style={text}>لسه مفيش جديد النهاردة.</P>
-      ) : (
+      {fresh.length > 0 ? <SectionTitle>جديد</SectionTitle> : null}
+      {fresh.length === 0 ? null : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
           {fresh.map((product) => (
             <Tap key={product.id} onPress={() => router.push(`/shop/${product.shop_id}`)}>

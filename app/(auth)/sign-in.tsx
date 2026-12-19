@@ -79,7 +79,16 @@ export default function SignIn() {
     !busy;
 
   async function onSubmit() {
-    if (!canSubmit) return;
+    if (busy) return;
+    // الزرار مش مقفول: لو البيانات ناقصة بيقول إيه الناقص، بدل ما يسكت.
+    if (byEmail ? !identifier.includes('@') : normalizePhone(identifier) === null) {
+      setError(byEmail ? 'اكتب الإيميل الأول' : 'اكتب رقم موبايل صح الأول (٠١…)');
+      return;
+    }
+    if (password.length === 0) {
+      setError('اكتب كلمة المرور');
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -308,10 +317,10 @@ export default function SignIn() {
             {error ? <Text style={[styles.error, text]}>{error}</Text> : null}
 
             <TouchableOpacity
-              style={[styles.button, !canSubmit && styles.buttonDisabled]}
-              disabled={!canSubmit}
+              style={[styles.button, busy && styles.buttonDisabled]}
+              disabled={busy}
               onPress={onSubmit}>
-              <Text style={[styles.buttonText, !canSubmit && styles.buttonTextDisabled]}>
+              <Text style={[styles.buttonText, busy && styles.buttonTextDisabled]}>
                 {busy ? t('signingIn') : t('signIn')}
               </Text>
             </TouchableOpacity>

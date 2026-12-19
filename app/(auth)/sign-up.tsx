@@ -186,6 +186,10 @@ export default function SignUp() {
       else if (fullName.trim().length <= 1) setError(t('needFullName'));
       else if (password.length < 6) setError(t('needPassword'));
       else if (!recoveryOk) setError(t('recoveryCodeNeeded'));
+      // «جيت عن طريق» شرط في canSubmit، وكان مفيش فرع بيقول كده — فالمستخدم
+      // بيدوس الزرار ومفيش أي حاجة بتحصل ولا رسالة. دلوقتي بيقول له يختار.
+      else if (!cameDirect && distributorCode.trim().length === 0)
+        setError('اختار الأول: عندك كود موزّع، ولا معرفش حد');
       return;
     }
     setBusy(true);

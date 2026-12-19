@@ -13,7 +13,8 @@ export function HelpLink({ slug, text }: { slug: string; text: string }) {
   const { text: dirText } = useI18n();
   return (
     <Pressable onPress={() => router.push(`/help?slug=${slug}` as never)} hitSlop={8}>
-      <Text style={[dirText, { color: color.muted, fontSize: 13, textDecorationLine: 'underline' }]}>{text}</Text>
+      {/* من غير خط تحت: الخط كان بيبان كأنه شرطة زايدة بعد علامة الاستفهام. */}
+      <Text style={[dirText, { color: color.primary, fontSize: 13, fontWeight: '700' }]}>{text}</Text>
     </Pressable>
   );
 }

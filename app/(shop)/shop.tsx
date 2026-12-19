@@ -219,9 +219,12 @@ export default function ShopHome() {
           </View>
         </View>
       }>
+      {/* زرار ببرواز، مش نص أحمر سايح: «ghost» كان بيطلع سطر أحمر من غير
+          أي شكل، فكان بيقرا كأنه رسالة خطأ مش زرار. */}
       <Btn
-        kind="ghost"
+        kind="secondary"
         small
+        icon="bell"
         label={t('shopKeepAliveTitle')}
         onPress={() => router.push('/shop-keep-alive' as never)}
       />

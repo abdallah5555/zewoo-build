@@ -14,6 +14,7 @@ import { legacyPhoneEmail, looksLikePhone, phoneLoginEmail } from './phone';
 import { clearShortCache, shared } from './memo';
 import { getRemember, setRemember } from './remember';
 import type { RoleId, SignupRole } from './roles';
+import { clearStoredBasket } from './basket';
 import { supabase } from './supabase';
 
 export type Profile = {
@@ -250,6 +251,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async ({ phone, password, fullName, role }: SignUpInput) => {
       const email = phoneLoginEmail(phone);
       if (!email) throw new Error('PHONE_INVALID');
+      // حساب جديد على جهاز كان فيه سلة حد تاني: السلة والعنوان بيتشالوا قبل
+      // ما الحساب يتعمل، عشان الجديد ما يبدأش بعنوان مش بتاعه.
+      await clearStoredBasket();
 
       const { data: free, error: freeError } = await supabase.rpc('phone_available', {
         p_phone: phone,
@@ -289,6 +293,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
+    // الخروج بيمسح السلة والعنوان من الجهاز: مش معقول اللي داخل بعده يشوف
+    // عنوان اللي خرج، ولا يقدر يطلب عليه.
+    await clearStoredBasket();
     setProfile(null);
   }, []);
 

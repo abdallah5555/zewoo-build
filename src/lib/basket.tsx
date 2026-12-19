@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { productPrepMinutes, type Product, type Shop } from './shops';
+import { supabase } from './supabase';
 
 export type BasketLine = {
   product_id: string;
@@ -29,7 +30,19 @@ export type BasketLine = {
 
 export type DeliveryAddress = { text: string; lat: number; lng: number };
 
-type StoredBasket = { lines: BasketLine[]; address: DeliveryAddress | null };
+/**
+ * السلة والعنوان محفوظين على الجهاز، فلازم يكونوا مربوطين بحساب واحد بعينه.
+ * من غير `owner` أي حد بيدخل بعد تسجيل الخروج بيشوف عنوان اللي قبله ويقدر
+ * يطلب عليه — ده تسريب خصوصية، مش راحة.
+ */
+type StoredBasket = { lines: BasketLine[]; address: DeliveryAddress | null; owner?: string | null };
+
+const OWNER_KEY = 'delivery.basket.owner';
+
+/** بيمسح السلة والعنوان من الجهاز. بيتنادى عند تسجيل الخروج وإنشاء حساب. */
+export async function clearStoredBasket() {
+  await AsyncStorage.multiRemove([KEY, OWNER_KEY]).catch(() => undefined);
+}
 
 type BasketValue = {
   lines: BasketLine[];
@@ -56,13 +69,36 @@ export function BasketProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<BasketLine[]>([]);
   const [address, setAddressState] = useState<DeliveryAddress | null>(null);
   const [ready, setReady] = useState(false);
+  // صاحب السلة المحفوظة. السلة بتتحفظ بالحساب، مش بالمتصفح.
+  const [ownerId, setOwnerId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(KEY)
-      .then((raw) => {
-        if (!active || !raw) return;
+    (async () => {
+      const session = await supabase.auth.getSession().catch(() => null);
+      const uid = session?.data?.session?.user?.id ?? null;
+      if (!active) return;
+      setOwnerId(uid);
+      let raw: string | null = null;
+      try {
+        raw = await AsyncStorage.getItem(KEY);
+      } catch {
+        raw = null;
+      }
+      if (!active) return;
+      if (!raw) {
+        setReady(true);
+        return;
+      }
+      try {
         const parsed = JSON.parse(raw) as StoredBasket;
+        // سلة محفوظة لحساب تاني: تتشال، مش تظهر لحد تاني. ده عنوان حد تاني،
+        // ومش من حقه يتعرض ولا يتطلب عليه.
+        if (parsed.owner && uid && parsed.owner !== uid) {
+          await clearStoredBasket();
+          if (active) setReady(true);
+          return;
+        }
         // السلة محفوظة على الجهاز، وسلة قديمة ممكن يكون فيها كمية بكسر (5.5 من
         // نسخة كانت بتوزن). السيرفر بيرفضها بـ«invalid input syntax for type
         // integer» والعميل بيتقفل قبل الدفع. فبنصلّحها هنا مرة واحدة.
@@ -75,11 +111,11 @@ export function BasketProvider({ children }: { children: ReactNode }) {
           );
         }
         if (parsed.address && typeof parsed.address.lat === 'number') setAddressState(parsed.address);
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (active) setReady(true);
-      });
+      } catch {
+        // سلة تالفة: بتتجاهل، والمستخدم بيبدأ من غيرها.
+      }
+      if (active) setReady(true);
+    })();
     return () => {
       active = false;
     };
@@ -87,9 +123,10 @@ export function BasketProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!ready) return;
-    const payload: StoredBasket = { lines, address };
+    const payload: StoredBasket = { lines, address, owner: ownerId };
     AsyncStorage.setItem(KEY, JSON.stringify(payload)).catch(() => undefined);
-  }, [lines, address, ready]);
+    AsyncStorage.setItem(OWNER_KEY, ownerId ?? '').catch(() => undefined);
+  }, [lines, address, ready, ownerId]);
 
   const addLine = useCallback((product: Product, shop: Shop) => {
     setLines((current) => {
