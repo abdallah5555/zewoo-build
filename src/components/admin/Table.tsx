@@ -53,7 +53,9 @@ export function DataTable<T>({
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150 }}>{titleCol.render(row)}</View>
                   {secondCol ? secondCol.render(row) : null}
-                  {actionCol ? actionCol.render(row) : null}
+                  {actionCol ? (
+                    <View style={{ flexShrink: 1, flexGrow: 0, flexWrap: 'wrap' }}>{actionCol.render(row)}</View>
+                  ) : null}
                 </View>
                 <View style={{ gap: 4, marginTop: 6 }}>
                   {body.map((col) => (
