@@ -628,13 +628,14 @@ export default function OpsScreen() {
       {/* الشريحة قعدة جوّه صف الشرايط نفسه. أول مرة حطّيتها في غلاف
           flexDirection: row جوّه الصف، الغلاف أخد عرض المحتوى وانهار على عمود
           حرف ورا حرف — الشيب لازم يبقى ابن الصف مباشرة عشان ياخد ٤٧٪ زي أخواته. */}
+      {/* مش رقم KPI: ده مفتاح عرض. شكل شيب صغير بعين مفتوحة/مقفولة، عشان
+          اللي بيبص يعرف إنه بيتدوس، وميتلخبطش مع الأرقام اللي جنبه. */}
       {hiddenTestOrders + hiddenTestLedger > 0 ? (
-        <StatChip
-          label={showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'}
-          value={hiddenTestOrders + hiddenTestLedger}
-          active={!showTest}
-          onPress={() => setShowTest((v) => !v)}
-        />
+        <Tap onPress={() => setShowTest((v) => !v)} style={styles.testChip} accessibilityLabel="إظهار أو إخفاء أوردرات التجربة">
+          <Icon name={showTest ? 'eye' : 'eyeOff'} size={15} color={color.muted} />
+          <Text style={styles.testChipText}>{showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'}</Text>
+          <Text style={styles.testChipValue}>{hiddenTestOrders + hiddenTestLedger}</Text>
+        </Tap>
       ) : null}
           {/* أرقام لسه ما اتأكدتش: مش شرط على العميل (قراره ٧٣)، بس الإدارة
               لازم تشوفها. الدوسة بتودي لقايمة العملاء مفلترة على اللي لسه. */}
@@ -1648,6 +1649,20 @@ const styles = StyleSheet.create({
   page: { width: '100%', maxWidth: 1040, alignSelf: 'center' },
   queueRow: { gap: 6, borderTopWidth: 1, borderTopColor: color.line, paddingTop: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
+  testChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: color.line,
+    backgroundColor: color.surface,
+    alignSelf: 'center',
+  },
+  testChipText: { fontSize: 11.5, fontWeight: '700', color: color.muted },
+  testChipValue: { fontSize: 12.5, fontWeight: '800', color: color.ink },
   gap: { height: 14 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'flex-start' },
   gridItem: { flexGrow: 1, flexBasis: 320, maxWidth: 520 },

@@ -36,7 +36,9 @@ export type IconName =
   | 'grid'
   | 'sparkle'
   | 'megaphone'
-  | 'scooter';
+  | 'scooter'
+  | 'eye'
+  | 'eyeOff';
 
 const U = 24;
 
@@ -116,6 +118,25 @@ export function Icon({
   let body: React.ReactNode = null;
 
   switch (name) {
+    // عين مفتوحة/مقفولة لشريحة «التجريبي»: نفس شبكة الـ24 ونفس الوزن،
+    // عشان تبان من عيلة الأيقونات التانية ومش إيموجي غريب وسط الشاشة.
+    case 'eye':
+      body = (
+        <>
+          {box(20, 14, 2, 5, 7, 'eye')}
+          {dot(6, 9, 9, 'eyeP')}
+        </>
+      );
+      break;
+    case 'eyeOff':
+      body = (
+        <>
+          {box(20, 14, 2, 5, 7, 'eye')}
+          {dot(6, 9, 9, 'eyeP')}
+          {bar(2, 24, 11, 0, 45, 'eyeS')}
+        </>
+      );
+      break;
     case 'home':
       body = (
         <>
