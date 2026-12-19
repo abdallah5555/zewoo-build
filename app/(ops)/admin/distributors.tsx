@@ -147,6 +147,9 @@ export default function AdminDistributors() {
     setTimeout(() => setLinkCopied((current) => (current === tag ? null : current)), 2000);
   }
 
+  /** النسخ بيشتغل على الويب بس — على التطبيق مفيش clipboard، فبنعرض زرار الإرسال لوحده. */
+  const canCopy = Platform.OS === 'web';
+
   async function copyText(value: string, tag: string) {
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -243,7 +246,9 @@ export default function AdminDistributors() {
             {joinLink(created)}
           </Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Btn label={linkCopied === 'new' ? 'اتنسخ' : 'انسخ اللينك'} kind="secondary" small onPress={() => copyText(joinLink(created), 'new')} />
+            {canCopy ? (
+              <Btn label={linkCopied === 'new' ? 'اتنسخ' : 'انسخ اللينك'} kind="secondary" small onPress={() => copyText(joinLink(created), 'new')} />
+            ) : null}
             <Btn label="ابعته على واتساب" small onPress={() => shareLink(created)} />
           </View>
         </Card>
@@ -285,12 +290,14 @@ export default function AdminDistributors() {
               {joinLink(d.code)}
             </Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Btn
-                label={linkCopied === d.id ? 'اتنسخ' : 'انسخ اللينك'}
-                kind="secondary"
-                small
-                onPress={() => copyText(joinLink(d.code), d.id)}
-              />
+              {canCopy ? (
+                <Btn
+                  label={linkCopied === d.id ? 'اتنسخ' : 'انسخ اللينك'}
+                  kind="secondary"
+                  small
+                  onPress={() => copyText(joinLink(d.code), d.id)}
+                />
+              ) : null}
               <Btn label="ابعته على واتساب" small onPress={() => shareLink(d.code)} />
             </View>
           </View>
