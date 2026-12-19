@@ -243,6 +243,9 @@ export default function OpsScreen() {
     ? review.shops.filter((shop) => shop.is_test).length + review.couriers.filter((courier) => courier.is_test).length
     : 0;
   const unverifiedShown = showTest ? unverifiedRows : unverifiedRows.filter((row) => !row.is_test);
+  // المناديب: التجريبي مخفي افتراضيًا زي كل حاجة تانية (قرار ١:٣٨ ص).
+  const couriersShown = showTest ? (board?.couriers ?? []) : (board?.couriers ?? []).filter((courier) => !courier.is_test);
+  const hiddenTestCouriers = (board?.couriers.length ?? 0) - couriersShown.length;
   const hiddenTestUnverified = unverifiedRows.length - unverifiedShown.length;
   const waitingDecision =
     (reviewShown?.couriers.length ?? 0) + (reviewShown?.shops.length ?? 0) + (reviewShown?.resets.length ?? 0);
@@ -587,7 +590,7 @@ export default function OpsScreen() {
     );
   }
 
-  const available = board.couriers.filter((courier) => courier.is_available);
+  const available = couriersShown.filter((courier) => courier.is_available);
 
   return (
     <Screen
@@ -650,11 +653,11 @@ export default function OpsScreen() {
           حرف ورا حرف — الشيب لازم يبقى ابن الصف مباشرة عشان ياخد ٤٧٪ زي أخواته. */}
       {/* مش رقم KPI: ده مفتاح عرض. شكل شيب صغير بعين مفتوحة/مقفولة، عشان
           اللي بيبص يعرف إنه بيتدوس، وميتلخبطش مع الأرقام اللي جنبه. */}
-      {hiddenTestOrders + hiddenTestLedger + hiddenTestHealth + hiddenTestReview + hiddenTestUnverified > 0 ? (
+      {hiddenTestOrders + hiddenTestLedger + hiddenTestHealth + hiddenTestReview + hiddenTestUnverified + hiddenTestCouriers > 0 ? (
         <Tap onPress={() => setShowTest((v) => !v)} style={styles.testChip} accessibilityLabel="إظهار أو إخفاء أوردرات التجربة">
           <Icon name={showTest ? 'eye' : 'eyeOff'} size={15} color={color.muted} />
           <Text style={styles.testChipText}>{showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'}</Text>
-          <Text style={styles.testChipValue}>{hiddenTestOrders + hiddenTestLedger + hiddenTestHealth + hiddenTestReview + hiddenTestUnverified}</Text>
+          <Text style={styles.testChipValue}>{hiddenTestOrders + hiddenTestLedger + hiddenTestHealth + hiddenTestReview + hiddenTestUnverified + hiddenTestCouriers}</Text>
         </Tap>
       ) : null}
           {/* أرقام لسه ما اتأكدتش: مش شرط على العميل (قراره ٧٣)، بس الإدارة
@@ -1549,7 +1552,7 @@ export default function OpsScreen() {
 
       <View style={styles.gap} />
       {focus === null ? (() => {
-        const working = board.couriers.filter((courier) => roster[courier.profile_id]?.approved === true);
+        const working = couriersShown.filter((courier) => roster[courier.profile_id]?.approved === true);
         return (
           <>
       <H2 style={[text, styles.sectionHead]}>{`${t('couriersTitle')} · ${working.length}`}</H2>

@@ -35,6 +35,7 @@ export type OpsRoad = {
 };
 
 export type OpsCourier = {
+  is_test?: boolean;
   profile_id: string;
   name: string;
   is_available: boolean;
