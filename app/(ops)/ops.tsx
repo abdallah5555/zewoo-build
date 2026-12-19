@@ -263,6 +263,9 @@ export default function OpsScreen() {
   // يطابق اللي تحت بالظبط.
   const ledgerShown = showTest ? ledger : ledger.filter((row) => !row.is_test);
   const hiddenTestLedger = ledger.length - ledgerShown.length;
+  // الشهادة الصحية بنفس القاعدة (قرار ١:١٧ ص): العدّاد والليستة للحقيقي بس.
+  const healthShown = showTest ? healthRows : healthRows.filter((row) => !row.is_test);
+  const hiddenTestHealth = healthRows.length - healthShown.length;
 
 
   // كل نداء في اللوحة بيمشي بسقف زمني. الطلب اللي بيعلّق (شبكة، أو قفل صفوف
@@ -630,11 +633,11 @@ export default function OpsScreen() {
           حرف ورا حرف — الشيب لازم يبقى ابن الصف مباشرة عشان ياخد ٤٧٪ زي أخواته. */}
       {/* مش رقم KPI: ده مفتاح عرض. شكل شيب صغير بعين مفتوحة/مقفولة، عشان
           اللي بيبص يعرف إنه بيتدوس، وميتلخبطش مع الأرقام اللي جنبه. */}
-      {hiddenTestOrders + hiddenTestLedger > 0 ? (
+      {hiddenTestOrders + hiddenTestLedger + hiddenTestHealth > 0 ? (
         <Tap onPress={() => setShowTest((v) => !v)} style={styles.testChip} accessibilityLabel="إظهار أو إخفاء أوردرات التجربة">
           <Icon name={showTest ? 'eye' : 'eyeOff'} size={15} color={color.muted} />
           <Text style={styles.testChipText}>{showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'}</Text>
-          <Text style={styles.testChipValue}>{hiddenTestOrders + hiddenTestLedger}</Text>
+          <Text style={styles.testChipValue}>{hiddenTestOrders + hiddenTestLedger + hiddenTestHealth}</Text>
         </Tap>
       ) : null}
           {/* أرقام لسه ما اتأكدتش: مش شرط على العميل (قراره ٧٣)، بس الإدارة
@@ -740,15 +743,15 @@ export default function OpsScreen() {
 
       {/* الشهادة الصحية: مطابخ البيت اللي مهلة شهادتها خلصت أو قربت تخلص أو
           شهادتها اترفضت. قراية بس — القرار قراره، ومفيش أي إيقاف بيتعمل من هنا. */}
-      {!helpOnly && healthRows.filter((row) => row.health?.required && row.health?.grace_ends_on && !row.health?.has_certificate).length > 0 ? (
+      {!helpOnly && healthShown.filter((row) => row.health?.required && row.health?.grace_ends_on && !row.health?.has_certificate).length > 0 ? (
         <Card>
           <H2 style={text}>
-            {`الشهادة الصحية · ${healthRows.filter((row) => row.health?.required && row.health?.grace_ends_on && !row.health?.has_certificate).length}`}
+            {`الشهادة الصحية · ${healthShown.filter((row) => row.health?.required && row.health?.grace_ends_on && !row.health?.has_certificate).length}`}
           </H2>
           <P muted style={text}>
             مطابخ بيتية متوافق عليها ولسه من غير شهادة صحية. بعد المهلة بتوقف استقبال أوردرات جديدة، وصفحتها وأوردراتها الشغالة بتكمّل. المطابخ اللي لسه في المراجعة مش هنا — مهلتها بتبدأ من الموافقة.
           </P>
-          {healthRows
+          {healthShown
             .filter((row) => row.health?.required && !row.health?.has_certificate)
             .map((row) => {
               const days = row.health?.days_left;

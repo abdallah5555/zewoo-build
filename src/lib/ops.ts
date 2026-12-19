@@ -383,6 +383,7 @@ export type HealthRow = {
   grace_ends_on: string | null;
   days_left: number | null;
   health: HealthState;
+  is_test?: boolean;
 };
 
 export async function opsHealthCertificates(): Promise<HealthRow[]> {
