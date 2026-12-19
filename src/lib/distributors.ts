@@ -179,3 +179,19 @@ export async function distributorMyFlags(): Promise<MyFlags> {
   if (error) throw new Error(error.message);
   return data as MyFlags;
 }
+
+/**
+ * لينك الدخول اللي الموزّع بيبعته لناسه. الصيغة مكتوبة في مكان واحد بس،
+ * فلو اتغيّرت يوم ما، بتتغيّر لكل الشاشات مع بعض.
+ */
+export function joinLink(code: string): string {
+  return `https://zewoo.pages.dev/join?code=${encodeURIComponent(code)}`;
+}
+
+/**
+ * نص الرسالة اللي بتتبعت مع اللينك. الموزّع بيدوس زرار واحد ويبعتها،
+ * مش بيكتب الصيغة بإيده ولا بيفكر فيها.
+ */
+export function joinInviteText(code: string): string {
+  return `دي لينك تطبيق زيو دليفري. نزّله وسجل بنفس رقمك، واكتب الكود ${code} في أول شاشة:\n${joinLink(code)}`;
+}

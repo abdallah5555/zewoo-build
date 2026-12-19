@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { View } from 'react-native';
+import { Linking, Platform, Share, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
 import { AdminShell, Kpi } from '../../../src/components/admin/AdminShell';
@@ -9,7 +9,7 @@ import { color } from '../../../src/design/tokens';
 import { egp } from '../../../src/lib/format';
 import { readableDbError } from '../../../src/lib/messages';
 import { bpsPercent } from '../../../src/lib/fleet';
-import { opsDistributors, opsDistributorAddByPhone, opsDistributorLookupPhone, opsMarkDistributorPaid, opsUpdateDistributor, type OpsDistributor, type DistributorPhoneLookup } from '../../../src/lib/distributors';
+import { joinInviteText, joinLink, opsDistributors, opsDistributorAddByPhone, opsDistributorLookupPhone, opsMarkDistributorPaid, opsUpdateDistributor, type OpsDistributor, type DistributorPhoneLookup } from '../../../src/lib/distributors';
 
 /** الموزّعين: كل واحد بكوده ونسبته وناسه ومستحقه، وزر «تم الدفع». */
 export default function AdminDistributors() {
@@ -29,6 +29,8 @@ export default function AdminDistributors() {
   // صاحب الرقم قبل التحويل: الاسم والحالة. مفيش تحويل قبل ما الأوبس تشوفهم.
   const [lookup, setLookup] = useState<DistributorPhoneLookup | null>(null);
   const [linkCopied, setLinkCopied] = useState<string | null>(null);
+  // كود الموزّع اللي اتعمل دلوقتي — اللينك بيظهر في نفس المكان، مش تحت في آخر الصفحة.
+  const [created, setCreated] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -130,6 +132,7 @@ export default function AdminDistributors() {
       setNewName('');
       setLookup(null);
       setNotice(`اتعمل موزّع بكود ${created.code}`);
+      setCreated(created.code);
       await load();
     } catch (caught) {
       setError(readableDbError((caught as Error).message));
@@ -138,18 +141,44 @@ export default function AdminDistributors() {
     }
   }
 
-  function joinLink(code: string): string {
-    return `https://zewoo.pages.dev/join?code=${encodeURIComponent(code)}`;
+  /** «اتنسخ» بتفضل ظاهرة ثانيتين وبعدها ترجع، عشان تبان إنها حصلت فعلًا. */
+  function flashCopied(tag: string) {
+    setLinkCopied(tag);
+    setTimeout(() => setLinkCopied((current) => (current === tag ? null : current)), 2000);
   }
 
   async function copyText(value: string, tag: string) {
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard) {
         await navigator.clipboard.writeText(value);
-        setLinkCopied(tag);
+        flashCopied(tag);
       }
     } catch {
       setLinkCopied(null);
+    }
+  }
+
+  /**
+   * زرار واحد يبعت اللينك: على الموبايل بيفتح شيت المشاركة (واتساب وغيره)،
+   * وعلى الويب بنفتح واتساب بالنص جاهز. مفيش كتابة بإيد.
+   */
+  async function shareLink(code: string) {
+    const message = joinInviteText(code);
+    try {
+      if (Platform.OS === 'web') {
+        const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { share?: (d: { title?: string; text?: string }) => Promise<void> }) : null;
+        if (nav?.share) {
+          await nav.share({ title: 'زيو دليفري', text: message });
+          return;
+        }
+        if (typeof window !== 'undefined') {
+          window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+        }
+        return;
+      }
+      await Share.share({ message });
+    } catch {
+      // المستخدم قفل شيت المشاركة — مش خطأ.
     }
   }
 
@@ -205,6 +234,21 @@ export default function AdminDistributors() {
         )}
       </Card>
 
+      {/* بعد التحويل: الكود واللينك وزرار الإرسال في نفس المكان، عشان عبدالله
+          يعمل الموزّع ويبعتله اللينك من غير ما ينزل يدوّر عليه تحت. */}
+      {created ? (
+        <Card>
+          <Text style={{ fontSize: 13, fontWeight: '800', color: color.ink }}>اتعمل موزّع بكود {created} — ابعتله اللينك</Text>
+          <Text selectable style={{ fontSize: 12.5, fontWeight: '700', color: color.primaryDark }} numberOfLines={2}>
+            {joinLink(created)}
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Btn label={linkCopied === 'new' ? 'اتنسخ' : 'انسخ اللينك'} kind="secondary" small onPress={() => copyText(joinLink(created), 'new')} />
+            <Btn label="ابعته على واتساب" small onPress={() => shareLink(created)} />
+          </View>
+        </Card>
+      ) : null}
+
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         <Kpi label="موزّعين" value={String(rows.length)} hint="كود لكل واحد" />
         <Kpi label="مستحق" value={egp(totalDue)} hint="يبدأ ١ مارس" tone="owed" />
@@ -240,12 +284,15 @@ export default function AdminDistributors() {
             <Text selectable style={{ fontSize: 12.5, fontWeight: '700', color: color.primaryDark }} numberOfLines={2}>
               {joinLink(d.code)}
             </Text>
-            <Btn
-              label={linkCopied === d.id ? 'اتنسخ' : 'انسخ اللينك'}
-              kind="secondary"
-              small
-              onPress={() => copyText(joinLink(d.code), d.id)}
-            />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Btn
+                label={linkCopied === d.id ? 'اتنسخ' : 'انسخ اللينك'}
+                kind="secondary"
+                small
+                onPress={() => copyText(joinLink(d.code), d.id)}
+              />
+              <Btn label="ابعته على واتساب" small onPress={() => shareLink(d.code)} />
+            </View>
           </View>
 
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
