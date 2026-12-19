@@ -5,9 +5,10 @@ import { useLocalSearchParams } from 'expo-router';
 import { Btn, Card, H1, Loading, Note, P, Screen } from '../../src/components/ui';
 import { Text } from '../../src/components/Text';
 import { color } from '../../src/design/tokens';
+import { APK_URL } from '../../src/components/DownloadPage';
 import { distributorNameByCode } from '../../src/lib/distributors';
 
-const APK_URL = 'https://zewoo.pages.dev/apk';
+
 
 /**
  * صفحة لينك الموزّع: بتتعرض في المتصفح قبل ما التطبيق يتثبت، فمفيش أي حاجة

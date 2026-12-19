@@ -14,11 +14,13 @@ import { color, space } from '../design/tokens';
  * «zewoo.apk» والـrelease دايماً latest — يعني الرابط بيخدم أحدث نسخة للأبد.
  */
 
-export const APK_URL: string = 'https://github.com/abdallah5555/zewoo-app/releases/latest/download/zewoo.apk';
+// الرابط ده بيتحوّل (302) على ريبو الإصدارات وبيرجّع أحدث APK. متحطّهوش
+// على دومين التطبيق نفسه: /apk هناك مسار جوّه الـSPA، مش ملف.
+export const APK_URL: string = 'https://delivery-updates.pages.dev/apk';
 
 // حجم آخر نسخة بالبايت (0.4.14 universal، مقاس من الملف المنشور نفسه).
 // 0 معناها «مش معروف» — وساعتها السطر بيتشالش بدل ما يقول رقم غلط.
-const APK_BYTES = 105021423;
+const APK_BYTES = 105099247;
 
 function arabicSize(bytes: number): string | null {
   if (!bytes || bytes <= 0) return null;
