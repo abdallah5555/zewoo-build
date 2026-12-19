@@ -468,6 +468,29 @@ export async function opsOrderCash(orderId: string): Promise<OrderCash> {
   };
 }
 
+/** قرار الأوبس التالت: دين على العميل (المندوب ياخد الأكل، مفيش تعويض من المنصة). */
+export async function opsResolveCustomerDebt(orderId: string, note: string): Promise<void> {
+  const { error } = await supabase.rpc('ops_resolve_customer_debt', {
+    p_order_id: orderId,
+    p_note: note,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** شرطين عبدالله لقرار الدين: صورة الأكل، وتأكيد المحل إنه رفض يستلم. */
+export async function opsCantReachEvidence(
+  orderId: string,
+): Promise<{ photo: boolean; refused: boolean }> {
+  const { data, error } = await supabase
+    .from('orders')
+    .select('cant_reach_photo_path, return_refused_at')
+    .eq('id', orderId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  const row = (data ?? {}) as { cant_reach_photo_path?: string | null; return_refused_at?: string | null };
+  return { photo: !!row.cant_reach_photo_path, refused: !!row.return_refused_at };
+}
+
 /** قرار الأوبس في «المندوب مش قادر يوصّل» (0321). */
 export async function opsResolveCantReach(
   orderId: string,

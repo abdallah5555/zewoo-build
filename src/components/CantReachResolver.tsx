@@ -6,7 +6,7 @@ import { Text } from './Text';
 import { useI18n } from '../lib/i18n';
 import { egp } from '../lib/format';
 import { readableDbError } from '../lib/messages';
-import { opsOrderCash, opsResolveCantReach, type OrderCash } from '../lib/ops';
+import { opsCantReachEvidence, opsOrderCash, opsResolveCantReach, opsResolveCustomerDebt, type OrderCash } from '../lib/ops';
 
 /**
  * قرار الأوبس في «المندوب مش قادر يوصّل» (0321).
@@ -28,6 +28,8 @@ export function CantReachResolver({
   const [cash, setCash] = useState<OrderCash | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // الشرطين الإجباريين على السيرفر: صورة الأكل وتأكيد المحل.
+  const [evidence, setEvidence] = useState<{ photo: boolean; refused: boolean } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -41,7 +43,25 @@ export function CantReachResolver({
     return () => {
       alive = false;
     };
+    opsCantReachEvidence(orderId)
+      .then((row) => {
+        if (alive) setEvidence(row);
+      })
+      .catch(() => undefined);
   }, [orderId]);
+
+  async function resolveDebt() {
+    setBusy('debt');
+    setError(null);
+    try {
+      await opsResolveCustomerDebt(orderId, 'دين على العميل — المندوب خد الأكل');
+      onDone?.('return_to_shop');
+    } catch (e: any) {
+      setError(readableDbError(e?.message ?? 'مش نفع'));
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function resolve(decision: 'return_to_shop' | 'deliver_tomorrow') {
     setBusy(decision);
@@ -66,6 +86,27 @@ export function CantReachResolver({
       ) : (
         <P muted style={text}>بقرا الفلوس…</P>
       )}
+      {evidence && (!evidence.photo || !evidence.refused) ? (
+        <Note tone="warn">
+          {`قرار الدين مقفول لحد ما الشرطين يتموا: ${
+            !evidence.photo ? 'صورة الأكل من المندوب' : ''
+          }${!evidence.photo && !evidence.refused ? ' و' : ''}${
+            !evidence.refused ? 'تأكيد المحل إنه رفض يستلم' : ''
+          }.`}
+        </Note>
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Btn
+            small
+            kind="danger"
+            label="دين على العميل"
+            busy={busy === 'debt'}
+            disabled={!evidence || !evidence.photo || !evidence.refused}
+            onPress={resolveDebt}
+          />
+        </View>
+      </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}>
           <Btn
