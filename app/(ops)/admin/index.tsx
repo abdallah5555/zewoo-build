@@ -23,14 +23,14 @@ function Tile({ icon, title, sub, href }: TileProps) {
   return (
     <Tap onPress={() => router.push(href as never)}>
       <View style={styles.tile}>
-        <View style={styles.tileText}>
-          <Text style={styles.tileTitle}>{title}</Text>
-          <Text style={styles.tileSub}>{sub}</Text>
+        <View style={styles.tileTop}>
+          <View style={styles.tileIcon}>
+            <Icon name={icon} size={16} color={color.primaryDark} />
+          </View>
+          <Icon name="chevron" size={14} color={color.faint} />
         </View>
-        <View style={styles.tileIcon}>
-          <Icon name={icon} size={18} color={color.primaryDark} />
-        </View>
-        <Icon name="chevron" size={15} color={color.faint} />
+        <Text style={styles.tileTitle}>{title}</Text>
+        <Text style={styles.tileSub}>{sub}</Text>
       </View>
     </Tap>
   );
@@ -105,27 +105,35 @@ export default function AdminHome() {
       <BigButton icon="orders" title="الطلبات" sub="كل الأوردرات بالبحث والفلترة" href="/admin/orders" />
 
       <Text style={styles.groupTitle}>الفلوس</Text>
+      <View style={styles.grid}>
       <Tile icon="user" title="ديون العملاء" sub="اللي مردوش بعد الكاش، وبيتحصل على أوردرين" href="/admin/debts" />
       <Tile icon="wallet" title="طلبات الدفع بالتحويل" sub="التحويلات اللي محتاجة تأكيد" href="/admin/money" />
       <Tile icon="clock" title="اشتراك المحلات" sub="السعر والفاتورة الشهرية" href="/admin/subscriptions" />
+      </View>
 
       <Text style={styles.groupTitle}>التشغيل</Text>
+      <View style={styles.grid}>
       <Tile icon="pin" title="المناطق والمواعيد" sub="السقف النقدي ومواعيد التشغيل" href="/admin/zones" />
       <Tile icon="scooter" title="الأساطيل" sub="كباتن ومندوبيهم ونسبهم" href="/admin/fleets" />
       <Tile icon="megaphone" title="الإعلانات" sub="مساحات الإعلان والمميزين" href="/admin/ads" />
       <Tile icon="user" title="طلبات مناديب" sub="ناس طلبت تشتغل مندوب" href="/admin/courier-applications" />
+      </View>
 
       <Text style={styles.groupTitle}>الناس</Text>
+      <View style={styles.grid}>
       <Tile icon="user" title="العملاء" sub="أوردراتهم ومبيعاتهم" href="/admin/customers" />
       <Tile icon="sparkle" title="التقييمات" sub="المناديب والمحلات والعملاء" href="/admin/ratings" />
       <Tile icon="store" title="المحلات" sub="الموافقات والحالة" href="/admin/shops" />
       <Tile icon="clock" title="قائمة الانتظار" sub="أرقام عايزة التطبيق" href="/admin/waitlist" />
       <Tile icon="user" title="الموزّعين" sub="الكود والناس والمستحق وتم الدفع" href="/admin/distributors" />
+      </View>
 
       <Text style={styles.groupTitle}>التقارير والتواصل</Text>
+      <View style={styles.grid}>
       <Tile icon="chart" title="التقارير" sub="الأوردرات والمبيعات يوم بيوم" href="/admin/reports" />
       <Tile icon="bell" title="واتساب" sub="رسايل العملاء والمحلات" href="/admin/whatsapp" />
       <Tile icon="sparkle" title="آراء العملاء" sub="اللي بيتقال بعد التسليم" href="/admin/feedback" />
+      </View>
     </AdminShell>
   );
 }
@@ -169,18 +177,20 @@ const styles = {
   bigTitle: { fontSize: 15.5, fontWeight: '800' as const, color: color.ink },
   bigSub: { fontSize: 11.5, fontWeight: '600' as const, color: color.muted },
   groupTitle: { fontSize: 13.5, fontWeight: '800' as const, color: color.ink, marginTop: 6 },
+  grid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 10 },
   tile: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    gap: 10,
+    flexGrow: 1,
+    flexBasis: '47%' as const,
+    maxWidth: '49%' as const,
+    gap: 4,
     paddingVertical: 12,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     backgroundColor: color.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: color.line,
   },
-  tileText: { flex: 1, gap: 2 },
+  tileTop: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const },
   tileTitle: { fontSize: 14.5, fontWeight: '800' as const, color: color.ink },
   tileSub: { fontSize: 11.5, fontWeight: '600' as const, color: color.muted },
   tileIcon: {
