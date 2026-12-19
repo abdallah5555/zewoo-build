@@ -6,6 +6,11 @@ export function isHomeKitchen(shop: Pick<Shop, 'seller_kind'> | null | undefined
   return shop?.seller_kind === 'home_kitchen';
 }
 
+/** «حاجات من البيت»: منتجات مش أكل. شروط الشهادة الصحية مش بتخصها. */
+export function isHomeGoods(shop: Pick<Shop, 'seller_kind'> | null | undefined): boolean {
+  return shop?.seller_kind === 'home_goods';
+}
+
 /** يوم النهاردة بالتوقيت المحلي، بالشكل اللي العمود day بيقبله. */
 export function todayKey(now: Date = new Date()): string {
   const year = now.getFullYear();

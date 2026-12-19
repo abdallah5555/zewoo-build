@@ -25,7 +25,7 @@ import { myShopsList, type MyShopEntry } from '../../src/lib/shops';
 import { myOrders } from '../../src/lib/orders';
 import { openBadge, shopsOpenNow } from '../../src/lib/shopHours';
 import { SHOP_CATEGORIES } from '../../src/lib/review';
-import { isHomeKitchen } from '../../src/lib/homeKitchen';
+import { isHomeGoods, isHomeKitchen } from '../../src/lib/homeKitchen';
 import { color, radius, shadow, space, type as T } from '../../src/design/tokens';
 import { Text } from '../../src/components/Text';
 import {
@@ -70,6 +70,8 @@ export default function CustomerHome() {
     }, [address, setAddress]),
   );
   const router = useRouter();
+  // فلتر القسم: الكل / أكل بيتي / حاجات من البيت.
+  const [homeFilter, setHomeFilter] = useState<'all' | 'home_kitchen' | 'home_goods'>('all');
   const [zone, setZone] = useState<Zone | null>(null);
   const [shops, setShops] = useState<Shop[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -154,6 +156,10 @@ export default function CustomerHome() {
   // والعميل يعرف إنها من بيت قبل ما يدوس (قراره ١٣ ديسمبر).
   const homeKitchens = visibleShops
     .filter((shop) => shop.seller_kind === 'home_kitchen' && shop.is_open === true)
+    .slice(0, 10);
+  // «حاجات من البيت»: ناس بتبيع حاجات من بيتها (مش أكل)، بنفس فكرة المطابخ.
+  const homeGoods = visibleShops
+    .filter((shop) => shop.seller_kind === 'home_goods' && shop.is_open === true)
     .slice(0, 10);
 
   const wanted = visibleShops.filter((shop) => {
@@ -394,7 +400,15 @@ export default function CustomerHome() {
 
       <NudgeCard role="customer" />
 
-      {homeKitchens.length > 0 ? (
+      {homeKitchens.length > 0 || homeGoods.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingVertical: 2 }}>
+          <Chip label="الكل" active={homeFilter === 'all'} onPress={() => setHomeFilter('all')} />
+          <Chip label="أكل بيتي" active={homeFilter === 'home_kitchen'} onPress={() => setHomeFilter('home_kitchen')} />
+          <Chip label="حاجات من البيت" active={homeFilter === 'home_goods'} onPress={() => setHomeFilter('home_goods')} />
+        </ScrollView>
+      ) : null}
+
+      {homeFilter !== 'home_goods' && homeKitchens.length > 0 ? (
         <>
           <SectionTitle>من البيت · أكل بيتي</SectionTitle>
           <P muted style={text}>مطابخ ناس بتطبخ في بيتها. التوصيل زي أي محل، ووقت التحضير هو اللي بيتوعد بيه.</P>
@@ -414,6 +428,30 @@ export default function CustomerHome() {
                   <Text style={{ fontSize: 10.5, fontWeight: '600', color: color.muted }} numberOfLines={1}>
                     {`بيتطبخ في ${shop.prep_minutes ?? 30} دقيقة`}
                   </Text>
+                </View>
+              </Tap>
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
+
+      {homeFilter !== 'home_kitchen' && homeGoods.length > 0 ? (
+        <>
+          <SectionTitle>حاجات من البيت</SectionTitle>
+          <P muted style={text}>حاجات بيبيعها ناس من بيتهم. التوصيل زي أي محل.</P>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+            {homeGoods.map((shop) => (
+              <Tap key={shop.id} onPress={() => router.push(`/shop/${shop.id}` as never)}>
+                <View style={styles.homeCard}>
+                  {shop.logo_url ? (
+                    <Image source={{ uri: shop.logo_url }} style={styles.homePhoto} />
+                  ) : (
+                    <View style={styles.homePhotoEmpty}>
+                      <Text style={styles.homeLetter}>{shop.name.trim().charAt(0)}</Text>
+                    </View>
+                  )}
+                  <Badge label="حاجات من البيت" tone="accent" />
+                  <Text style={[T.small, text, { fontWeight: '700' }]} numberOfLines={1}>{shop.name}</Text>
                 </View>
               </Tap>
             ))}
