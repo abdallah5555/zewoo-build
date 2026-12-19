@@ -1,7 +1,7 @@
 import { color } from '../../src/design/tokens';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import { pickImage as pickImageShared } from '../../src/lib/pickImage';
 import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -53,6 +53,8 @@ export default function ShopSetup() {
   // فالشاشة ماينفعش تقولها «افتح محلك» وتستنى لحد ما تحفظ عشان تعرف إنها مطبخ.
   const homeKitchen = shop?.seller_kind === 'home_kitchen' || profile?.role === 'cook';
   const [saving, setSaving] = useState(false);
+  // موافقة البايتة على النسبة، لازم تتعلم قبل ما المطبخ يتفتح.
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -417,7 +419,26 @@ export default function ShopSetup() {
             documents بالمستخدم وsave_my_document. */}
         <DocumentList role="shop" homeKitchen={homeKitchen} state={review} onChanged={load} />
 
-        <Btn label={shop ? t('saveChanges') : homeKitchen ? 'افتح مطبخك' : t('createShop')} busy={saving} onPress={save} />
+        {homeKitchen && !shop ? (
+          <Pressable
+            onPress={() => setConsent((v) => !v)}
+            style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}
+            testID="kitchen-consent"
+          >
+            <P style={text}>{consent ? '☑' : '☐'}</P>
+            <P style={[text, { flex: 1 }]}>
+              أوافق إن زيو بتاخد ١٠٪ من سعر الأكل اللي أنا بحدده، مش من التوصيل، وإن النسبة دي بتبدأ ١ مارس
+              (قبل كده مفيش أي خصم). وأنا اللي بحدد أسعاري، وأقدر أعدّلها وقت ما أحب.
+            </P>
+          </Pressable>
+        ) : null}
+
+        <Btn
+          label={shop ? t('saveChanges') : homeKitchen ? 'افتح مطبخك' : t('createShop')}
+          busy={saving}
+          disabled={homeKitchen && !shop && !consent}
+          onPress={save}
+        />
       </Card>
 
       {shop ? (

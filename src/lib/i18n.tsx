@@ -349,6 +349,9 @@ const en = {
   nameLabel: 'Name',
   descriptionLabel: 'Description',
   priceEgp: 'Price in EGP',
+  kitchenShare: 'Your price {p} · we take {c} · you get {n}',
+  kitchenShareNote:
+    'The 10% is on the food price only, not the delivery fee. It starts on 1 March — nothing is taken before that.',
   availableToOrder: 'Available to order',
   saveItem: 'Save item',
   confirmDeleteItem: 'Tap again to delete',
@@ -1084,6 +1087,9 @@ const ar: Record<Key, string> = {
   nameLabel: 'الاسم',
   descriptionLabel: 'الوصف',
   priceEgp: 'السعر بالجنيه',
+  kitchenShare: 'سعرك {p} · إحنا بناخد {c} · اللي بيوصلك {n}',
+  kitchenShareNote:
+    'النسبة ١٠٪ على سعر الأكل بس، مش على التوصيل. وبتتحسب من ١ مارس — قبل كده مفيش أي خصم.',
   availableToOrder: 'متاح للطلب',
   saveItem: 'احفظ',
   confirmDeleteItem: 'دوس تاني عشان يتمسح',
