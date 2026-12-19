@@ -232,6 +232,7 @@ export type UnverifiedNumberRow = {
   signed_up_at: string;
   active_orders: number;
   last_order_at: string | null;
+  is_test?: boolean;
 };
 
 /**

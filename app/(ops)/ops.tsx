@@ -50,6 +50,7 @@ import {
   opsRequestDocument,
   opsSetShopOpen,
   opsUnverifiedNumbers,
+  type UnverifiedNumberRow,
   type OpsBoard,
   type OpsReview,
   type NeedsSettlement,
@@ -142,7 +143,9 @@ export default function OpsScreen() {
     ? boardRaw.ready.filter((o) => o.is_test).length + boardRaw.on_the_road.filter((o) => o.is_test).length
     : 0;
   const [review, setReview] = useState<OpsReview | null>(null);
-  const [unverified, setUnverified] = useState(0);
+  // «أرقام لسه»: بنحتفظ بالصفوف نفسها مش بالعدد، عشان الفلتر يقدر يشيل
+  // صفوف التجربة والعدّاد يعد الحقيقي بس (قرار ١:٢٤ ص).
+  const [unverifiedRows, setUnverifiedRows] = useState<UnverifiedNumberRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // أقسام اتأخرت لوحدها. البانر الأحمر للوحة اللي ما جابتش حاجة خالص؛
@@ -239,6 +242,8 @@ export default function OpsScreen() {
   const hiddenTestReview = review
     ? review.shops.filter((shop) => shop.is_test).length + review.couriers.filter((courier) => courier.is_test).length
     : 0;
+  const unverifiedShown = showTest ? unverifiedRows : unverifiedRows.filter((row) => !row.is_test);
+  const hiddenTestUnverified = unverifiedRows.length - unverifiedShown.length;
   const waitingDecision =
     (reviewShown?.couriers.length ?? 0) + (reviewShown?.shops.length ?? 0) + (reviewShown?.resets.length ?? 0);
   const toggleFocus = (next: 'waiting' | 'ready' | 'road' | 'help' | 'delivered' | 'apps' | 'deletions') =>
@@ -299,7 +304,7 @@ export default function OpsScreen() {
       setReview(queue);
       // طابور الأرقام غير المتأكدة: للعلم بس. فشله ما يوقفش اللوحة.
       opsUnverifiedNumbers()
-        .then((rows) => setUnverified(rows.length))
+        .then((rows) => setUnverifiedRows(rows))
         .catch(() => undefined);
       // دفتر الكاش المفتوح: فشله ما يوقفش اللوحة.
       opsOpenLedgerRows(300)
@@ -645,19 +650,19 @@ export default function OpsScreen() {
           حرف ورا حرف — الشيب لازم يبقى ابن الصف مباشرة عشان ياخد ٤٧٪ زي أخواته. */}
       {/* مش رقم KPI: ده مفتاح عرض. شكل شيب صغير بعين مفتوحة/مقفولة، عشان
           اللي بيبص يعرف إنه بيتدوس، وميتلخبطش مع الأرقام اللي جنبه. */}
-      {hiddenTestOrders + hiddenTestLedger + hiddenTestHealth + hiddenTestReview > 0 ? (
+      {hiddenTestOrders + hiddenTestLedger + hiddenTestHealth + hiddenTestReview + hiddenTestUnverified > 0 ? (
         <Tap onPress={() => setShowTest((v) => !v)} style={styles.testChip} accessibilityLabel="إظهار أو إخفاء أوردرات التجربة">
           <Icon name={showTest ? 'eye' : 'eyeOff'} size={15} color={color.muted} />
           <Text style={styles.testChipText}>{showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'}</Text>
-          <Text style={styles.testChipValue}>{hiddenTestOrders + hiddenTestLedger + hiddenTestHealth + hiddenTestReview}</Text>
+          <Text style={styles.testChipValue}>{hiddenTestOrders + hiddenTestLedger + hiddenTestHealth + hiddenTestReview + hiddenTestUnverified}</Text>
         </Tap>
       ) : null}
           {/* أرقام لسه ما اتأكدتش: مش شرط على العميل (قراره ٧٣)، بس الإدارة
               لازم تشوفها. الدوسة بتودي لقايمة العملاء مفلترة على اللي لسه. */}
           <StatChip
             label="أرقام لسه"
-            value={unverified}
-            alert={unverified > 0}
+            value={unverifiedShown.length}
+            alert={unverifiedShown.length > 0}
             onPress={() => router.push('/admin/numbers' as never)}
           />
           <StatChip
