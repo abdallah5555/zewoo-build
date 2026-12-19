@@ -94,7 +94,7 @@ export default function AdminShops() {
             width: 150,
             align: 'end',
             render: (row) => (
-              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end', flexShrink: 1 }}>
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end', flex: 1 }}>
                 <Btn label={row.is_open ? 'اقفل' : 'افتح'} kind={row.is_open ? 'secondary' : 'primary'} small busy={busy === row.id} onPress={() => toggle(row)} />
                 <RowLink label="التفاصيل" onPress={() => router.push(`/admin/shops/${row.id}` as never)} />
               </View>
