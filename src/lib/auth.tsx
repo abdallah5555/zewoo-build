@@ -23,6 +23,8 @@ export type Profile = {
   phone: string | null;
   number_confirmed: boolean;
   also_customer: boolean;
+  /** الموزّع اللي الشخص دخل بكوده — بيفتح لوحة الموزّع في الرئيسية. */
+  distributor_id?: string | null;
 };
 
 export type SignUpInput = {
@@ -49,7 +51,7 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const PROFILE_COLUMNS = 'id, role, full_name, phone, number_confirmed, also_customer';
+const PROFILE_COLUMNS = 'id, role, full_name, phone, number_confirmed, also_customer, distributor_id';
 
 /**
  * مفيش خطوة في الفتح تفضل مستنية للأبد. أي نداء بياخد أكتر من كام ثانية

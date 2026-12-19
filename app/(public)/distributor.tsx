@@ -2,12 +2,12 @@ import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 
-import { Badge, Btn, Card, H1, H2, Loading, Note, P, Screen } from '../../src/components/ui';
+import { Badge, Btn, Card, Field, H1, H2, Loading, Note, P, Screen } from '../../src/components/ui';
 import { Text } from '../../src/components/Text';
 import { color } from '../../src/design/tokens';
 import { egp } from '../../src/lib/format';
 import { readableDbError } from '../../src/lib/messages';
-import { distributorMyPanel, distributorTeamList, type DistributorPanel, type TeamMember } from '../../src/lib/distributors';
+import { distributorAddAssistant, distributorMyPanel, distributorTeamList, type DistributorPanel, type TeamMember } from '../../src/lib/distributors';
 
 /**
  * لوحة الموزّع: ناسه بالاسم، وأوردراتهم، ومستحقه من نصيبنا — مش من إجمالي
@@ -18,6 +18,10 @@ export default function DistributorPanelScreen() {
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [assistantPhone, setAssistantPhone] = useState('');
+  const [assistantNote, setAssistantNote] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [flags, setFlags] = useState({ orders: true, shops: false, approveShops: false, couriers: false, money: false });
 
   const load = useCallback(async () => {
     try {
@@ -33,6 +37,26 @@ export default function DistributorPanelScreen() {
   }, []);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  async function addAssistant() {
+    const phone = assistantPhone.trim();
+    if (phone.replace(/[^0-9]/g, '').length < 10) {
+      setAssistantNote('اكتب رقم موبايل صحيح بالكامل.');
+      return;
+    }
+    setSaving(true);
+    setAssistantNote(null);
+    try {
+      await distributorAddAssistant(phone, flags);
+      setAssistantPhone('');
+      setAssistantNote('اتضاف، وبقى يشوف اللي علّمت عليه بس.');
+      await load();
+    } catch (caught) {
+      setAssistantNote(readableDbError((caught as Error).message));
+    } finally {
+      setSaving(false);
+    }
+  }
 
   if (loading) return <Screen><Loading /></Screen>;
 
@@ -147,6 +171,30 @@ export default function DistributorPanelScreen() {
               </Card>
             </>
           ) : null}
+
+          <H2>ضيف مساعد برقمه</H2>
+          <Card>
+            <Field label="رقم موبايل المساعد" value={assistantPhone} onChangeText={setAssistantPhone} keyboardType="phone-pad" placeholder="01xxxxxxxxx" />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {([
+                ['orders', 'الأوردرات'],
+                ['shops', 'المحلات'],
+                ['approveShops', 'موافقة المحلات'],
+                ['couriers', 'المناديب'],
+                ['money', 'الفلوس'],
+              ] as const).map(([key, label]) => (
+                <Btn
+                  key={key}
+                  label={label}
+                  small
+                  kind={flags[key] ? 'primary' : 'secondary'}
+                  onPress={() => setFlags((f) => ({ ...f, [key]: !f[key] }))}
+                />
+              ))}
+            </View>
+            <Btn label="ضيفه" small busy={saving} disabled={!assistantPhone.trim()} onPress={addAssistant} />
+            {assistantNote ? <Text style={{ fontSize: 12, fontWeight: '700', color: color.muted }}>{assistantNote}</Text> : null}
+          </Card>
         </>
       )}
     </Screen>

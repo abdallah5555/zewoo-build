@@ -119,6 +119,32 @@ export async function distributorTeamList(distributorId?: string): Promise<TeamM
   return (data ?? []) as TeamMember[];
 }
 
+/** الأوبس بتحوّل حساب موجود لموزّع برقم موبايله. */
+export async function opsDistributorAddByPhone(phone: string, displayName?: string): Promise<{ distributor_id: string; code: string }> {
+  const { data, error } = await supabase.rpc('ops_distributor_add_by_phone', {
+    p_phone: phone,
+    p_display_name: displayName ?? null,
+  });
+  if (error) throw new Error(error.message);
+  return data as { distributor_id: string; code: string };
+}
+
+/** الموزّع بيضيف مساعده برقمه ويعلّم له الصلاحيات. */
+export async function distributorAddAssistant(
+  phone: string,
+  flags: { orders?: boolean; shops?: boolean; approveShops?: boolean; couriers?: boolean; money?: boolean },
+): Promise<void> {
+  const { error } = await supabase.rpc('distributor_add_assistant', {
+    p_phone: phone,
+    p_can_view_orders: flags.orders ?? false,
+    p_can_view_shops: flags.shops ?? false,
+    p_can_approve_shops: flags.approveShops ?? false,
+    p_can_view_couriers: flags.couriers ?? false,
+    p_can_view_money: flags.money ?? false,
+  });
+  if (error) throw new Error(error.message);
+}
+
 export type MyFlags = {
   is_assistant: boolean;
   can_view_shops: boolean;

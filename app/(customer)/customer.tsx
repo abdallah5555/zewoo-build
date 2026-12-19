@@ -205,6 +205,21 @@ export default function CustomerHome() {
           <RoleTabs role="customer" active="home" />
         </View>
       }>
+      {profile?.distributor_id ? (
+        <Card onPress={() => router.push('/distributor' as never)}>
+          <View style={[row, { alignItems: 'center', gap: space.sm }]}>
+            <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: color.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="user" size={19} color={color.primaryDark} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[text, { fontWeight: '800', fontSize: 15 }]}>لوحة الموزّع</Text>
+              <Text style={[text, { fontSize: 12, color: color.muted }]}>الناس اللي جبتهم ومستحقك</Text>
+            </View>
+            <Icon name="chevron" size={16} color={color.faint} />
+          </View>
+        </Card>
+      ) : null}
+
       {liveOrder ? (
         <Card onPress={() => router.push(`/order/${liveOrder.id}` as never)}>
           <View style={[row, { alignItems: 'center', gap: space.sm }]}>

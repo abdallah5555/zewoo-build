@@ -9,13 +9,14 @@ import { color } from '../../../src/design/tokens';
 import { egp } from '../../../src/lib/format';
 import { readableDbError } from '../../../src/lib/messages';
 import { bpsPercent } from '../../../src/lib/fleet';
-import { opsDistributors, opsMarkDistributorPaid, opsUpdateDistributor, type OpsDistributor } from '../../../src/lib/distributors';
+import { opsDistributors, opsDistributorAddByPhone, opsMarkDistributorPaid, opsUpdateDistributor, type OpsDistributor } from '../../../src/lib/distributors';
 
 /** الموزّعين: كل واحد بكوده ونسبته وناسه ومستحقه، وزر «تم الدفع». */
 export default function AdminDistributors() {
   const [rows, setRows] = useState<OpsDistributor[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
@@ -23,6 +24,8 @@ export default function AdminDistributors() {
   const [editOrder, setEditOrder] = useState('');
   const [editSub, setEditSub] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  const [newPhone, setNewPhone] = useState('');
+  const [newName, setNewName] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -90,11 +93,40 @@ export default function AdminDistributors() {
     }
   }
 
+  async function addByPhone() {
+    const phone = newPhone.trim();
+    if (phone.replace(/[^0-9]/g, '').length < 10) {
+      setError('اكتب رقم موبايل صحيح بالكامل.');
+      return;
+    }
+    setError(null);
+    setBusy('new');
+    try {
+      const created = await opsDistributorAddByPhone(phone, newName.trim() || undefined);
+      setNewPhone('');
+      setNewName('');
+      setNotice(`اتعمل موزّع بكود ${created.code}`);
+      await load();
+    } catch (caught) {
+      setError(readableDbError((caught as Error).message));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   const totalDue = rows.reduce((sum, r) => sum + (r.earnings?.due_cents ?? 0), 0);
 
   return (
     <AdminShell title="الموزّعين" subtitle={`${rows.length} موزّع`} actions={<Btn label="تحديث" kind="secondary" small onPress={load} />}>
       {error ? <Note tone="danger">{error}</Note> : null}
+      {notice ? <Note tone="ok">{notice}</Note> : null}
+
+      <Card>
+        <Text style={{ fontSize: 12.5, fontWeight: '700', color: color.ink }}>حوّل حساب موجود لموزّع برقمه</Text>
+        <Field label="رقم الموبايل" value={newPhone} onChangeText={setNewPhone} keyboardType="phone-pad" placeholder="01xxxxxxxxx" />
+        <Field label="الاسم (اختياري)" value={newName} onChangeText={setNewName} placeholder="اسم الموزّع" />
+        <Btn label="حوّله موزّع" small busy={busy === 'new'} disabled={!newPhone.trim()} onPress={addByPhone} />
+      </Card>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         <Kpi label="موزّعين" value={String(rows.length)} hint="كود لكل واحد" />
