@@ -152,6 +152,58 @@ export async function registerPushToken(): Promise<PushState> {
   }
 }
 
+/**
+ * تسجيل وصول الإشعار على الجهاز نفسه.
+ *
+ * ليه: `push_delivery_log` بيقول إن جوجل قبلت الرسالة، مش إن التليفون عرضها.
+ * السطر ده بيكتب صف في `push_received` لحظة وصول الإشعار، فبنعرف إن الإشعار
+ * وصل الجهاز من غير ما نسأل صاحبه «شوفت إشعار؟».
+ *
+ * الفشل هنا ما بيكسرش التطبيق: التسجيل رفاهية، والإشعار نفسه أهم.
+ */
+export function watchNotificationReceipts(): () => void {
+  if (Platform.OS === 'web') return () => undefined;
+
+  let sub: { remove: () => void } | undefined;
+  let cancelled = false;
+
+  const log = async (notification: unknown, source: 'foreground' | 'background') => {
+    try {
+      const content = (
+        notification as {
+          request?: { content?: { title?: string | null; body?: string | null; data?: unknown } };
+        }
+      )?.request?.content;
+      if (!content) return;
+      const profileId = await currentUserId().catch(() => null);
+      await supabase.from('push_received').insert({
+        profile_id: profileId,
+        title: content.title ?? null,
+        body: content.body ?? null,
+        data: (content.data ?? {}) as Record<string, unknown>,
+        source,
+        app_version: (Constants.expoConfig?.version as string | undefined) ?? null,
+        platform: Platform.OS,
+      });
+    } catch {
+      // التسجيل ما بيكسرش التطبيق.
+    }
+  };
+
+  (async () => {
+    const Notifications = await import('expo-notifications');
+    if (cancelled) return;
+    sub = Notifications.addNotificationReceivedListener((notification) => {
+      void log(notification, 'foreground');
+    });
+  })().catch(() => undefined);
+
+  return () => {
+    cancelled = true;
+    sub?.remove();
+  };
+}
+
 /** وجهة الإشعار: محادثة واتساب، أو أوردر للمندوب. */
 export type NotificationRoute = {
   waPhone?: string;

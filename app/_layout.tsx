@@ -24,7 +24,13 @@ import { loadFonts } from '../src/design/fonts';
 import { I18nProvider, useI18n } from '../src/lib/i18n';
 import { lockState, markUnlocked, note, onUnlocked, promptLog, promptSummary } from '../src/lib/lockState';
 import { biometricLockOn, setBiometricLock } from '../src/lib/remember';
-import { pushStateLine, registerPushToken, requestNotificationPermission, watchNotificationTaps } from '../src/lib/push';
+import {
+  pushStateLine,
+  registerPushToken,
+  requestNotificationPermission,
+  watchNotificationReceipts,
+  watchNotificationTaps,
+} from '../src/lib/push';
 import { hasSeenFirstRun } from '../src/lib/firstRun';
 import { FirstRunPermissions } from '../src/components/FirstRunPermissions';
 import { currentScreenPath, flushQueuedReports, installErrorHandler, noteAction, reportError, setCurrentScreen } from '../src/lib/errorReport';
@@ -241,7 +247,7 @@ function RootNavigator() {
   // حد طلب يكلم حد: دوسة على الإشعار تفتح محادثة العميل على طول.
   useEffect(() => {
     if (!session || !profile) return;
-    return watchNotificationTaps({
+    const stopTaps = watchNotificationTaps({
       onWaPhone: (phone) => {
         if (profile.role !== 'ops') return;
         router.push({ pathname: '/admin/whatsapp/[phone]', params: { phone } });
@@ -275,6 +281,12 @@ function RootNavigator() {
         router.push(`/order/${orderId}` as never);
       },
     });
+    // تسجيل وصول الإشعار على الجهاز: دليل إن الإشعار وصل، من غير ما نسأل صاحبه.
+    const stopReceipts = watchNotificationReceipts();
+    return () => {
+      stopTaps();
+      stopReceipts();
+    };
   }, [session, profile, router]);
 
   useEffect(() => {
