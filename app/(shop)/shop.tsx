@@ -155,7 +155,9 @@ export default function ShopHome() {
   const todayLine = !openState
     ? 'حالة المحل مش معروفة دلوقتي — السيرفر ما ردّش.'
     : !openState.has_hours
-      ? 'مفيش مواعيد محفوظة — المحل مفتوح دايماً إلا لما تقفله بإيدك.'
+      ? (openState.is_open ?? shop?.is_open
+          ? 'مفيش مواعيد محددة — مفتوح على طول لحد ما تقفله من الزرار تحت.'
+          : 'مقفول دلوقتي — تقدر تفتحه بإيدك من الزرار تحت.')
       : openState.today_is_closed
         ? 'مواعيد النهاردة: مقفول النهاردة'
         : openState.opens_at && openState.closes_at
