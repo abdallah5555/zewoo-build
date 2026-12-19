@@ -1527,6 +1527,31 @@ begin
         v_n = 0, format('دفعات مسجلة = %s', v_n));
 end $$;
 
+-- ── «حاجات من البيت»: النوع التالت ─────────────────────────────────────────
+do $$
+declare
+    v_def text;
+    v_ok  boolean;
+begin
+    select pg_get_constraintdef(oid) into v_def from pg_constraint where conname = 'shops_seller_kind_check';
+    perform pg_temp.rec('new', 'the third seller kind is allowed on shops',
+        v_def like '%home_goods%', coalesce(v_def, 'مفيش قيد'));
+
+    select pg_get_functiondef(p.oid) into v_def from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname = 'create_my_shop';
+    perform pg_temp.rec('new', 'a home-goods seller gets seller_kind=home_goods from the server',
+        v_def like '%home_goods%', case when v_def like '%home_goods%' then 'النوع من الدور' else 'مش موجود' end);
+
+    select pg_get_functiondef(p.oid) into v_def from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname = 'role_can_work';
+    perform pg_temp.rec('new', 'home goods goes through the shop review, not the courier one',
+        v_def like '%home_goods%', case when v_def like '%home_goods%' then 'زي المحل' else 'بيدخل مسار المندوب' end);
+
+    select pg_get_constraintdef(oid) into v_def from pg_constraint where conname = 'profiles_role_check';
+    perform pg_temp.rec('new', 'the profile role list has home_goods',
+        v_def like '%home_goods%', coalesce(v_def, 'مفيش قيد'));
+end $$;
+
 -- ── التقرير ────────────────────────────────────────────────────────────────
 -- سطر JSON واحد في الآخر: السكربت (supabase/tests/run-regression.mjs) بيقراه
 -- ويكتبه في public.regression_runs، فالنتيجة بتبقى مسجلة مش محفوظة في الذاكرة.
