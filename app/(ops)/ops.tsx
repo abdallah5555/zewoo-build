@@ -271,6 +271,8 @@ export default function OpsScreen() {
   // وقفة المحل. «المحل بيجهّز» = confirmed: المحل قَبِل وبدأ، و«placed» لسه
   // مستني رد المحل وله ساعته (15 دقيقة) اللي بتقفله.
   const stalePrep = waitingShops
+    // أوردر تجريبي مش «محتاج تدخّل» حقيقي (قرار ١:٣٨ ص).
+    .filter((w) => showTest || !w.is_test)
     .filter((w) => w.status === 'confirmed')
     .map((w) => ({ ...w, minutes: Math.floor((Date.now() - new Date(w.placed_at).getTime()) / 60000) }))
     .filter((w) => w.minutes >= STALE_PREP_MINUTES)

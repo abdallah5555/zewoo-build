@@ -83,17 +83,18 @@ export type OpsBoard = {
  * بتعرضها، فمندوب اتأخر في الاستلام أو محل ما ردّش بيبقوا غير مرئيين للأوبس.
  */
 export async function opsWaitingOnShops(): Promise<
-  { order_id: string; code: string; status: string; placed_at: string; dropoff_address: string; zone: string | null }[]
+  { order_id: string; code: string; status: string; placed_at: string; dropoff_address: string; zone: string | null; is_test?: boolean }[]
 > {
   const { data, error } = await supabase
     .from('orders')
-    .select('id, code, status, placed_at, delivery_address_text, zones(name)')
+    .select('id, code, status, placed_at, delivery_address_text, is_test, zones(name)')
     .in('status', ['placed', 'confirmed'])
     .order('placed_at', { ascending: true })
     .limit(30);
   if (error) throw new Error(error.message);
   return (data ?? []).map((row: any) => ({
     order_id: row.id,
+    is_test: !!row.is_test,
     code: row.code,
     status: row.status,
     placed_at: row.placed_at,
