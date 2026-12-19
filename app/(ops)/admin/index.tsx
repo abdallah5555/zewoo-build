@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 
 import { AdminShell } from '../../../src/components/admin/AdminShell';
@@ -18,11 +18,12 @@ import { opsBoard } from '../../../src/lib/ops';
  */
 
 type TileProps = { icon: IconName; title: string; sub: string; href: string };
+type GridTileProps = TileProps & { cardW: number };
 
-function Tile({ icon, title, sub, href }: TileProps) {
+function Tile({ icon, title, sub, href, cardW }: GridTileProps) {
   return (
     <Tap onPress={() => router.push(href as never)}>
-      <View style={styles.tile}>
+      <View style={[styles.tile, { width: cardW }]}>
         <View style={styles.tileTop}>
           <View style={styles.tileIcon}>
             <Icon name={icon} size={16} color={color.primaryDark} />
@@ -63,6 +64,10 @@ function Number({ value, label, tone }: { value: number; label: string; tone?: '
 }
 
 export default function AdminHome() {
+  const { width: winW } = useWindowDimensions();
+  // عرض الكارت بيتحسب من عرض الشاشة: النسبة المئوية جوه صف مش بتتقسم صح
+  // على الويب، فالكروت كانت بتفيض بره الشاشة على ٣٩٠.
+  const halfW = Math.max(140, Math.floor((winW - 42) / 2));
   const [counts, setCounts] = useState<{ delivered: number; onRoad: number; needsHelp: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -106,46 +111,46 @@ export default function AdminHome() {
 
       <Text style={styles.groupTitle}>الفلوس</Text>
       <View style={styles.grid}>
-      <Tile icon="user" title="ديون العملاء" sub="اللي مردوش بعد الكاش، وبيتحصل على أوردرين" href="/admin/debts" />
-      <Tile icon="wallet" title="طلبات الدفع بالتحويل" sub="التحويلات اللي محتاجة تأكيد" href="/admin/money" />
+      <Tile cardW={halfW} icon="user" title="ديون العملاء" sub="اللي مردوش بعد الكاش، وبيتحصل على أوردرين" href="/admin/debts" />
+      <Tile cardW={halfW} icon="wallet" title="طلبات الدفع بالتحويل" sub="التحويلات اللي محتاجة تأكيد" href="/admin/money" />
       </View>
       <View style={styles.grid}>
-      <Tile icon="clock" title="اشتراك المحلات" sub="السعر والفاتورة الشهرية" href="/admin/subscriptions" />
-      <View style={{ flex: 1 }} />
+      <Tile cardW={halfW} icon="clock" title="اشتراك المحلات" sub="السعر والفاتورة الشهرية" href="/admin/subscriptions" />
+      <View style={{ width: halfW }} />
       </View>
 
       <Text style={styles.groupTitle}>التشغيل</Text>
       <View style={styles.grid}>
-      <Tile icon="pin" title="المناطق والمواعيد" sub="السقف النقدي ومواعيد التشغيل" href="/admin/zones" />
-      <Tile icon="scooter" title="الأساطيل" sub="كباتن ومندوبيهم ونسبهم" href="/admin/fleets" />
+      <Tile cardW={halfW} icon="pin" title="المناطق والمواعيد" sub="السقف النقدي ومواعيد التشغيل" href="/admin/zones" />
+      <Tile cardW={halfW} icon="scooter" title="الأساطيل" sub="كباتن ومندوبيهم ونسبهم" href="/admin/fleets" />
       </View>
       <View style={styles.grid}>
-      <Tile icon="megaphone" title="الإعلانات" sub="مساحات الإعلان والمميزين" href="/admin/ads" />
-      <Tile icon="user" title="طلبات مناديب" sub="ناس طلبت تشتغل مندوب" href="/admin/courier-applications" />
+      <Tile cardW={halfW} icon="megaphone" title="الإعلانات" sub="مساحات الإعلان والمميزين" href="/admin/ads" />
+      <Tile cardW={halfW} icon="user" title="طلبات مناديب" sub="ناس طلبت تشتغل مندوب" href="/admin/courier-applications" />
       </View>
 
       <Text style={styles.groupTitle}>الناس</Text>
       <View style={styles.grid}>
-      <Tile icon="user" title="العملاء" sub="أوردراتهم ومبيعاتهم" href="/admin/customers" />
-      <Tile icon="sparkle" title="التقييمات" sub="المناديب والمحلات والعملاء" href="/admin/ratings" />
+      <Tile cardW={halfW} icon="user" title="العملاء" sub="أوردراتهم ومبيعاتهم" href="/admin/customers" />
+      <Tile cardW={halfW} icon="sparkle" title="التقييمات" sub="المناديب والمحلات والعملاء" href="/admin/ratings" />
       </View>
       <View style={styles.grid}>
-      <Tile icon="store" title="المحلات" sub="الموافقات والحالة" href="/admin/shops" />
-      <Tile icon="clock" title="قائمة الانتظار" sub="أرقام عايزة التطبيق" href="/admin/waitlist" />
+      <Tile cardW={halfW} icon="store" title="المحلات" sub="الموافقات والحالة" href="/admin/shops" />
+      <Tile cardW={halfW} icon="clock" title="قائمة الانتظار" sub="أرقام عايزة التطبيق" href="/admin/waitlist" />
       </View>
       <View style={styles.grid}>
-      <Tile icon="user" title="الموزّعين" sub="الكود والناس والمستحق وتم الدفع" href="/admin/distributors" />
-      <View style={{ flex: 1 }} />
+      <Tile cardW={halfW} icon="user" title="الموزّعين" sub="الكود والناس والمستحق وتم الدفع" href="/admin/distributors" />
+      <View style={{ width: halfW }} />
       </View>
 
       <Text style={styles.groupTitle}>التقارير والتواصل</Text>
       <View style={styles.grid}>
-      <Tile icon="chart" title="التقارير" sub="الأوردرات والمبيعات يوم بيوم" href="/admin/reports" />
-      <Tile icon="bell" title="واتساب" sub="رسايل العملاء والمحلات" href="/admin/whatsapp" />
+      <Tile cardW={halfW} icon="chart" title="التقارير" sub="الأوردرات والمبيعات يوم بيوم" href="/admin/reports" />
+      <Tile cardW={halfW} icon="bell" title="واتساب" sub="رسايل العملاء والمحلات" href="/admin/whatsapp" />
       </View>
       <View style={styles.grid}>
-      <Tile icon="sparkle" title="آراء العملاء" sub="اللي بيتقال بعد التسليم" href="/admin/feedback" />
-      <View style={{ flex: 1 }} />
+      <Tile cardW={halfW} icon="sparkle" title="آراء العملاء" sub="اللي بيتقال بعد التسليم" href="/admin/feedback" />
+      <View style={{ width: halfW }} />
       </View>
     </AdminShell>
   );
@@ -192,8 +197,6 @@ const styles = {
   groupTitle: { fontSize: 13.5, fontWeight: '800' as const, color: color.ink, marginTop: 6 },
   grid: { flexDirection: 'row' as const, gap: 10, alignSelf: 'stretch' as const },
   tile: {
-    flex: 1,
-    minWidth: 0,
     gap: 4,
     paddingVertical: 12,
     paddingHorizontal: 12,
