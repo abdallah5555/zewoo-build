@@ -9,7 +9,7 @@ import { color } from '../../../src/design/tokens';
 import { egp } from '../../../src/lib/format';
 import { readableDbError } from '../../../src/lib/messages';
 import { bpsPercent } from '../../../src/lib/fleet';
-import { opsDistributors, opsMarkDistributorPaid, type OpsDistributor } from '../../../src/lib/distributors';
+import { opsDistributors, opsMarkDistributorPaid, opsUpdateDistributor, type OpsDistributor } from '../../../src/lib/distributors';
 
 /** الموزّعين: كل واحد بكوده ونسبته وناسه ومستحقه، وزر «تم الدفع». */
 export default function AdminDistributors() {
@@ -17,6 +17,11 @@ export default function AdminDistributors() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editCode, setEditCode] = useState('');
+  const [editOrder, setEditOrder] = useState('');
+  const [editSub, setEditSub] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -52,7 +57,40 @@ export default function AdminDistributors() {
     }
   }
 
-  const totalDue = rows.reduce((sum, r) => sum + (r.earnings?.total_cents ?? 0), 0);
+  function openEdit(d: OpsDistributor) {
+    setEditing(d.id);
+    setEditName(d.display_name ?? '');
+    setEditCode(d.code);
+    setEditOrder(String(Math.round(d.order_share_bps / 100)));
+    setEditSub(String(Math.round(d.subscription_share_bps / 100)));
+  }
+
+  async function saveEdit(id: string) {
+    const order = Number(editOrder);
+    const sub = Number(editSub);
+    if (Number.isNaN(order) || order < 0 || order > 100 || Number.isNaN(sub) || sub < 0 || sub > 100) {
+      setError('النسبة لازم تكون بين ٠ و١٠٠.');
+      return;
+    }
+    setError(null);
+    setBusy(id);
+    try {
+      await opsUpdateDistributor(id, {
+        name: editName.trim() || undefined,
+        code: editCode.trim() ? editCode.trim().toUpperCase() : undefined,
+        orderShareBps: Math.round(order * 100),
+        subscriptionShareBps: Math.round(sub * 100),
+      });
+      setEditing(null);
+      await load();
+    } catch (caught) {
+      setError(readableDbError((caught as Error).message));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const totalDue = rows.reduce((sum, r) => sum + (r.earnings?.due_cents ?? 0), 0);
 
   return (
     <AdminShell title="الموزّعين" subtitle={`${rows.length} موزّع`} actions={<Btn label="تحديث" kind="secondary" small onPress={load} />}>
@@ -65,8 +103,9 @@ export default function AdminDistributors() {
 
       <Card>
         <Text style={{ fontSize: 12.5, fontWeight: '600', color: color.muted, lineHeight: 21 }}>
-          الموزّع بياخد ٧٠٪ من نصيبنا على أوردرات الناس اللي جابهم، و٢٠٪ من اشتراك محلاتهم. كله مقفول
-          للدفع لحد ١ مارس، والزر بيسجل تاريخ ومبلغ الدفعة ويبان هنا.
+          الموزّع بياخد نسبته من نصيبنا على أوردرات الناس اللي جابهم (١٠٪ من المشوار + ١٠٪ من أكل البيتي)،
+          مش من إجمالي الأوردر. الافتراضي ٧٠٪ و٢٠٪، وكل موزّع بيتعدل لوحده. الدفع مسقوف بالمستحق —
+          مينفعش يتسجل أكبر منه — والدفع الجزئي مسموح. كله مقفول لحد ١ مارس.
         </Text>
       </Card>
 
@@ -100,8 +139,12 @@ export default function AdminDistributors() {
               <Text style={{ fontSize: 14, fontWeight: '800', color: color.ink }}>{d.people}</Text>
             </View>
             <View style={{ gap: 2 }}>
-              <Text style={{ fontSize: 11, fontWeight: '700', color: color.faint }}>مستحقه</Text>
-              <Text style={{ fontSize: 14, fontWeight: '800', color: color.ink }}>{egp(d.earnings?.total_cents ?? 0)}</Text>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: color.faint }}>نصيبنا</Text>
+              <Text style={{ fontSize: 14, fontWeight: '800', color: color.ink }}>{egp(d.earnings?.platform_share_cents ?? 0)}</Text>
+            </View>
+            <View style={{ gap: 2 }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: color.faint }}>الباقي عليه</Text>
+              <Text style={{ fontSize: 14, fontWeight: '800', color: color.ink }}>{egp(d.earnings?.due_cents ?? 0)}</Text>
               {d.earnings?.payable ? null : (
                 <Text style={{ fontSize: 11, fontWeight: '600', color: color.muted }}>يبدأ ١ مارس</Text>
               )}
@@ -123,6 +166,27 @@ export default function AdminDistributors() {
             </Text>
           ) : (
             <Text style={{ fontSize: 12, fontWeight: '600', color: color.faint }}>لسه محدش جاله.</Text>
+          )}
+
+          {editing === d.id ? (
+            <View style={{ gap: 8 }}>
+              <Field label="الاسم" value={editName} onChangeText={setEditName} />
+              <Field label="الكود" value={editCode} onChangeText={(v) => setEditCode(v.toUpperCase())} autoCapitalize="characters" />
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Field label="نسبته من الأوردر %" value={editOrder} onChangeText={setEditOrder} keyboardType="numeric" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Field label="نسبته من الاشتراك %" value={editSub} onChangeText={setEditSub} keyboardType="numeric" />
+                </View>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Btn label="حفظ" small busy={busy === d.id} onPress={() => saveEdit(d.id)} />
+                <Btn label="إلغاء" kind="secondary" small onPress={() => setEditing(null)} />
+              </View>
+            </View>
+          ) : (
+            <Btn label="تعديل الاسم والكود والنسب" kind="secondary" small onPress={() => openEdit(d)} />
           )}
 
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>

@@ -1,7 +1,7 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, radius, space, type } from '../../src/design/tokens';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Link } from 'expo-router';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -16,6 +16,7 @@ import { LanguageSwitch } from '../../src/components/LanguageSwitch';
 import { Btn } from '../../src/components/ui';
 import { PasswordField, webNoOutline } from '../../src/components/PasswordField';
 import { setMyRecoveryCode } from '../../src/lib/recovery';
+import { claimDistributorCode, distributorNameByCode } from '../../src/lib/distributors';
 import { useAuth } from '../../src/lib/auth';
 import { readableAuthError } from '../../src/lib/errors';
 import { useI18n } from '../../src/lib/i18n';
@@ -76,6 +77,27 @@ export default function SignUp() {
     return null;
   }
   const [notice, setNotice] = useState<string | null>(null);
+  // «جيت عن طريق»: الكود بييجي من لينك الموزّع، وبيتقفل هنا — مش خانة يكتب
+  // فيها الشخص. اللي معندوش كود بيدوس «معرفش حد» ويتسجل تحت زيو مباشرة.
+  const params = useLocalSearchParams<{ code?: string }>();
+  const [distributorCode, setDistributorCode] = useState('');
+  const [distributorName, setDistributorName] = useState<string | null>(null);
+  const [cameDirect, setCameDirect] = useState(false);
+  useEffect(() => {
+    const raw = Array.isArray(params.code) ? params.code[0] : params.code;
+    const code = (raw ?? '').trim().toUpperCase();
+    if (!code || code === 'ZEWOO') return;
+    setDistributorCode(code);
+    let alive = true;
+    distributorNameByCode(code)
+      .then((name) => {
+        if (alive) setDistributorName(name);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [params.code]);
   // الرجوع للمسودة بعد reload: الشاشة دي أول حاجة بيكتب فيها الشخص، وضياع
   // الاسم والرقم فيها بيخليه يبدأ من الصفر على شبكة ضعيفة.
   useEffect(() => {
@@ -155,6 +177,15 @@ export default function SignUp() {
       // الحساب اتعمل: المسودة مالهاش لزمة، ومش عايزين الاسم والرقم يقعدوا
       // على الجهاز بعد كده.
       AsyncStorage.removeItem(SIGNUP_DRAFT_KEY).catch(() => undefined);
+      // الكود اللي جه بيه بيتثبت على حسابه بعد ما الحساب يتعمل. «معرفش حد»
+      // معناها إنه بيتسجل تحت زيو، ومفيش أي كود بيتبعت.
+      if (distributorCode && !cameDirect) {
+        try {
+          await claimDistributorCode(distributorCode);
+        } catch {
+          // ما نوقفش التسجيل عشان الكود: الحساب أهم، والأوبس بيقدر يظبطه.
+        }
+      }
       // The code he chose is what opens the account if he forgets the password.
       try {
         await setMyRecoveryCode(recoveryCode.trim());
@@ -207,6 +238,32 @@ export default function SignUp() {
           <View style={styles.stepBox}>
             <Text style={[styles.stepCount, text]}>{t('signupStepOf', { n: '1' })}</Text>
             <Text style={[styles.stepNote, text]}>{t('signupStepOneNote')}</Text>
+          </View>
+        ) : null}
+
+        {distributorCode || cameDirect ? (
+          <View style={styles.referral}>
+            <Text style={[styles.referralLabel, text]}>جيت عن طريق</Text>
+            {cameDirect ? (
+              <Text style={[styles.referralName, text]}>زيو مباشرة</Text>
+            ) : (
+              <Text style={[styles.referralName, text]}>
+                {distributorName ?? 'موزّع زيو'}
+              </Text>
+            )}
+            {!cameDirect ? (
+              <Text style={[styles.referralCode, text]}>كود {distributorCode} · مقفول</Text>
+            ) : null}
+            {!cameDirect ? (
+              <TouchableOpacity
+                onPress={() => {
+                  setCameDirect(true);
+                  setDistributorCode('');
+                }}
+                style={styles.referralBtn}>
+                <Text style={styles.referralBtnText}>معرفش حد</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
         ) : null}
 
@@ -386,6 +443,20 @@ const styles = StyleSheet.create({
   roleTitle: { ...type.h3, color: color.ink },
   roleTitleSelected: { color: color.primaryDark },
   roleBody: { ...type.small, color: color.ink2 },
+  referral: {
+    borderWidth: 1.5,
+    borderColor: color.line,
+    borderRadius: radius.md,
+    padding: 14,
+    gap: 4,
+    marginBottom: 14,
+    backgroundColor: color.surface,
+  },
+  referralLabel: { ...type.small, color: color.muted },
+  referralName: { ...type.h3, color: color.ink },
+  referralCode: { ...type.small, color: color.ink2 },
+  referralBtn: { marginTop: 6, alignSelf: 'flex-start', paddingVertical: 6 },
+  referralBtnText: { ...type.small, color: color.primary, fontWeight: '700' },
   error: { ...type.small, color: color.danger, marginBottom: 8 },
   notice: { ...type.small, color: color.primary, marginBottom: 8 },
   footer: { gap: 6, marginTop: 20, justifyContent: 'center' },
