@@ -407,6 +407,7 @@ export type OpenLedgerRow = {
   courier_id: string | null;
   courier_name: string | null;
   shop_name: string | null;
+  is_test?: boolean;
 };
 
 export const LEDGER_KIND_AR: Record<string, string> = {

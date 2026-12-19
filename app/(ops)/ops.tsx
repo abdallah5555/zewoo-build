@@ -258,6 +258,11 @@ export default function OpsScreen() {
   const helpTotal = liveHelpCount + stalePrep.length;
   // فلوس كل أوردر المفتوحة: بترتّب «محتاج تدخّل» وبتبان على الكارت نفسه.
   const orderCash = openCashByOrder(ledger);
+  // دفتر الكاش بيلبس نفس قاعدة الأوردرات: صفوف التجربة مخفية افتراضيًا وبتظهر
+  // بنفس الشريحة. العدّاد فوق بيعرض الصفوف الظاهرة بس، عشان الرقم اللي فوق
+  // يطابق اللي تحت بالظبط.
+  const ledgerShown = showTest ? ledger : ledger.filter((row) => !row.is_test);
+  const hiddenTestLedger = ledger.length - ledgerShown.length;
 
 
   // كل نداء في اللوحة بيمشي بسقف زمني. الطلب اللي بيعلّق (شبكة، أو قفل صفوف
@@ -282,7 +287,7 @@ export default function OpsScreen() {
         .then((rows) => setUnverified(rows.length))
         .catch(() => undefined);
       // دفتر الكاش المفتوح: فشله ما يوقفش اللوحة.
-      opsOpenLedgerRows(100)
+      opsOpenLedgerRows(300)
         .then((rows) => setLedger(rows))
         .catch(() => setLedger([]));
       // أسباب «محتاج تدخّل»: للعلم بس، وفشلها ما يوقفش اللوحة.
@@ -623,10 +628,10 @@ export default function OpsScreen() {
       {/* الشريحة قعدة جوّه صف الشرايط نفسه. أول مرة حطّيتها في غلاف
           flexDirection: row جوّه الصف، الغلاف أخد عرض المحتوى وانهار على عمود
           حرف ورا حرف — الشيب لازم يبقى ابن الصف مباشرة عشان ياخد ٤٧٪ زي أخواته. */}
-      {hiddenTestOrders > 0 ? (
+      {hiddenTestOrders + hiddenTestLedger > 0 ? (
         <StatChip
           label={showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'}
-          value={hiddenTestOrders}
+          value={hiddenTestOrders + hiddenTestLedger}
           active={!showTest}
           onPress={() => setShowTest((v) => !v)}
         />
@@ -658,14 +663,14 @@ export default function OpsScreen() {
           لو صف غلط اتقفل مع الباقي يضيع الأثر. */}
       {/* الدفتر ٧٠ صف، ولما «محتاج تدخّل» مفعّل القسم بتاعه كان بيتحط تحته —
           يعني الدوسة بتعمل حاجة والشاشة ما بتتغيّرش في نظر اللي بيدوس. */}
-      {!helpOnly && ledger.length > 0 ? (
+      {!helpOnly && ledgerShown.length > 0 ? (
         <Card>
-          <H2 style={text}>{`دفتر الكاش المفتوح · ${ledger.length}`}</H2>
+          <H2 style={text}>{`دفتر الكاش المفتوح · ${ledgerShown.length}`}</H2>
           <P muted style={text}>
             صف واحد في المرة: اكتب سبب الإغلاق وبعدها اقفل. الإغلاق دفتري — مفيش تحويل فلوس من هنا.
           </P>
           {ledgerError ? <Note tone="danger">{ledgerError}</Note> : null}
-          {ledger.map((row) => (
+          {ledgerShown.map((row) => (
             <View key={row.id} style={{ gap: 6, paddingVertical: 8 }}>
               <Row
                 label={`${LEDGER_KIND_AR[row.kind] ?? row.kind}${row.order_code ? ` · #${row.order_code}` : ''}`}
