@@ -258,7 +258,7 @@ export default function OpsScreen() {
   // حالة، عشان حساب مستنده ناقص مايبقاش طريق مسدود وراه زرار واحد بس.
   const [rejectFor, setRejectFor] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState<string | null>(null);
-  const [waitingShops, setWaitingShops] = useState<{ order_id: string; code: string; status: string; placed_at: string; dropoff_address: string; zone: string | null }[]>([]);
+  const [waitingShops, setWaitingShops] = useState<{ order_id: string; code: string; status: string; placed_at: string; dropoff_address: string; zone: string | null; is_test?: boolean }[]>([]);
   // عدد الأوردرات المستنية المحلات: مصدر واحد. القايمة اللي بتترسم، ولو
   // الاستعلام التاني وقع بنقول الرقم اللي اللوحة شايفاه بدل ما الكارت يختفي.
   const waitingOnShops = Math.max(waitingShops.length, board ? board.counts.placed + board.counts.confirmed : 0);
