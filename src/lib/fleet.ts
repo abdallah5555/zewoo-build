@@ -11,7 +11,11 @@ export type Fleet = {
   captain_id: string;
   name: string | null;
   commission_bps: number;
+  request_bps: number | null;
+  requested_at: string | null;
   is_active: boolean;
+  cuts_count: number;
+  cut_total_cents: number;
   created_at: string;
   updated_at: string;
 };
@@ -61,6 +65,10 @@ export type MyFleet =
 
 export const fleetMe = () => call<FleetMe>('fleet_me');
 export const fleetSetRate = (bps: number) => call<{ ok: boolean }>('fleet_set_rate', { p_bps: bps });
+// الكابتن بيطلب النسبة، والإدارة هي اللي بتعتمدها.
+export const fleetRequestRate = (bps: number) => call<{ ok: boolean }>('fleet_request_rate', { p_bps: bps });
+export const opsSetFleetRate = (fleetId: string, bps: number) =>
+  call<{ ok: boolean }>('ops_set_fleet_rate', { p_fleet_id: fleetId, p_bps: bps });
 export const fleetAddDriver = (phone: string) => call<{ ok: boolean }>('fleet_add_driver', { p_phone: phone });
 export const fleetRemoveDriver = (courierId: string) =>
   call<{ ok: boolean }>('fleet_remove_driver', { p_courier_id: courierId });

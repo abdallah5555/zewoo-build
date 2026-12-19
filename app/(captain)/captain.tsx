@@ -13,7 +13,7 @@ import {
   fleetMe,
   fleetReactivateDriver,
   fleetRemoveDriver,
-  fleetSetRate,
+  fleetRequestRate,
   fleetStatement,
   type FleetMe,
   type FleetStatement,
@@ -94,16 +94,10 @@ export default function CaptainHome() {
     setRateNote(null);
     setBusy('rate');
     try {
-      await fleetSetRate(Math.round(n * 100));
+      await fleetRequestRate(Math.round(n * 100));
       setRateDraft('');
       await load();
-      // الضغطة كانت بتبعت نفس النسبة فالسيرفر مش بيغيّر حاجة، والشاشة كانت
-      // ساكتة خالص فالقائد مش عارف اتحفظت ولا لأ. بنقول اللي حصل.
-      setRateNote(
-        Math.round(n * 100) === rate
-          ? `النسبة ${n}٪ هي هي، ومتسجلة عندنا.`
-          : `اتحفظت: النسبة بقت ${n}٪.`,
-      );
+      setRateNote(`طلبك اترفع: نسبة ${n}٪. الإدارة هي اللي بتعتمدها، وبتوصلك لما تتفعّل.`);
     } catch (e: any) {
       reportHandled('captain screen', e);
       setError(readableDbError(e?.message ?? 'النسبة ماتحفظتش'));
@@ -271,8 +265,8 @@ export default function CaptainHome() {
       <Card>
         <H2>نسبتي من كل أوردر</H2>
         <P muted>
-          انت اللي بتحددها. النسبة بتتحسب على اللي المندوب كسبه في الأوردر، وبتظهر له هو كمان
-          في شاشته. للحساب بس — مش بتتخصم من فلوسه لحد ما الخصم يشتغل.
+          انت بتطلبها، والإدارة هي اللي بتعتمدها. النسبة بتتحسب على اللي المندوب كسبه في الأوردر،
+          وبتتخصم من منادييك انت بس، وبتظهر لكل مندوب في كشفه سطر لوحده باسم الأسطول.
         </P>
         <Field
           label="النسبة ٪"
@@ -281,7 +275,7 @@ export default function CaptainHome() {
           keyboardType="numeric"
           placeholder={String(rate / 100)}
         />
-        <Btn label="احفظ النسبة" busy={busy === 'rate'} disabled={!rateDraft.trim()} onPress={saveRate} />
+        <Btn label="اطلب النسبة" busy={busy === 'rate'} disabled={!rateDraft.trim()} onPress={saveRate} />
         {rateNote ? <Note tone="ok">{rateNote}</Note> : null}
       </Card>
 
