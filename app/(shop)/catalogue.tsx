@@ -88,7 +88,7 @@ export default function Catalogue() {
   const homeKitchen = shop?.seller_kind === 'home_kitchen';
   // سعر البايتة اللي بتتكتب دلوقتي، عشان البايتة تشوف نصيبها وهي بتسعّر.
   // النسبة ١٠٪ على سعر الأكل بس (مش على التوصيل)، ومقفولة لحد ١ مارس.
-  const kitchenPriceCents = homeKitchen ? egpToCents(draft.price) : 0;
+  const kitchenPriceCents = homeKitchen && draft ? egpToCents(draft.price) : 0;
   const kitchenCutCents = Math.round(kitchenPriceCents / 10);
 
   const load = useCallback(async () => {
@@ -376,7 +376,7 @@ export default function Catalogue() {
           />
           {homeKitchen && kitchenPriceCents > 0 ? (
             <View style={{ gap: 4 }}>
-              <P style={text} testID="kitchen-share-line">
+              <P style={text}>
                 {t('kitchenShare')
                   .replace('{p}', egp(kitchenPriceCents))
                   .replace('{c}', egp(kitchenCutCents))
