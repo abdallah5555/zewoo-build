@@ -278,6 +278,7 @@ end $$;
 do $$
 declare
     v_os uuid; v_subtotal integer; v_status text; v_payment text;
+    v_help boolean; v_payment_after_block text;
 begin
     select id, subtotal_cents into v_os, v_subtotal
       from public.order_shops
@@ -729,6 +730,7 @@ declare
     v_lat double precision; v_lng double precision;
     v_order public.orders; v_os uuid; v_amount integer;
     v_payment text; v_charge integer; v_charge_status text; v_open integer; v_event text;
+    v_help boolean; v_payment_after_block text;
 begin
     delete from public.shop_hours where shop_id = v_shop;
     update public.shops set open_override_on = null where id = v_shop;
@@ -744,10 +746,19 @@ begin
     execute 'reset role';
 
     select id into v_os from public.order_shops where order_id = v_order.id order by position limit 1;
-    update public.order_shops set payment_status = 'transfer_confirmed' where id = v_os;
+    update public.order_shops set payment_status = 'transfer_confirmed', payment_method = 'wallet' where id = v_os;
+    -- الدفع لازم يبقى مكتمل فعلاً، مش مجرد علامة على order_shops: مسار الاسترداد
+    -- بيقرا payments.status، ولو 'unpaid' مفيش استرداد ولا دين على المحل.
+    update public.payments set status = 'transfer_confirmed' where order_shop_id = v_os;
     select amount_cents into v_amount from public.payments where order_shop_id = v_os limit 1;
 
+    -- الحارس الأول: أوردر فيه فلوس ما بيتلغيش تلقائي — بيترفع للأوبس.
     perform public._system_cancel_order(v_order.id, 'إلغاء في فحص الاسترداد');
+    select coalesce(needs_help, false) into v_help from public.orders where id = v_order.id;
+    select status into v_payment_after_block from public.payments where order_shop_id = v_os limit 1;
+
+    -- وبعدها الأوبس هي اللي تلغي، وساعتها الاسترداد بيحصل والمحل بيشيل الدين.
+    perform public._system_cancel_order(v_order.id, 'الأوبس: إلغاء أوردر مدفوع', null, true);
 
     select status into v_payment from public.payments where order_shop_id = v_os limit 1;
     select amount_cents, status into v_charge, v_charge_status
@@ -759,13 +770,15 @@ begin
 
     perform pg_temp.put('refund_order_shop', v_os);
 
-    perform pg_temp.rec('new', 'the platform refunds the customer and the shop carries the debt',
-        coalesce(v_payment,'') = 'refunded'
+    perform pg_temp.rec('new', 'a paid order is not auto-cancelled, and the ops cancel refunds and charges the shop',
+        v_help is true
+        and coalesce(v_payment_after_block,'') = 'transfer_confirmed'
+        and coalesce(v_payment,'') = 'refunded'
         and v_charge = v_amount and v_charge_status = 'open'
         and v_open >= v_amount and v_event ilike '%platform paid%',
-        format('payment=%s charged_to_shop=%s amount=%s open_on_shop=%s event=%s',
-               coalesce(v_payment,'null'), coalesce(v_charge::text,'null'), v_amount,
-               v_open, coalesce(v_event,'-')));
+        format('blocked(needs_help)=%s payment_before=%s payment_after=%s charged_to_shop=%s amount=%s open_on_shop=%s event=%s',
+               v_help, coalesce(v_payment_after_block,'null'), coalesce(v_payment,'null'),
+               coalesce(v_charge::text,'null'), v_amount, v_open, coalesce(v_event,'-')));
 exception when others then
     perform pg_temp.rec('new', 'the platform refunds the customer and the shop carries the debt', false, sqlerrm);
 end $$;
@@ -1101,51 +1114,47 @@ end $$;
 -- قراره: «صوره البطاقه وصوره المحل وتأكيد الرقم قبل ميقدر يشتغل بس». المستندات
 -- كانت متغطية، والرقم لأ. الفحص بيقيس التلاتة: مفتوح بالرقم الغلط = مرفوض،
 -- وبعد التأكيد بيفتح، وشيل التأكيد بيقفل المحل تاني.
+-- ── ٣٤) الحساب بيفتح برقم مش متأكد، والرقم حالته ظاهرة (قرار عبدالله ١٣ ديسمبر) ──
+-- القاعدة الصح: تأكيد الرقم **مش شرط** لفتح المحل، والحاجز الحقيقي على استقبال
+-- الأوردرات هو مراجعة المستندات. التشيك القديم كان بيقيس قاعدة غلط.
 do $$
 declare
-    v_shop  uuid := '080a01b7-ee9f-40b0-b767-8f3dacb1efb2';  -- مقفول، رقم صاحبه مش متأكد
+    v_shop uuid := '1605974e-a85d-454a-9384-df676ae61c51';
     v_owner uuid;
-    v_refused boolean := false;
-    v_opened_after boolean := false;
-    v_closed_again boolean := false;
+    v_err text := null;
     v_state boolean;
+    v_confirmed boolean;
+    v_review text;
 begin
-    select m.profile_id into v_owner
-      from public.shop_members m
-     where m.shop_id = v_shop and m.is_owner
-     limit 1;
+    select sm.profile_id into v_owner
+      from public.shop_members sm
+     where sm.shop_id = v_shop
+     order by sm.profile_id limit 1;
 
-    update public.shops set is_open = false where id = v_shop;
+    perform set_config('request.jwt.claims', '', true);
     update public.profiles set number_confirmed = false where id = v_owner;
+    update public.shops set is_open = false where id = v_shop;
 
-    -- البوابة بتشتغل للناس مش للهجرات: بنحط مستخدم أوبس في الطلب.
     perform set_config('request.jwt.claims',
-        json_build_object('sub','ba0dd5c5-b0c6-4a69-ba8e-6195cdfd9b4c','role','authenticated')::text, true);
-
+        json_build_object('sub','b3a993cd-2f36-40f1-b027-50fe40c399e4','role','authenticated')::text, true);
     begin
         perform public.ops_set_shop_open(v_shop, true);
     exception when others then
-        v_refused := (sqlerrm = 'NUMBER_NOT_CONFIRMED_FOR_OPEN');
+        v_err := sqlerrm;
     end;
-
-    perform public.ops_confirm_number(v_owner, true);
-    perform public.ops_set_shop_open(v_shop, true);
-    select is_open into v_state from public.shops where id = v_shop;
-    v_opened_after := (v_state is true);
-
-    perform public.ops_confirm_number(v_owner, false);
-    select is_open into v_state from public.shops where id = v_shop;
-    v_closed_again := (v_state is false);
-
     perform set_config('request.jwt.claims', '', true);
 
-    perform pg_temp.rec('new', 'a shop cannot open until its owner number is confirmed',
-        v_refused and v_opened_after and v_closed_again,
-        format('refused with unconfirmed=%s · opens after confirming=%s · unconfirming closes it=%s',
-               v_refused, v_opened_after, v_closed_again));
+    select is_open into v_state from public.shops where id = v_shop;
+    select number_confirmed into v_confirmed from public.profiles where id = v_owner;
+    select review_status into v_review from public.shops where id = v_shop;
+
+    perform pg_temp.rec('new', 'a shop opens with an unconfirmed number, and the number state is visible',
+        v_err is null and v_state is true and v_confirmed is false,
+        format('err=%s open=%s number_confirmed=%s review=%s',
+               coalesce(v_err, 'none'), v_state, v_confirmed, coalesce(v_review, 'null')));
 exception when others then
     perform set_config('request.jwt.claims', '', true);
-    perform pg_temp.rec('new', 'a shop cannot open until its owner number is confirmed', false, sqlerrm);
+    perform pg_temp.rec('new', 'a shop opens with an unconfirmed number, and the number state is visible', false, sqlerrm);
 end $$;
 
 -- ── ٣٥) اطلب المستند: بيسمّي الناقص بالعربي ────────────────────────────────
@@ -1366,12 +1375,168 @@ exception when others then
     perform pg_temp.rec('new', 'app_errors accepts the splash boot counter', false, sqlerrm);
 end $$;
 
--- ── التقرير ────────────────────────────────────────────────────────────────
-select kind, count(*) as checks, count(*) filter (where ok) as passed,
-       count(*) filter (where not ok) as failed
-  from reg_results group by kind order by kind;
+-- ── الحارس الجديد: صف مقفول ليه وقت وسبب (0336) ────────────────────────────
+do $$
+declare
+    v_time integer;
+    v_note integer;
+begin
+    select count(*) into v_time from public.cash_ledger
+     where status = 'settled' and settled_at is null;
+    perform pg_temp.rec('existing', 'a settled ledger row always has settled_at', v_time = 0,
+        format('صفوف مقفولة من غير وقت = %s', v_time));
 
-select n, kind, case when ok then 'PASS' else 'FAIL' end as result, step, left(detail, 120) as detail
-  from reg_results order by n;
+    select count(*) into v_note from public.cash_ledger
+     where status = 'settled' and coalesce(btrim(note), '') = '';
+    perform pg_temp.rec('existing', 'a settled ledger row always has a written reason', v_note = 0,
+        format('صفوف مقفولة من غير سبب = %s', v_note));
+end $$;
+
+-- ── التعويض وخصم الكابتن: الجداول والحمايات موجودة (١٩ ديسمبر) ─────────────
+do $$
+declare
+    v_push integer;
+    v_push_rls boolean;
+    v_debt integer;
+    v_debt_rls boolean;
+    v_share integer;
+    v_share_rls boolean;
+    v_rev integer;
+    v_rev_rls boolean;
+    v_cols integer;
+    v_fns integer;
+begin
+    select count(*) into v_push from information_schema.tables
+     where table_schema = 'public' and table_name = 'push_received';
+    select relrowsecurity into v_push_rls from pg_class where oid = to_regclass('public.push_received');
+    perform pg_temp.rec('new', 'push_received exists with RLS on',
+        v_push = 1 and coalesce(v_push_rls, false), format('جدول=%s rls=%s', v_push, v_push_rls));
+
+    select count(*) into v_debt from information_schema.tables
+     where table_schema = 'public' and table_name = 'customer_debts';
+    select relrowsecurity into v_debt_rls from pg_class where oid = to_regclass('public.customer_debts');
+    perform pg_temp.rec('new', 'customer_debts exists with RLS on',
+        v_debt = 1 and coalesce(v_debt_rls, false), format('جدول=%s rls=%s', v_debt, v_debt_rls));
+
+    select count(*) into v_share from information_schema.tables
+     where table_schema = 'public' and table_name = 'debt_share_credits';
+    select relrowsecurity into v_share_rls from pg_class where oid = to_regclass('public.debt_share_credits');
+    perform pg_temp.rec('new', 'debt_share_credits exists with RLS on',
+        v_share = 1 and coalesce(v_share_rls, false), format('جدول=%s rls=%s', v_share, v_share_rls));
+
+    select count(*) into v_rev from information_schema.tables
+     where table_schema = 'public' and table_name = 'platform_revenue';
+    select relrowsecurity into v_rev_rls from pg_class where oid = to_regclass('public.platform_revenue');
+    perform pg_temp.rec('new', 'platform_revenue exists with RLS on',
+        v_rev = 1 and coalesce(v_rev_rls, false), format('جدول=%s rls=%s', v_rev, v_rev_rls));
+
+    -- شرطين عبدالله: صورة الأكل وتأكيد المحل لازم يكونوا أعمدة على الأوردر.
+    select count(*) into v_cols from information_schema.columns
+     where table_schema = 'public' and table_name = 'orders'
+       and column_name in ('cant_reach_photo_path', 'cant_reach_photo_at', 'return_refused_at', 'return_refused_by');
+    perform pg_temp.rec('new', 'orders carries the food photo and the shop refusal',
+        v_cols = 4, format('أعمدة = %s من ٤', v_cols));
+
+    select count(*) into v_fns from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname in (
+        'ops_resolve_customer_debt', 'courier_cant_reach_photo', 'shop_confirm_refused_return',
+        'order_debt_share', 'courier_collect_debt', '_customer_debt_open', '_customer_debt_collect',
+        '_captain_cut_cents', 'fleet_request_rate', 'ops_set_fleet_rate', 'courier_my_captain_cuts');
+    perform pg_temp.rec('new', 'the compensation and captain-cut functions are all there',
+        v_fns = 11, format('دوال = %s من ١١', v_fns));
+end $$;
+
+-- ── قاعدة عبدالله: مفيش فلوس من غير حدث ────────────────────────────────────
+-- أي صف في الدفتر أو إيراد المنصة أو نصيب المندوب لازم يكون وراه أوردر موجود
+-- وحدث مسجّل. صف من غير مرجع = فشل، مهما كان سببه.
+do $$
+declare
+    v_orphan integer;
+    v_untraced integer;
+begin
+    select count(*) into v_orphan
+      from public.cash_ledger l
+     where l.order_id is null
+        or not exists (select 1 from public.orders o where o.id = l.order_id);
+    perform pg_temp.rec('new', 'no cash_ledger row without an order behind it',
+        v_orphan = 0, format('صفوف من غير أوردر = %s', v_orphan));
+
+    select count(*) into v_untraced
+      from public.cash_ledger l
+     where not exists (select 1 from public.order_events e where e.order_id = l.order_id);
+    perform pg_temp.rec('new', 'every cash_ledger row has an order event',
+        v_untraced = 0, format('صفوف من غير حدث = %s', v_untraced));
+
+    select count(*) into v_orphan
+      from public.platform_revenue r
+     where r.order_id is not null
+       and not exists (select 1 from public.orders o where o.id = r.order_id);
+    perform pg_temp.rec('new', 'platform_revenue only points at real orders',
+        v_orphan = 0, format('صفوف بإيراد من غير أوردر = %s', v_orphan));
+
+    select count(*) into v_orphan
+      from public.debt_share_credits c
+     where not exists (select 1 from public.orders o where o.id = c.order_id)
+        or not exists (select 1 from public.customer_debts d where d.id = c.debt_id);
+    perform pg_temp.rec('new', 'debt_share_credits always has its order and its debt',
+        v_orphan = 0, format('صفوف من غير أوردر أو دين = %s', v_orphan));
+end $$;
+
+-- ── الموزّعين ──────────────────────────────────────────────────────────────
+-- نصيب الموزّع من نصيبنا، مش من إجمالي الأوردر؛ والدفع مسقوف بالمستحق؛
+-- والكود بيتولّد لو الأوبس مكاتبهوش.
+do $$
+declare
+    v_src text;
+    v_n   integer;
+begin
+    select pg_get_functiondef(p.oid) into v_src
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname = 'distributor_earnings';
+    perform pg_temp.rec('new', 'distributor share is computed from the platform share, not the order total',
+        v_src like '%platform_share_cents%' and v_src not like '%o.total_cents * public.commission_bps_now%',
+        case when v_src like '%platform_share_cents%' then 'بيقرا نصيبنا' else 'لسه بيحسب من الأوردر' end);
+
+    select pg_get_functiondef(p.oid) into v_src
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname = 'ops_mark_distributor_paid';
+    perform pg_temp.rec('new', 'a payout bigger than what is due is refused',
+        v_src like '%AMOUNT_OVER_DUE%',
+        case when v_src like '%AMOUNT_OVER_DUE%' then 'السقف موجود' else 'مفيش سقف' end);
+
+    select count(*) into v_n
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public'
+       and c.relname in ('distributors', 'distributor_team', 'distributor_payouts')
+       and c.relrowsecurity;
+    perform pg_temp.rec('new', 'every distributor table has row-level security on',
+        v_n = 3, format('جداول محمية = %s من ٣', v_n));
+
+    select count(*) into v_n
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname in (
+        'claim_distributor_code', 'ops_create_distributor', 'ops_update_distributor',
+        'distributor_earnings', 'distributor_my_panel', 'ops_distributors',
+        'ops_mark_distributor_paid', 'distributor_name_by_code',
+        'distributor_team_list', 'distributor_my_flags', 'platform_share_cents');
+    perform pg_temp.rec('new', 'the distributor functions are all there',
+        v_n = 11, format('دوال = %s من ١١', v_n));
+
+    select count(*) into v_n from public.distributor_payouts;
+    perform pg_temp.rec('existing', 'no distributor payout has been written before 1 March',
+        v_n = 0, format('دفعات مسجلة = %s', v_n));
+end $$;
+
+-- ── التقرير ────────────────────────────────────────────────────────────────
+-- سطر JSON واحد في الآخر: السكربت (supabase/tests/run-regression.mjs) بيقراه
+-- ويكتبه في public.regression_runs، فالنتيجة بتبقى مسجلة مش محفوظة في الذاكرة.
+select json_build_object(
+    'total', count(*),
+    'passed', count(*) filter (where ok),
+    'failed', count(*) filter (where not ok),
+    'existing_failed', count(*) filter (where not ok and kind = 'existing'),
+    'checks', json_agg(json_build_object('n', n, 'kind', kind, 'step', step, 'ok', ok) order by n)
+)::text as report
+  from reg_results;
 
 rollback;
