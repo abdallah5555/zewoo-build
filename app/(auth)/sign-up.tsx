@@ -83,6 +83,11 @@ export default function SignUp() {
   const [distributorCode, setDistributorCode] = useState('');
   const [distributorName, setDistributorName] = useState<string | null>(null);
   const [cameDirect, setCameDirect] = useState(false);
+  // «خليها إجباري»: يا كود موزّع يا «معرفش حد». الخانة مش مفتوحة على طول —
+  // بتفتح بس لو الشخص معندوش لينك، وبتتقفل أول ما الكود يتأكد.
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [codeTyped, setCodeTyped] = useState('');
+  const [codeError, setCodeError] = useState<string | null>(null);
   useEffect(() => {
     const raw = Array.isArray(params.code) ? params.code[0] : params.code;
     const code = (raw ?? '').trim().toUpperCase();
@@ -137,7 +142,29 @@ export default function SignUp() {
     password.length >= 6 &&
     confirm === password &&
     recoveryOk &&
+    (cameDirect || distributorCode.trim().length > 0) &&
     !busy;
+
+  async function confirmCode() {
+    const typed = codeTyped.trim().toUpperCase();
+    if (!typed) {
+      setCodeError('اكتب الكود اللي الموزّع بعتهولك.');
+      return;
+    }
+    try {
+      const found = await distributorNameByCode(typed);
+      if (!found) {
+        setCodeError('الكود ده مش معروف. راجعه مع الموزّع أو دوس «معرفش حد».');
+        return;
+      }
+      setDistributorCode(typed);
+      setDistributorName(found);
+      setCodeOpen(false);
+      setCodeError(null);
+    } catch {
+      setCodeError('مش عارفين نتأكد من الكود دلوقتي. جرّب تاني.');
+    }
+  }
 
   async function onSubmit() {
     // الرقم بيتفحص الأول وقبل أي حاجة: الزرار مش مقفول عليه، فلو سيبنا الفحص
@@ -241,31 +268,75 @@ export default function SignUp() {
           </View>
         ) : null}
 
-        {distributorCode || cameDirect ? (
-          <View style={styles.referral}>
-            <Text style={[styles.referralLabel, text]}>جيت عن طريق</Text>
-            {cameDirect ? (
-              <Text style={[styles.referralName, text]}>زيو مباشرة</Text>
-            ) : (
-              <Text style={[styles.referralName, text]}>
-                {distributorName ?? 'موزّع زيو'}
-              </Text>
-            )}
-            {!cameDirect ? (
+        <View style={styles.referral}>
+          <Text style={[styles.referralLabel, text]}>جيت عن طريق</Text>
+          {cameDirect ? (
+            <Text style={[styles.referralName, text]}>زيو مباشرة</Text>
+          ) : distributorCode ? (
+            <>
+              <Text style={[styles.referralName, text]}>{distributorName ?? 'موزّع زيو'}</Text>
               <Text style={[styles.referralCode, text]}>كود {distributorCode} · مقفول</Text>
+            </>
+          ) : (
+            <Text style={[styles.referralName, text]}>لسه محددتش</Text>
+          )}
+
+          {codeOpen && !distributorCode && !cameDirect ? (
+            <>
+              <TextInput
+                value={codeTyped}
+                onChangeText={(v) => {
+                  setCodeTyped(v.toUpperCase());
+                  if (codeError) setCodeError(null);
+                }}
+                placeholder="اكتب كود الموزّع"
+                placeholderTextColor={color.placeholder}
+                autoCapitalize="characters"
+                style={[styles.input, text, webNoOutline, { marginTop: 6 }]}
+              />
+              <View style={styles.referralActions}>
+                <TouchableOpacity onPress={confirmCode} style={styles.referralBtn}>
+                  <Text style={styles.referralBtnText}>تأكيد الكود</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => { setCodeOpen(false); setCodeError(null); }} style={styles.referralBtn}>
+                  <Text style={styles.referralBtnText}>إلغاء</Text>
+                </TouchableOpacity>
+              </View>
+            </>
+          ) : null}
+
+          {codeError ? <Text style={[styles.error, text]}>{codeError}</Text> : null}
+
+          <View style={styles.referralActions}>
+            {!distributorCode && !cameDirect && !codeOpen ? (
+              <TouchableOpacity onPress={() => setCodeOpen(true)} style={styles.referralBtn}>
+                <Text style={styles.referralBtnText}>عندك كود من موزّع؟</Text>
+              </TouchableOpacity>
             ) : null}
             {!cameDirect ? (
               <TouchableOpacity
                 onPress={() => {
                   setCameDirect(true);
                   setDistributorCode('');
+                  setDistributorName(null);
+                  setCodeOpen(false);
+                  setCodeError(null);
                 }}
                 style={styles.referralBtn}>
                 <Text style={styles.referralBtnText}>معرفش حد</Text>
               </TouchableOpacity>
-            ) : null}
+            ) : (
+              <TouchableOpacity
+                onPress={() => {
+                  setCameDirect(false);
+                  setCodeOpen(true);
+                }}
+                style={styles.referralBtn}>
+                <Text style={styles.referralBtnText}>عندي كود</Text>
+              </TouchableOpacity>
+            )}
           </View>
-        ) : null}
+        </View>
 
         <View style={styles.field}>
           <Text style={[styles.label, text]}>{t('fullName')}</Text>
@@ -455,7 +526,8 @@ const styles = StyleSheet.create({
   referralLabel: { ...type.small, color: color.muted },
   referralName: { ...type.h3, color: color.ink },
   referralCode: { ...type.small, color: color.ink2 },
-  referralBtn: { marginTop: 6, alignSelf: 'flex-start', paddingVertical: 6 },
+  referralActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 6 },
+  referralBtn: { paddingVertical: 6 },
   referralBtnText: { ...type.small, color: color.primary, fontWeight: '700' },
   error: { ...type.small, color: color.danger, marginBottom: 8 },
   notice: { ...type.small, color: color.primary, marginBottom: 8 },
