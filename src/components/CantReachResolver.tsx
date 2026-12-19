@@ -40,14 +40,17 @@ export function CantReachResolver({
       .catch((e: any) => {
         if (alive) setError(readableDbError(e?.message ?? 'مش قادر أقرا الفلوس'));
       });
-    return () => {
-      alive = false;
-    };
+    // الدالة دي كانت **مش بتتنفذ خالص**: الـreturn بتاع التنظيف كان مكتوب قبلها،
+    // فأي سطر بعده في نفس الـeffect بيبقى كود ميت. النتيجة إن evidence فضل null
+    // للأبد، وزرار «دين على العميل» قعد مقفول حتى والشرطين متحققين في الداتابيز.
     opsCantReachEvidence(orderId)
       .then((row) => {
         if (alive) setEvidence(row);
       })
       .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
   }, [orderId]);
 
   async function resolveDebt() {
