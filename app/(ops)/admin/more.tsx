@@ -17,6 +17,7 @@ const GROUPS: { title: string; sub: string; items: { href: string; icon: string;
       { href: '/admin/reports', icon: 'chart', title: 'التقارير', sub: 'الأوردرات والمبيعات يوم بيوم' },
       { href: '/admin/rates', icon: 'chart', title: 'النسب والخصومات', sub: 'نسبة المنصة وأكواد الخصم، كلها مقفولة' },
       { href: '/admin/debts', icon: 'wallet', title: 'ديون العملاء', sub: 'اللي مردوش بعد الكاش، وبيتحصل على أوردرين' },
+      { href: '/admin/distributors', icon: 'user', title: 'الموزّعين', sub: 'الكود والناس والمستحق وتم الدفع' },
       { href: '/admin/subscriptions', icon: 'wallet', title: 'اشتراك المحلات', sub: 'السعر والمدة وحالة كل محل، مقفول على صفر' },
     ],
   },
