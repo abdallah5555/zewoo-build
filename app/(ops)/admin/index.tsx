@@ -190,9 +190,10 @@ const styles = {
   bigTitle: { fontSize: 15.5, fontWeight: '800' as const, color: color.ink },
   bigSub: { fontSize: 11.5, fontWeight: '600' as const, color: color.muted },
   groupTitle: { fontSize: 13.5, fontWeight: '800' as const, color: color.ink, marginTop: 6 },
-  grid: { flexDirection: 'row' as const, gap: 10 },
+  grid: { flexDirection: 'row' as const, gap: 10, alignSelf: 'stretch' as const },
   tile: {
     flex: 1,
+    minWidth: 0,
     gap: 4,
     paddingVertical: 12,
     paddingHorizontal: 12,
