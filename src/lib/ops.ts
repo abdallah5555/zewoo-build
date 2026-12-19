@@ -186,6 +186,7 @@ export type ReviewDoc = {
 };
 export type ReviewShop = {
   id: string;
+  is_test?: boolean;
   name: string;
   category: string | null;
   review_status: string;
@@ -204,6 +205,7 @@ export type ReviewShop = {
   required?: string[];
 };
 export type ReviewCourier = {
+  is_test?: boolean;
   vehicle_model?: string | null;
   profile_id: string;
   vehicle_type: string;

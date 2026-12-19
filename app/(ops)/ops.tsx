@@ -227,8 +227,20 @@ export default function OpsScreen() {
   const pendingShopIds = new Set((review?.shops ?? []).map((shop) => shop.id));
   // الرقم اللي على الشريحة هو نفس اللي على عنوان الكارت: مناديب + محلات +
   // طلبات تغيير باسورد. طلب الباسورد كان بيظهر في الكارت ومش في العدّاد.
+  // طابور المراجعة بيلبس نفس قاعدة التجريبي (قرار ١:٢٤ ص): الحقيقي بس هو اللي
+  // بيتعد واللي بيظهر. الأرقام: محل واحد حقيقي وصفر مناديب، والباقي تجربة.
+  const reviewShown: OpsReview | null = review
+    ? {
+        ...review,
+        shops: showTest ? review.shops : review.shops.filter((shop) => !shop.is_test),
+        couriers: showTest ? review.couriers : review.couriers.filter((courier) => !courier.is_test),
+      }
+    : null;
+  const hiddenTestReview = review
+    ? review.shops.filter((shop) => shop.is_test).length + review.couriers.filter((courier) => courier.is_test).length
+    : 0;
   const waitingDecision =
-    (review?.couriers.length ?? 0) + (review?.shops.length ?? 0) + (review?.resets.length ?? 0);
+    (reviewShown?.couriers.length ?? 0) + (reviewShown?.shops.length ?? 0) + (reviewShown?.resets.length ?? 0);
   const toggleFocus = (next: 'waiting' | 'ready' | 'road' | 'help' | 'delivered' | 'apps' | 'deletions') =>
     setFocus((prev) => (prev === next ? null : next));
   const [cancelFor, setCancelFor] = useState<{ id: string; code: string; picked: boolean } | null>(null);
@@ -633,11 +645,11 @@ export default function OpsScreen() {
           حرف ورا حرف — الشيب لازم يبقى ابن الصف مباشرة عشان ياخد ٤٧٪ زي أخواته. */}
       {/* مش رقم KPI: ده مفتاح عرض. شكل شيب صغير بعين مفتوحة/مقفولة، عشان
           اللي بيبص يعرف إنه بيتدوس، وميتلخبطش مع الأرقام اللي جنبه. */}
-      {hiddenTestOrders + hiddenTestLedger + hiddenTestHealth > 0 ? (
+      {hiddenTestOrders + hiddenTestLedger + hiddenTestHealth + hiddenTestReview > 0 ? (
         <Tap onPress={() => setShowTest((v) => !v)} style={styles.testChip} accessibilityLabel="إظهار أو إخفاء أوردرات التجربة">
           <Icon name={showTest ? 'eye' : 'eyeOff'} size={15} color={color.muted} />
           <Text style={styles.testChipText}>{showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'}</Text>
-          <Text style={styles.testChipValue}>{hiddenTestOrders + hiddenTestLedger + hiddenTestHealth}</Text>
+          <Text style={styles.testChipValue}>{hiddenTestOrders + hiddenTestLedger + hiddenTestHealth + hiddenTestReview}</Text>
         </Tap>
       ) : null}
           {/* أرقام لسه ما اتأكدتش: مش شرط على العميل (قراره ٧٣)، بس الإدارة
@@ -1172,12 +1184,12 @@ export default function OpsScreen() {
         </View>
       )}
 
-      {(focus === null || focus === 'apps') && review && (review.shops.length > 0 || review.couriers.length > 0 || review.resets.length > 0) ? (
+      {(focus === null || focus === 'apps') && reviewShown && (reviewShown.shops.length > 0 || reviewShown.couriers.length > 0 || reviewShown.resets.length > 0) ? (
         <Card>
           <H2 style={text}>{`مستني قرارك · ${waitingDecision}`}</H2>
           <P muted style={text}>{t('reviewQueueBody')}</P>
 
-          {review.shops.map((shop) => {
+          {reviewShown.shops.map((shop) => {
             const shopDocs = (shop.documents ?? []) as OpsDoc[];
             const shopDocStates = shopDocs.map((d) => ({
               kind: d.kind,
@@ -1326,7 +1338,7 @@ export default function OpsScreen() {
             );
           })}
 
-          {review.couriers.map((courier) => {
+          {reviewShown.couriers.map((courier) => {
             const required = courierDocs(courier.vehicle_type ?? 'motorcycle');
             const courierDocRows = (courier.documents ?? []) as OpsDoc[];
             const courierDocStates = courierDocRows.map((d) => ({
