@@ -11,6 +11,20 @@ import { color, radius, shadow } from '../../design/tokens';
 export type Stat = { label: string; value: string | number; tone?: 'alert' };
 
 export function StatRow({ items }: { items: Stat[] }) {
+  // أربع كروت على عرض ٣٩٠ بتضغط الأرقام لحد ما «٢١٠١ جنيه» تنزل سطرين،
+  // فبنتقسم صفوف من تلاتة بحد أقصى.
+  const rows: Stat[][] = [];
+  for (let i = 0; i < items.length; i += 3) rows.push(items.slice(i, i + 3));
+  return (
+    <View style={{ gap: 10 }}>
+      {rows.map((row, index) => (
+        <StatLine key={index} items={row} />
+      ))}
+    </View>
+  );
+}
+
+function StatLine({ items }: { items: Stat[] }) {
   return (
     <View style={{ flexDirection: 'row', gap: 10 }}>
       {items.map((item) => (
