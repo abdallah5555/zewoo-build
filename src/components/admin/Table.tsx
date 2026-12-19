@@ -50,8 +50,8 @@ export function DataTable<T>({
                 {/* صف العنوان بيلمّ نفسه: الاسم والشارة والأزرار في سطر واحد
                     على 390 بكسل بيطلعوا بره الكارت، و«التفاصيل» كانت بتتقص.
                     لو مفيش مكان، صف الأزرار بينزل سطر لوحده بدل ما يتقطع. */}
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                  <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150 }}>{titleCol.render(row)}</View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', width: '100%', minWidth: 0 }}>
+                  <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 0 }}>{titleCol.render(row)}</View>
                   {secondCol ? secondCol.render(row) : null}
 
                 </View>
@@ -163,7 +163,7 @@ const styles = {
   headText: { fontSize: 11, fontWeight: '700' as const, color: color.muted, letterSpacing: 0.6 },
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingHorizontal: 16, minHeight: 52, borderBottomWidth: 1, borderBottomColor: color.line },
   empty: { paddingVertical: 34, alignItems: 'center' as const },
-  card: { backgroundColor: color.surface, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, paddingHorizontal: 13, paddingVertical: 11, ...shadow.card },
+  card: { backgroundColor: color.surface, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, paddingHorizontal: 13, paddingVertical: 11, alignSelf: 'stretch' as const, ...shadow.card },
   cardLabel: { fontSize: 11, fontWeight: '700' as const, color: color.faint, width: 78 },
   footer: { paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 1, borderTopColor: color.line, backgroundColor: color.bg },
 };
