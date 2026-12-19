@@ -42,6 +42,8 @@ export default function ShopHome() {
   // الكوبي بيفضل كلام مطبخ من أول لحظة: الطبّاخة اللي لسه ما عملتش مطبخها
   // لسه معندهاش صف shop، فالدور هو اللي بيقول إنها مطبخ مش محل.
   const homeKitchen = shop?.seller_kind === 'home_kitchen' || profile?.role === 'cook';
+  // «حاجات من البيت»: نفس شاشات البائع، بس الكلام بيقول «حاجات» مش «محل».
+  const goods = shop?.seller_kind === 'home_goods' || profile?.role === 'home_goods';
 
   const load = useCallback(async () => {
     try {
@@ -206,7 +208,7 @@ export default function ShopHome() {
           )}
           <View style={{ flex: 1, gap: 3 }}>
             <Text style={[styles.shopName, text]} numberOfLines={1}>
-              {shop?.name ?? (homeKitchen ? 'لسه مفيش صفحة للمطبخ' : t('noShopYet'))}
+              {shop?.name ?? (homeKitchen ? 'لسه مفيش صفحة للمطبخ' : goods ? 'لسه مفيش صفحة للحاجات' : t('noShopYet'))}
             </Text>
             <Badge label={stateLabel} tone={stateTone} />
             {/* مواعيد النهاردة ظاهرة على طول: صاحب المحل ما كانش شايفها هنا
@@ -250,13 +252,13 @@ export default function ShopHome() {
 
       {!shop ? (
         <Card>
-          <H2 style={text}>{homeKitchen ? 'لسه مفيش صفحة للمطبخ' : t('noShopYet')}</H2>
+          <H2 style={text}>{homeKitchen ? 'لسه مفيش صفحة للمطبخ' : goods ? 'لسه مفيش صفحة للحاجات' : t('noShopYet')}</H2>
           <P muted style={text}>
             {homeKitchen
               ? 'ضيف اسمك وتليفونك وعنوانك وموقعك. العملاء في المنطقة هيشوفوا المطبخ لما يفتح.'
               : t('noShopBody')}
           </P>
-          <Btn label={homeKitchen ? 'جهّز المطبخ' : t('setupShop')} onPress={() => router.push('/setup')} />
+          <Btn label={homeKitchen ? 'جهّز المطبخ' : goods ? 'جهّز صفحتك' : t('setupShop')} onPress={() => router.push('/setup')} />
         </Card>
       ) : (
         <>
@@ -289,7 +291,7 @@ export default function ShopHome() {
             <Btn
               full
               kind={shop.is_open ? 'secondary' : 'primary'}
-              label={homeKitchen ? (shop.is_open ? 'اقفل المطبخ' : 'افتح المطبخ') : shop.is_open ? t('closeShop') : t('openShop')}
+              label={homeKitchen ? (shop.is_open ? 'اقفل المطبخ' : 'افتح المطبخ') : goods ? (shop.is_open ? 'اقفل الحاجات' : 'افتح الحاجات') : shop.is_open ? t('closeShop') : t('openShop')}
               busy={saving}
               onPress={toggleOpen}
             />
@@ -331,7 +333,7 @@ export default function ShopHome() {
                 subtitle={t('catalogueBody')}
                 onPress={() => router.push('/catalogue')}
               />
-              <ListRow icon="store" title={homeKitchen ? 'عدّل صفحة المطبخ' : t('editShop')} onPress={() => router.push('/setup')} />
+              <ListRow icon="store" title={homeKitchen ? 'عدّل صفحة المطبخ' : goods ? 'عدّل صفحة الحاجات' : t('editShop')} onPress={() => router.push('/setup')} />
             </View>
           ) : null}
 
