@@ -9,10 +9,13 @@ import { DeleteAccount } from '../../src/components/DeleteAccount';
 import { RoleTabs } from '../../src/components/RoleTabs';
 import { WalletCard } from '../../src/components/WalletCard';
 import { useAuth } from '../../src/lib/auth';
+import { myDebt, type CustomerDebt } from '../../src/lib/debt';
 import { displayAccount } from '../../src/lib/phone';
 import { useI18n } from '../../src/lib/i18n';
 import { color, space, type as T } from '../../src/design/tokens';
 import { Text } from '../../src/components/Text';
+import { useCallback, useEffect, useState } from 'react';
+import { egp } from '../../src/lib/format';
 import { RoleSwitcher } from '../../src/components/RoleSwitcher';
 
 /** البروفايل: آخر تبويب في كل دور، ونفس المكان دايمًا. */
@@ -21,6 +24,15 @@ export default function CustomerProfile() {
   const { t, text, ltr } = useI18n();
   const router = useRouter();
 
+  // الدين اللي عليه: بيتقسم على أول أوردرين جايين، ومفيش منع للطلب.
+  const [debt, setDebt] = useState<CustomerDebt | null>(null);
+  const loadDebt = useCallback(async () => {
+    setDebt(await myDebt().catch(() => null));
+  }, []);
+  useEffect(() => {
+    if (session) loadDebt();
+  }, [session, loadDebt]);
+
   const account = profile?.full_name?.trim() || displayAccount(session?.user.email) || '';
   const initial = account.trim().charAt(0) || 'د';
 
@@ -28,6 +40,23 @@ export default function CustomerProfile() {
     <Screen footer={<RoleTabs role="customer" active="profile" />}>
       <H1 style={text}>{t('account')}</H1>
       <WalletCard />
+      {debt && debt.remaining_cents > 0 ? (
+        <Card>
+          <H2 style={text}>عليك دين</H2>
+          <Row label="الباقي" value={egp(debt.remaining_cents)} strong />
+          {debt.debts.map((d) => (
+            <Row
+              key={d.id}
+              label={`أوردر ${d.order_code ?? ''}`}
+              value={`${egp(d.remaining_cents)} · باقي ${d.installments_left} أوردر`}
+            />
+          ))}
+          <P muted style={text}>
+            الدين بيتقسم على أوردرين جايين وبيتحصل كاش مع التوصيل. تقدر تطلب عادي، ومفيش أي مبلغ بيتخصم
+            منك غير لما تستلم الأوردر.
+          </P>
+        </Card>
+      ) : null}
       <RoleSwitcher />
 
       <Card>
