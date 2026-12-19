@@ -127,7 +127,20 @@ export default function OpsScreen() {
       : row.number_proven_by === 'ops_call'
         ? t('numberProvenCall', { name: row.confirmed_by_name ?? '—' })
         : t('numberProvenUnknown');
-  const [board, setBoard] = useState<OpsBoard | null>(null);
+  const [boardRaw, setBoard] = useState<OpsBoard | null>(null);
+  // التجريبي مخفي افتراضيًا: اللوحة بتعرض شغل حقيقي بس، والشريحة بتقول
+  // كام أوردر تجريبي مخفي وراها — نفس نمط شاشة المحلات.
+  const [showTest, setShowTest] = useState(false);
+  const board = boardRaw
+    ? {
+        ...boardRaw,
+        ready: showTest ? boardRaw.ready : boardRaw.ready.filter((o) => !o.is_test),
+        on_the_road: showTest ? boardRaw.on_the_road : boardRaw.on_the_road.filter((o) => !o.is_test),
+      }
+    : null;
+  const hiddenTestOrders = boardRaw
+    ? boardRaw.ready.filter((o) => o.is_test).length + boardRaw.on_the_road.filter((o) => o.is_test).length
+    : 0;
   const [review, setReview] = useState<OpsReview | null>(null);
   const [unverified, setUnverified] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -606,6 +619,17 @@ export default function OpsScreen() {
             onPress={() => toggleFocus('apps')}
           />
           <StatChip label={t('readyNoCourier')} value={board.counts.ready} active={focus === 'ready'} onPress={() => toggleFocus('ready')} />
+
+      {hiddenTestOrders > 0 ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatChip
+            label={showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'}
+            value={hiddenTestOrders}
+            active={!showTest}
+            onPress={() => setShowTest((v) => !v)}
+          />
+        </View>
+      ) : null}
           {/* أرقام لسه ما اتأكدتش: مش شرط على العميل (قراره ٧٣)، بس الإدارة
               لازم تشوفها. الدوسة بتودي لقايمة العملاء مفلترة على اللي لسه. */}
           <StatChip

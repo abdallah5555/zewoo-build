@@ -14,6 +14,8 @@ export type OpsReady = {
   /** لينك خريطة من إحداثيات الأوردر، لما السيرفر يبعته. */
   dropoff_map_url?: string | null;
   needs_help: boolean;
+  /** أوردر تجريبي: بيتخفي من اللوحة افتراضيًا. */
+  is_test?: boolean;
   waiting_minutes: number;
 };
 
@@ -28,6 +30,8 @@ export type OpsRoad = {
   dropoff_map_url?: string | null;
   courier_name: string | null;
   needs_help: boolean;
+  /** أوردر تجريبي: بيتخفي من اللوحة افتراضيًا. */
+  is_test?: boolean;
 };
 
 export type OpsCourier = {
@@ -49,7 +53,16 @@ export type OpsShop = {
 };
 
 export type OpsBoard = {
+  /** عدادات الحقيقي بس — التجريبي بيتحسب لوحده في test_counts. */
   counts: {
+    placed: number;
+    confirmed: number;
+    ready: number;
+    on_the_road: number;
+    needs_help: number;
+    delivered_today: number;
+  };
+  test_counts?: {
     placed: number;
     confirmed: number;
     ready: number;
