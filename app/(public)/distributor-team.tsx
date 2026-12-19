@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 
-import { Badge, Btn, Card, H1, Loading, Note, P, Row, Screen } from '../../src/components/ui';
+import { Badge, Btn, Card, H1, Loading, Note, P, Screen } from '../../src/components/ui';
 import { Text } from '../../src/components/Text';
 import { color } from '../../src/design/tokens';
 import { readableDbError } from '../../src/lib/messages';
@@ -53,12 +53,12 @@ export default function DistributorTeamScreen() {
       ) : (
         <Card>
           {rows.map((item) => (
-            <Row key={String(item.key)} style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+            <View key={String(item.key)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 13.5, fontWeight: '700', color: color.ink }}>{item.label}</Text>
               </View>
               <Badge label={flags[item.key] ? 'مفتوح' : 'مقفول'} tone={flags[item.key] ? 'ok' : 'danger'} />
-            </Row>
+            </View>
           ))}
           <Text style={{ fontSize: 11.5, fontWeight: '600', color: color.faint, lineHeight: 19 }}>
             الصلاحيات بتتغير من الموزّع. لو محتاج حاجة مقفولة، كلّمه.

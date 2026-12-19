@@ -105,6 +105,11 @@ export type OpsFleetRow = {
   is_active: boolean;
   drivers: number;
   delivered_orders: number;
+  /** إجمالي اللي اتخصم من المناديب في الأسطول ده (بالجنيه الصحيح). */
+  cut_total_cents?: number;
+  cuts_count?: number;
+  /** النسبة اللي الكابتن طلبها ولسه مستنية اعتماد الأوبس. */
+  request_bps?: number | null;
   created_at: string;
 };
 
