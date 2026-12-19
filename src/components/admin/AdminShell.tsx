@@ -38,6 +38,8 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: '/admin/customers', label: 'العملاء', icon: 'user' },
       { href: '/admin/zones', label: 'المناطق والمواعيد', icon: 'pin' },
       { href: '/admin/ratings', label: 'التقييمات', icon: 'sparkle' },
+      { href: '/admin/debts', label: 'ديون العملاء', icon: 'wallet' },
+      { href: '/admin/distributors', label: 'الموزّعين', icon: 'user' },
     ],
   },
 ];
@@ -64,7 +66,6 @@ export function AdminShell({
       { href: '/admin/orders', label: 'الطلبات', icon: 'orders' },
       { href: '/admin/shops', label: 'المحلات', icon: 'store' },
       { href: '/admin/couriers', label: 'المندوبين', icon: 'scooter' },
-      { href: '/admin/more', label: 'المزيد', icon: 'grid' },
     ];
     return (
       <View style={{ flex: 1, backgroundColor: color.bg }}>
