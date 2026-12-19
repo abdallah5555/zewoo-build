@@ -44,7 +44,7 @@ export type Shop = {
   external_url: string | null;
   category: string | null;
   /** مطعم ولا مطبخ بيتي. البيتي بيتعرض في نفس القايمة بلافتة «أكل بيتي». */
-  seller_kind?: 'restaurant' | 'home_kitchen' | null;
+  seller_kind?: 'restaurant' | 'home_kitchen' | 'home_goods' | null;
 };
 
 export type Product = {
