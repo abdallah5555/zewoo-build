@@ -1514,7 +1514,7 @@ export default function OpsScreen() {
             );
           })}
 
-          {review.resets.map((reset) => (
+          {reviewShown.resets.map((reset) => (
             <View key={reset.phone} style={styles.queueRow}>
               <View style={[dirRow, { alignItems: 'center', gap: 8 }]}>
                 <View style={{ flex: 1 }}>
