@@ -580,6 +580,18 @@ export async function saveMyRoute(orderIds: string[]): Promise<void> {
  * حالته، والمندوب بيفضل مسؤول عنه، والأوبس بتوصله رسالة فورًا وتقرر من شاشة
  * «حلّ الأوردر». الحالة والمندوب والفلوس ما بيتغيّروش.
  */
+/**
+ * صورة الأكل وقت «مش قادر أوصل» — شرط لقرار الأوبس (0354). بتربط الصورة
+ * بالأوردر على السيرفر، وبنفس مسار صور الإثبات.
+ */
+export async function cantReachPhoto(orderId: string, path: string): Promise<void> {
+  const { error } = await supabase.rpc('courier_cant_reach_photo', {
+    p_order_id: orderId,
+    p_path: path,
+  });
+  if (error) throw new Error(error.message);
+}
+
 export async function cantReach(orderId: string, reason: string): Promise<void> {
   const { error } = await supabase.rpc('courier_cant_reach', {
     p_order_id: orderId,

@@ -153,11 +153,25 @@ export type Order = {
   /** لحظة دخول الأوردر «في الطريق» — ثابتة، بتتكتب مرة واحدة. */
   delivering_since?: string | null;
   needs_help_reason?: string | null;
+  /** المحل قال إنه رفض يستلم الأكل راجع — شرط لقرار «دين على العميل». */
+  return_refused_at?: string | null;
   placed_at: string;
   kind?: 'shop' | 'parcel' | 'buy_for_me';
   parcel_description?: string | null;
   order_shops?: OrderShop[];
 };
+
+/**
+ * المحل بيقرر: الأكل رجعله ولا رفض يستلمه؟ ده إقرار مش دوسة عابرة،
+ * والأوبس مش بتقدر تسجل دين على العميل من غيره (0354).
+ */
+export async function shopRefuseReturn(orderId: string, note?: string | null): Promise<void> {
+  const { error } = await supabase.rpc('shop_confirm_refused_return', {
+    p_order_id: orderId,
+    p_note: note ?? null,
+  });
+  if (error) throw new Error(error.message);
+}
 
 export type BasketLineInput = { product_id: string; quantity: number; note?: string | null };
 

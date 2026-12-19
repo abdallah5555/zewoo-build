@@ -28,6 +28,7 @@ import {
   COURIER_RELEASE_REASONS,
   releaseBasket,
   cantReach,
+  cantReachPhoto,
   COURIER_RELEASE_ENABLED,
   pickupStop,
   rejectBasket,
@@ -78,6 +79,8 @@ export default function CourierBasketScreen() {
   const [refuseReason, setRefuseReason] = useState('');
   // سيب الأوردر: بيختار سبب من قايمة، والأوردر بيرجع يستنى مندوب تاني.
   const [releasing, setReleasing] = useState(false);
+  // صورة الأكل: شرط لقرار الأوبس، مش اختيارية. المسار بيتربط بالأوردر.
+  const [foodPhoto, setFoodPhoto] = useState<string | null>(null);
   // أسباب «مش قادر أوصل» بعد الاستلام. بتتسجل زي ما هي في الأوردر.
   const FAIL_REASONS = [
     'العميل مش بيرد أو مش موجود.',
@@ -574,11 +577,32 @@ export default function CourierBasketScreen() {
               />
             ))}
           </View>
+          <View style={{ gap: 6 }}>
+            <Btn
+              label={foodPhoto ? 'صورة الأكل اتسجلت ✓ — بدّلها' : 'صوّر الأكل (مطلوب)'}
+              kind={foodPhoto ? 'secondary' : 'primary'}
+              busy={busy === 'photo'}
+              onPress={() =>
+                act('photo', async () => {
+                  const picked = await pickImage();
+                  if (!picked || !picked.file) return;
+                  const path = await proofUpload(basket.order_id, picked.file);
+                  await cantReachPhoto(basket.order_id, path);
+                  setFoodPhoto(path);
+                })
+              }
+            />
+            <P muted style={text}>
+              {foodPhoto
+                ? 'الصورة اتسجلت على الأوردر. الإدارة بتشوفها قبل ما تقرر.'
+                : 'من غير صورة الأكل، الإدارة مش هتقدر تسجل دين على العميل — فالصورة شرط، مش اختيار.'}
+            </P>
+          </View>
           <Btn
             label="بلّغ إنك مش قادر تكمّل"
             kind="danger"
             busy={busy === 'fail'}
-            disabled={!failReason}
+            disabled={!failReason || !foodPhoto}
             onPress={() =>
               act('fail', async () => {
                 // ده مش إلغاء: الحالة تفضل زي ما هي، والأوبس بتقرر.

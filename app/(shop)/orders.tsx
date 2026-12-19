@@ -16,6 +16,7 @@ import {
   orderShopPayment,
   shopCustomerContacts,
   shopOrderShops,
+  shopRefuseReturn,
   shopTransition,
   type OrderShop,
   type OrderShopPayment,
@@ -56,6 +57,8 @@ export default function ShopOrders() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // تأكيد الرفض بياخد دوسة تانية: إقرار مش دوسة عابرة.
+  const [refuseFor, setRefuseFor] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const [contacts, setContacts] = useState<Record<string, { name: string | null; phone: string | null }>>({});
@@ -547,6 +550,47 @@ export default function ShopOrders() {
 
           {row.status === 'ready' ? (
             <Note tone="ok">{t('readyWaits')}</Note>
+          ) : null}
+
+          {/* المندوب بلّغ إنه مش قادر يوصل والأكل معاه: المحل هو اللي بيقول
+              رفض يستلمه ولا لأ — إقرار، مش دوسة عابرة، وعليه بيتقرر الدين. */}
+          {row.orders?.needs_help && !row.orders?.return_refused_at ? (
+            <View style={{ gap: 6 }}>
+              <Note tone="warn">
+                المندوب مش قادر يوصل، والأكل معاه. لو رجّعلك الأكل ورفضت تستلمه، قول ده هنا —
+                الإدارة مش هتقدر تسجل دين على العميل من غيره.
+              </Note>
+              {refuseFor === row.order_id ? (
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Btn
+                    label="أيوه، رفضت أستلم الأكل"
+                    kind="danger"
+                    small
+                    busy={busyId === row.id}
+                    onPress={async () => {
+                      setBusyId(row.id);
+                      setError(null);
+                      try {
+                        await withDeadline(shopRefuseReturn(row.order_id), 12000);
+                        setRefuseFor(null);
+                        await load();
+                      } catch (caught) {
+                        setError(readableDbError((caught as Error).message));
+                      } finally {
+                        setBusyId(null);
+                      }
+                    }}
+                  />
+                  <Btn label="رجوع" kind="secondary" small onPress={() => setRefuseFor(null)} />
+                </View>
+              ) : (
+                <Btn label="رفضت أستلم الأكل" kind="secondary" small onPress={() => setRefuseFor(row.order_id)} />
+              )}
+            </View>
+          ) : null}
+
+          {row.orders?.return_refused_at ? (
+            <Note tone="ok">اتسجل إنك رفضت تستلم الأكل — الإدارة شايفاها.</Note>
           ) : null}
         </Card>
         {bills[row.order_id] ? <BillCard bill={bills[row.order_id] as Bill} /> : null}
