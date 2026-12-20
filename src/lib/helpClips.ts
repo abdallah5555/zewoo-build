@@ -32,3 +32,20 @@ export async function stepClips(role: 'shop' | 'courier' | 'customer'): Promise<
   if (error) return [];
   return (data as HelpClip[]) ?? [];
 }
+
+/** سؤال حر في صفحة المساعدة: الإجابة بتيجي من السيرفر كنص جاهز. */
+export async function helpAnswer(text: string): Promise<unknown> {
+  const { data, error } = await supabase.rpc('help_answer', { p_text: text });
+  if (error) throw error;
+  return data;
+}
+
+/** مقالات المساعدة النشطة، مرتبة زي ما الصفحة بتعرضها. */
+export async function helpArticles<T>(): Promise<T[]> {
+  const { data } = await supabase
+    .from('help_articles')
+    .select('slug, category, question, answer, section_title, number, sort')
+    .eq('is_active', true)
+    .order('sort');
+  return (data ?? []) as T[];
+}

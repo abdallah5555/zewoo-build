@@ -14,9 +14,8 @@ import { useBasket } from '../../../src/lib/basket';
 import { egp } from '../../../src/lib/format';
 import { useI18n } from '../../../src/lib/i18n';
 import { readableDbError } from '../../../src/lib/messages';
-import { areaLine, zoneName, getShop, listProducts, myShopsList, shopProductSold, type Product, type Shop, productPrepMinutes, verifiedShops } from '../../../src/lib/shops';
+import { shopHealthBlocks, areaLine, zoneName, getShop, listProducts, myShopsList, shopProductSold, type Product, type Shop, productPrepMinutes, verifiedShops } from '../../../src/lib/shops';
 import { shopOpenNow } from '../../../src/lib/shopHours';
-import { supabase } from '../../../src/lib/supabase';
 import { reportError } from '../../../src/lib/errorReport';
 import { ProductBadges, ProductPrice, ProductTile } from '../../../src/components/ProductSignals';
 import { Text } from '../../../src/components/Text';
@@ -64,15 +63,7 @@ export default function ShopScreen() {
       setProducts(loadedProducts);
       // حالة الشهادة الصحية: قراية منفصلة ومسامحة — فشلها = مفيش لافتة.
       if (loadedShop) {
-        void (async () => {
-          try {
-            const { data } = await supabase.rpc('shop_health_certificate', { p_shop_id: loadedShop.id });
-            const row = data as { required?: boolean; accepts_orders?: boolean } | null;
-            setHealthBlocks(Boolean(row?.required) && row?.accepts_orders === false);
-          } catch {
-            setHealthBlocks(false);
-          }
-        })();
+        void shopHealthBlocks(loadedShop.id).then(setHealthBlocks);
       }
       // شارة «موثّق»: قراية منفصلة ومسامحة — لو فشلت الشارة تغيب وخلاص.
       setVerified(loadedShop ? (await verifiedShops([loadedShop.id]).catch(() => new Set<string>())).has(loadedShop.id) : false);

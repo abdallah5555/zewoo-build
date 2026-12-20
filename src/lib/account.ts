@@ -113,3 +113,11 @@ export async function supportContact(name: string | null, role: string | null): 
   if (error) throw error;
   return ((data as { whatsapp?: string } | null)?.whatsapp) ?? null;
 }
+
+/** روابط الدعم اللي السيرفر بيرجّعها (واتساب + فيسبوك). */
+export async function supportLinks(): Promise<{ whatsapp: string | null; facebook: string | null }> {
+  const { data, error } = await supabase.rpc('support_contact', { p_name: null, p_role: null });
+  if (error) throw error;
+  const row = (data ?? {}) as { whatsapp?: string; facebook?: string };
+  return { whatsapp: row.whatsapp ?? null, facebook: row.facebook ?? null };
+}

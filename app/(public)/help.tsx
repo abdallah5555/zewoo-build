@@ -6,7 +6,8 @@ import { Btn, Card, Field, H1, H2, Loading, Note, P, Row, Screen, Tap } from '..
 import { color } from '../../src/design/tokens';
 import { readableDbError } from '../../src/lib/messages';
 import { useAuth } from '../../src/lib/auth';
-import { supabase } from '../../src/lib/supabase';
+import { supportLinks } from '../../src/lib/account';
+import { helpAnswer, helpArticles } from '../../src/lib/helpClips';
 
 type Group = 'shop' | 'courier' | 'customer' | 'captain' | 'ops' | 'general';
 
@@ -98,12 +99,7 @@ export default function Help() {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase
-        .from('help_articles')
-        .select('slug, category, question, answer, section_title, number, sort')
-        .eq('is_active', true)
-        .order('sort');
-      setArticles((data as Article[]) ?? []);
+      setArticles(await helpArticles<Article>());
     })();
   }, []);
 
@@ -185,9 +181,7 @@ export default function Help() {
   useEffect(() => {
     (async () => {
       try {
-        const { data, error: rpcError } = await supabase.rpc('support_contact', { p_name: null, p_role: null });
-        if (rpcError) throw rpcError;
-        setFacebook(((data as any)?.facebook as string) ?? null);
+        setFacebook((await supportLinks()).facebook);
       } catch (caught: any) {
         setError(readableDbError(caught?.message ?? 'مش قادر أحممّل صفحة المساعدة'));
       }
@@ -201,9 +195,7 @@ export default function Help() {
     setSearchError(null);
     setAnswer(null);
     try {
-      const { data, error: rpcError } = await supabase.rpc('help_answer', { p_text: text });
-      if (rpcError) throw rpcError;
-      setAnswer(data as any);
+      setAnswer((await helpAnswer(text)) as any);
       setAsked(text);
     } catch (caught: any) {
       setSearchError(readableDbError(caught?.message ?? 'مش قادر أدوّر دلوقتي'));

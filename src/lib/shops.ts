@@ -617,3 +617,17 @@ export async function hasShopMembership(): Promise<boolean> {
   const { data } = await supabase.rpc('my_shops');
   return Array.isArray(data) && data.length > 0;
 }
+
+/**
+ * هل الشهادة الصحية بتمنع المحل من استقبال أوردرات؟
+ * قراية مسامحة: أي فشل = false (مفيش لافتة)، زي ما الشاشة كانت بتعمل بالحرف.
+ */
+export async function shopHealthBlocks(shopId: string): Promise<boolean> {
+  try {
+    const { data } = await supabase.rpc('shop_health_certificate', { p_shop_id: shopId });
+    const row = data as { required?: boolean; accepts_orders?: boolean } | null;
+    return Boolean(row?.required) && row?.accepts_orders === false;
+  } catch {
+    return false;
+  }
+}
