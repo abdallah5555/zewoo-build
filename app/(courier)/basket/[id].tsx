@@ -38,6 +38,14 @@ import {
 import { egp, km, ORDER_STATUS, SHOP_STATUS } from '../../../src/lib/format';
 import { useI18n } from '../../../src/lib/i18n';
 import { claimRefusalArabic, readableDbError } from '../../../src/lib/messages';
+
+// مسار فيه باراميتر: في التصدير الساكن مفيش قائمة معروفة من الـid، فبنتصدّر
+// صفحة واحدة للشاشة والعميل بيقرا الـid من الرابط. و`_redirects` بيودّي كل
+// /order/<id> على الصفحة دي (200)، فالديب لينك بيفضل شغال.
+export async function generateStaticParams() {
+  return [];
+}
+
 import { reportHandled } from '../../../src/lib/errorReport';
 import { myCustomerRatings, rateCustomer } from '../../../src/lib/ratings';
 import { RatingCard } from '../../../src/components/RatingCard';

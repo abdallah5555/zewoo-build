@@ -22,6 +22,14 @@ import { ProductBadges, ProductPrice, ProductTile } from '../../../src/component
 import { Text } from '../../../src/components/Text';
 import { Icon } from '../../../src/components/Icon';
 
+// مسار فيه باراميتر: في التصدير الساكن مفيش قائمة معروفة من الـid، فبنتصدّر
+// صفحة واحدة للشاشة والعميل بيقرا الـid من الرابط. و`_redirects` بيودّي كل
+// /order/<id> على الصفحة دي (200)، فالديب لينك بيفضل شغال.
+export async function generateStaticParams() {
+  return [];
+}
+
+
 export default function ShopScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();

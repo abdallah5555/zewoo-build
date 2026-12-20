@@ -38,6 +38,14 @@ import { BillCard } from '../../../src/components/Bill';
 import { HelpLink } from '../../../src/components/HelpLink';
 import { orderBill, type Bill } from '../../../src/lib/bill';
 import { PhoneLink } from '../../../src/components/PhoneLink';
+
+// مسار فيه باراميتر: في التصدير الساكن مفيش قائمة معروفة من الـid، فبنتصدّر
+// صفحة واحدة للشاشة والعميل بيقرا الـid من الرابط. و`_redirects` بيودّي كل
+// /order/<id> على الصفحة دي (200)، فالديب لينك بيفضل شغال.
+export async function generateStaticParams() {
+  return [];
+}
+
 import { ProofThread } from '../../../src/components/ProofThread';
 import {
   orderProofAdd,
