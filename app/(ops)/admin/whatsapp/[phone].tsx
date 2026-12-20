@@ -7,6 +7,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { AppBar, Badge, Btn, Card, Field, Loading, Note, P, Screen, Tap, c } from '../../../../src/components/ui';
 import { ltrText } from '../../../../src/lib/format';
 import {
+import { MESSAGE_STATUS } from '../../../src/lib/opsLabels';
   waReply,
   waSetHandler,
   waSetState,
@@ -16,15 +17,6 @@ import {
   type WaThread,
 } from '../../../../src/lib/waInbox';
 
-// "accepted" معناها إن واتساب خد الرسالة، مش إنها وصلت. بنقول "بيتبعت…"
-// لحد ما يجي تأكيد التسليم، وبعدها بس بنقول اتبعتت أو فشلت.
-const STATUS_LABELS: Record<string, string> = {
-  accepted: 'بيتبعت…',
-  sent: 'اتبعتت',
-  delivered: 'وصلت للموبايل',
-  read: 'اتقرت',
-  failed: 'مش اتبعتت',
-};
 
 const KIND_LABELS: Record<string, string> = {
   image: '📷 صورة',
@@ -224,7 +216,7 @@ export default function AdminWhatsAppThread() {
               {m.direction === 'out' && m.status ? (
                 <View style={{ gap: 2 }}>
                   <P style={{ fontSize: 11, color: m.status === 'failed' ? c.danger : c.muted }}>
-                    {STATUS_LABELS[m.status] ?? 'استنى التأكيد'}
+                    {MESSAGE_STATUS[m.status] ?? 'استنى التأكيد'}
                     {m.status === 'failed' ? ` — ${whatsappErrorAr(m.error)}` : ''}
                   </P>
                   {m.status === 'failed' && m.error ? (

@@ -11,18 +11,13 @@ import { color } from '../../../src/design/tokens';
 import { egp } from '../../../src/lib/format';
 import { useI18n } from '../../../src/lib/i18n';
 import { opsOrders, type OpsOrderRow } from '../../../src/lib/opsAdmin';
+import { ORDER_STATUS } from '../../../src/lib/opsLabels';
 
+// الفلاتر من نفس خريطة الحالات اللي التطبيق كله بيستخدمها — مفيش نسخة تانية
+// تتفرّع عنها وتقول كلام مختلف بعد شهر.
 const STATUSES = [
   { key: '', label: 'الكل' },
-  { key: 'placed', label: 'اتعمل' },
-  { key: 'confirmed', label: 'اتأكد' },
-  { key: 'ready', label: 'جاهز' },
-  { key: 'assigned', label: 'مع مندوب' },
-  { key: 'picking_up', label: 'بيستلم' },
-  { key: 'delivering', label: 'في الطريق' },
-  { key: 'delivered', label: 'اتسلّم' },
-  { key: 'cancelled', label: 'اتلغى' },
-  { key: 'failed', label: 'فشل' },
+  ...Object.entries(ORDER_STATUS).map(([key, label]) => ({ key, label })),
 ];
 
 export default function AdminOrders() {

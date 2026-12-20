@@ -7,18 +7,13 @@ import { Badge, Btn, Card, Loading, Note, P } from '../../../src/components/ui';
 import { readableDbError } from '../../../src/lib/messages';
 import { ltrText } from '../../../src/lib/format';
 import { opsConfirmNumber, opsUnverifiedNumbers, type UnverifiedNumberRow } from '../../../src/lib/ops';
+import { REVIEW } from '../../../src/lib/opsLabels';
 
 const ROLE_LABEL: Record<string, string> = {
   courier: 'مندوب',
   shop: 'محل',
   cook: 'مطبخ',
   customer: 'عميل',
-};
-
-const STATUS_LABEL: Record<string, string> = {
-  approved: 'متوافق عليه',
-  pending: 'في المراجعة',
-  rejected: 'مرفوض',
 };
 
 /**
@@ -109,7 +104,7 @@ export default function AdminNumbers() {
             <View key={row.profile_id} style={{ gap: 6, paddingVertical: 8 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <Badge label={ROLE_LABEL[row.role] ?? row.role} tone="chip" />
-                {row.review_status ? <Badge label={STATUS_LABEL[row.review_status] ?? row.review_status} tone="warn" /> : null}
+                {row.review_status ? <Badge label={REVIEW[row.review_status] ?? row.review_status} tone="warn" /> : null}
                 <P>{row.full_name ?? 'بدون اسم'}</P>
               </View>
               <P muted>{ltrText(row.phone ?? '—')}</P>

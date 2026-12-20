@@ -116,3 +116,15 @@ export function label(map: Record<string, string>, value: unknown, fallback = '�
   const key = String(value);
   return map[key] ?? map[key.toLowerCase()] ?? fallback;
 }
+
+/**
+ * حالة رسالة واتساب: "accepted" معناها إن واتساب خد الرسالة، مش إنها وصلت.
+ * بنقول "بيتبعت…" لحد ما يجي تأكيد التسليم، وبعدها بس بنقول اتبعتت أو فشلت.
+ */
+export const MESSAGE_STATUS: Record<string, string> = {
+  accepted: 'بيتبعت…',
+  sent: 'اتبعتت',
+  delivered: 'وصلت للموبايل',
+  read: 'اتقرت',
+  failed: 'مش اتبعتت',
+};
