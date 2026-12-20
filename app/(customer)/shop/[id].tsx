@@ -58,7 +58,15 @@ export default function ShopScreen() {
     if (!id) return;
     try {
       setError(null);
-      const [loadedShop, loadedProducts] = await Promise.all([getShop(id), listProducts(id)]);
+      let [loadedShop, loadedProducts] = await Promise.all([getShop(id), listProducts(id)]);
+      // رابط محل بيتفتح قبل ما الجلسة تخلص بترجّع صفر صفوف، والشاشة كانت
+      // تفضل «المحل مش متاح» للأبد. محاولة تانية بعد لحظة، والمحل اللي فعلًا
+      // مش موجود أو مش مسموح بيفضل null.
+      if (!loadedShop) {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        loadedShop = await getShop(id).catch(() => null);
+        if (loadedShop) loadedProducts = await listProducts(id).catch(() => loadedProducts);
+      }
       setShop(loadedShop);
       setProducts(loadedProducts);
       // حالة الشهادة الصحية: قراية منفصلة ومسامحة — فشلها = مفيش لافتة.
