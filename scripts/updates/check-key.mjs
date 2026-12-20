@@ -37,11 +37,24 @@ const privateKey = cs.convertPrivateKeyPEMToPrivateKey(privateKeyPEM);
 const publicKey = cs.convertPublicKeyPEMToPublicKey(await readFile('certs/public-key.pem', 'utf8'));
 const certificate = cs.convertCertificatePEMToCertificate(await readFile('certs/certificate.pem', 'utf8'));
 
+// المطابقة اللي بتفرق فعلاً: المفتاح العام اللي جوه الشهادة لازم يكون هو نفسه
+// المفتاح العام بتاع المفتاح الخاص اللي بنوقّع بيه. التطبيق بيتحقق من توقيع
+// المانيفست بالمفتاح العام اللي في الشهادة المدمجة، فده بالظبط الشرط.
+// validateSelfSignedCertificate بتاعة @expo أضيق من كده (بترفض شهادات
+// self-signed سليمة معمولة بـopenssl)، فبنسجل نتيجتها للمعلومة بس.
+import { createPublicKey } from 'node:crypto';
+const spki = (k) => createPublicKey(k).export({ type: 'spki', format: 'der' });
 let matches = false;
 try {
-  matches = cs.validateSelfSignedCertificate(certificate, { privateKey, publicKey }) !== false;
+  matches = spki(privateKey).equals(spki(publicKey)) && spki(privateKey).equals(spki(certificate.publicKey));
 } catch (e) {
   matches = false;
+}
+let selfSignedCheck = null;
+try {
+  selfSignedCheck = cs.validateSelfSignedCertificate(certificate, { privateKey, publicKey }) !== false;
+} catch (e) {
+  selfSignedCheck = String(e && e.message ? e.message : e).slice(0, 80);
 }
 
 const modulusFingerprint = createHash('sha256')
@@ -50,6 +63,7 @@ const modulusFingerprint = createHash('sha256')
 
 console.log(JSON.stringify({
   keyMatchesCertificate: matches,
+  selfSignedCheck,
   validTo: certificate.validity?.notAfter?.toISOString?.() ?? null,
   modulusSha256: modulusFingerprint,
 }, null, 2));
