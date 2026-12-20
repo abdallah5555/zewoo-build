@@ -46,10 +46,18 @@ export function SplashIntro({ onDone }: { onDone: () => void }) {
     let finished = false;
     let releaseTimer: ReturnType<typeof setTimeout> | null = null;
 
+    // عدّاد الفتح بيتسجل **بعد** الرسم، مش في مساره: النداء ده بيعمل
+    // `auth.getUser()` + insert، وكان بياخد ~٢ ثانية ويحجز وصلة من الستة
+    // بتوع المتصفح، فتأخير نداءات الشاشة اللي جنبه (order_bill مثلاً).
     const reportBoot = () => {
       if (bootReported) return;
       bootReported = true;
-      reportSplashBoot(mountCount).catch(() => undefined);
+      const run = () => {
+        reportSplashBoot(mountCount).catch(() => undefined);
+      };
+      const idle = (globalThis as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+      if (typeof idle === 'function') idle(run, { timeout: 4000 });
+      else setTimeout(run, 2500);
     };
 
     const finish = () => {
