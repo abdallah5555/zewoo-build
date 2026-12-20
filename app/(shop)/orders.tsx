@@ -53,6 +53,8 @@ export default function ShopOrders() {
   const router = useRouter();
   const { t, text, row: dirRow, shopStatus, status } = useI18n();
   const [shop, setShop] = useState<Shop | null>(null);
+  // بائع «حاجات من البيت» مش بيحضّر: الزرار بيقول «تجهيز» مش «تحضير».
+  const goods = shop?.seller_kind === 'home_goods';
   const [rows, setRows] = useState<OrderShop[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -541,7 +543,7 @@ export default function ShopOrders() {
           ) : null}
 
           {row.status === 'accepted' ? (
-            <Btn label={t('startPreparing')} busy={busyId === row.id} onPress={() => move(row, 'preparing')} />
+            <Btn label={goods ? 'ابدأ التجهيز' : t('startPreparing')} busy={busyId === row.id} onPress={() => move(row, 'preparing')} />
           ) : null}
 
           {row.status === 'preparing' ? (
