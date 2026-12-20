@@ -46,21 +46,32 @@ begin
     perform pg_temp.rec('rls', 'كل جداول public عندها RLS', v_bad = 0, format('جداول من غير RLS = %s', v_bad));
 end $$;
 
--- ٢) مفيش سياسة مكتوبة لدور anon (الزائر اللي مش مسجّل).
+-- ٢) مفيش سياسة مكتوبة لدور anon (الزائر اللي مش مسجّل) — إلا المسموح بقرار مكتوب.
+--
+-- المسموح الوحيد دلوقتي: ci_trace · INSERT لـanon. السبب: الـCI بيكتب ترايس
+-- التشغيل بالـanon key (مفيش سر في الـworkflow)، والجدول مالوش سياسة قراءة،
+-- فمفيش صف بيتقرا. القرار متسجل في NOTES.md.
 do $$
 declare
     r record;
     v_bad integer := 0;
+    v_allowed integer := 0;
 begin
     for r in
         select tablename, policyname, cmd from pg_policies
          where schemaname = 'public' and 'anon' = any(roles)
          order by tablename, policyname
     loop
-        v_bad := v_bad + 1;
-        perform pg_temp.rec('rls', 'سياسة anon على ' || r.tablename, false, r.policyname || ' · ' || r.cmd);
+        if r.tablename = 'ci_trace' and r.cmd = 'INSERT' then
+            v_allowed := v_allowed + 1;
+            perform pg_temp.rec('info', 'سياسة anon مقصودة: ' || r.tablename, true, r.policyname || ' · ' || r.cmd);
+        else
+            v_bad := v_bad + 1;
+            perform pg_temp.rec('rls', 'سياسة anon على ' || r.tablename, false, r.policyname || ' · ' || r.cmd);
+        end if;
     end loop;
-    perform pg_temp.rec('rls', 'مفيش أي سياسة لدور anon', v_bad = 0, format('سياسات anon = %s', v_bad));
+    perform pg_temp.rec('rls', 'مفيش أي سياسة anon غير المسموح', v_bad = 0,
+        format('غير مسموح = %s · مسموح بقرار = %s', v_bad, v_allowed));
 end $$;
 
 -- ٣) سلوك مش صلاحيات: anon بيقرا صفر صف من كل جدول فيه RLS.
@@ -163,11 +174,15 @@ begin
     perform pg_temp.rec('info', 'جداول مقفولة تمامًا (مفيش سياسة)', true, format('عددها = %s', v_no));
 end $$;
 
-select kind, count(*) as checks, count(*) filter (where ok) as passed,
-       count(*) filter (where not ok) as failed
-  from rls_results group by kind order by kind;
-
-select n, kind, case when ok then 'PASS' else 'FAIL' end as result, step, left(detail, 120) as detail
-  from rls_results order by n;
+-- سطر JSON واحد في الآخر: نفس شكل regression.sql، عشان نفس المشغّل يقراه
+-- ويكتبه في public.regression_runs (kind = 'rls').
+select json_build_object(
+    'total', count(*),
+    'passed', count(*) filter (where ok),
+    'failed', count(*) filter (where not ok),
+    'existing_failed', count(*) filter (where not ok),
+    'checks', json_agg(json_build_object('n', n, 'kind', kind, 'step', step, 'ok', ok) order by n)
+)::text as report
+  from rls_results;
 
 rollback;
