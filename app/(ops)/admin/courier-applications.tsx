@@ -10,6 +10,7 @@ import { Text } from '../../../src/components/Text';
 import { color } from '../../../src/design/tokens';
 import {
   opsCourierApplications,
+  opsCourierPlates,
   opsDecideCourierApplication,
   type OpsCourierApplication,
 } from '../../../src/lib/opsAdmin';
