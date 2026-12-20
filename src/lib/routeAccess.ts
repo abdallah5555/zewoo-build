@@ -9,5 +9,8 @@ export type Segment = string;
 
 /** `/profile` = ['(customer)', 'profile'] — صفحة «حسابي» لأي دور مسجّل. */
 export function isAccountPage(segments: readonly Segment[]): boolean {
-  return segments[0] === '(customer)' && segments[1] === 'profile';
+  // على الويب الـexpo-router بيرجّع المجموعة أحيانًا وبيشيلها أحيانًا:
+  // ['(customer)','profile'] أو ['profile']. الاتنين صفحة الحساب.
+  if (segments[0] === '(customer)' && segments[1] === 'profile') return true;
+  return segments[0] === 'profile';
 }

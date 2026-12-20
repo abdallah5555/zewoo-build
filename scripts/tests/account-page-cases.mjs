@@ -23,6 +23,8 @@ check('مسار /profile/<حاجة> لسه صفحة الحساب', isAccountPage
 check('مسار المحل مش صفحة الحساب', isAccountPage(['(shop)']), false);
 check('مسار المندوب مش صفحة الحساب', isAccountPage(['(courier)']), false);
 check('مسار فاضي', isAccountPage([]), false);
+check('الويب بيشيل المجموعة: /profile', isAccountPage(['profile']), true);
+check('الويب: /customer', isAccountPage(['customer']), false);
 
 if (failed > 0) {
   console.error(`\n${failed} فحص فشل`);
