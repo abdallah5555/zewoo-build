@@ -51,7 +51,7 @@ import {
 } from '../../../src/lib/proof';
 import { myCourierRating, myShopRatings, rateCourier, rateShop, type CourierRating } from '../../../src/lib/ratings';
 import { RatingCard } from '../../../src/components/RatingCard';
-import { supabase } from '../../../src/lib/supabase';
+import { watchChanges } from '../../../src/lib/realtime';
 import { NotifyAsk } from '../../../src/components/NotifyAsk';
 import { bookingOptions, bookSlot, claimBookingTransfer, slotClock, slotDay, type BookingOptions } from '../../../src/lib/booking';
 
@@ -196,50 +196,24 @@ export default function OrderDetail() {
   const courierId = order?.courier_id ?? null;
   useEffect(() => {
     if (!id) return;
-    const channel = supabase
-      .channel(`order-${id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `id=eq.${id}` }, () => {
-        load();
-      })
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'order_shops', filter: `order_id=eq.${id}` },
-        () => {
-          load();
-        },
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'order_proof_messages', filter: `order_id=eq.${id}` },
-        () => {
-          load();
-        },
-      )
-      // المندوب بيحرّك موقعه كل شوية، والشاشة كانت بتقراه مرة واحدة وقت الفتح
-      // فكان بيبان واقف. دلوقتي الموقع بيوصل هنا لحظة ما يتغيّر، والشاشة
-      // بتتحدّث من غير ما العميل يعمل حاجة.
-      .on(
-        'postgres_changes',
+    return watchChanges(
+      `order-${id}`,
+      [
+        { table: 'orders', filter: `id=eq.${id}` },
+        { table: 'order_shops', filter: `order_id=eq.${id}` },
+        { table: 'order_proof_messages', filter: `order_id=eq.${id}` },
         {
-          event: '*',
-          schema: 'public',
           table: 'courier_locations',
-          filter: courierId ? `courier_id=eq.${courierId}` : undefined,
+          ...(courierId ? { filter: `courier_id=eq.${courierId}` } : {}),
+          onRow: (row) => {
+            const at = row as { lat?: number; lng?: number; seen_at?: string } | null;
+            if (!at || at.lat == null || at.lng == null) return;
+            setTracking({ lat: at.lat, lng: at.lng, seen_at: at.seen_at ?? new Date().toISOString() });
+          },
         },
-        (payload) => {
-          const row = payload.new as { lat?: number; lng?: number; seen_at?: string } | null;
-          if (!row || row.lat == null || row.lng == null) return;
-          setTracking({
-            lat: row.lat,
-            lng: row.lng,
-            seen_at: row.seen_at ?? new Date().toISOString(),
-          });
-        },
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
+      ],
+      () => load(),
+    );
   }, [id, load, courierId]);
 
   async function act(key: string, run: () => Promise<void>) {

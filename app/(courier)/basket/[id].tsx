@@ -7,7 +7,7 @@ import { PhoneLink, StopActions } from '../../../src/components/PhoneLink';
 import { BillCard } from '../../../src/components/Bill';
 import { orderBill, type Bill } from '../../../src/lib/bill';
 import { courierOrderWord, customerSafeShopReason, orderPaymentChoice, PARCEL_REFUSE_REASONS } from '../../../src/lib/orders';
-import { supabase } from '../../../src/lib/supabase';
+import { watchChanges } from '../../../src/lib/realtime';
 import {
   claimBasket,
   collectCash,
@@ -127,19 +127,11 @@ export default function CourierBasketScreen() {
   // its own subscription: a message from the customer shows up without a reload.
   useEffect(() => {
     if (!id) return;
-    const channel = supabase
-      .channel(`basket-chat-${id}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'order_proof_messages', filter: `order_id=eq.${id}` },
-        () => {
-          load();
-        },
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    return watchChanges(
+      `basket-chat-${id}`,
+      [{ table: 'order_proof_messages', filter: `order_id=eq.${id}` }],
+      () => load(),
+    );
   }, [id, load]);
 
   useFocusEffect(
