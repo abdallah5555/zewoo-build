@@ -1604,6 +1604,26 @@ begin
         case when v_def like '%SELLER_KIND_LOCKED%' then 'مقفول على صاحب المحل' else 'الباب مفتوح' end);
 end $$;
 
+-- ── كود التسليم: كل أوردر شغال لازم يكون له كود ─────────────────────────
+-- العميل بيقرا الكود ده ويقوله للمندوب عند التسليم. الكود بيتولد بـtrigger
+-- بعد الـinsert (order_codes). أي مسار بيدخل الأوردر بـ
+-- session_replication_role = replica بيقفل الـtrigger، فالأوردر بيطلع من غير
+-- كود والشاشة بتعرض «—» والعميل مش عارف يقوله إيه. الفحص ده بيمنع رجوعه.
+do $$
+declare v_missing int; v_orders text;
+begin
+    select count(*), coalesce(string_agg(o.code, ', ' order by o.code), '')
+      into v_missing, v_orders
+      from public.orders o
+      left join public.order_codes oc on oc.order_id = o.id
+     where oc.order_id is null
+       and o.status not in ('cancelled', 'failed');
+    perform pg_temp.rec('existing', 'every live order has a delivery code for the customer',
+        v_missing = 0,
+        case when v_missing = 0 then 'كل الأوردرات الشغالة ليها كود'
+             else format('%s أوردر من غير كود: %s', v_missing, v_orders) end);
+end $$;
+
 -- ── التقرير ────────────────────────────────────────────────────────────────
 -- سطر JSON واحد في الآخر: السكربت (supabase/tests/run-regression.mjs) بيقراه
 -- ويكتبه في public.regression_runs، فالنتيجة بتبقى مسجلة مش محفوظة في الذاكرة.
