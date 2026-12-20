@@ -431,7 +431,6 @@ export default function CourierBasketScreen() {
             <Btn
               label="صوّر الطرد"
               busy={busy === 'photo'}
-              disabled={!numberOk}
               onPress={() =>
                 act('photo', async () => {
                   const file = await pickImageFile();
@@ -451,7 +450,7 @@ export default function CourierBasketScreen() {
                 <Btn
                   label="الطرد مطابق للوصف"
                   busy={busy === 'match'}
-                  disabled={!numberOk}
+                 
                   onPress={() => act('match', () => parcelConfirmMatch(stop.order_shop_id))}
                 />
               )}
@@ -477,7 +476,7 @@ export default function CourierBasketScreen() {
                 label="ارفض الطرد"
                 kind="danger"
                 busy={busy === 'refuse'}
-                disabled={!numberOk || refuseReason.trim().length === 0}
+                disabled={refuseReason.trim().length === 0}
                 onPress={() => act('refuse', () => parcelRefuse(stop.order_shop_id, refuseReason.trim()))}
               />
             </>
@@ -533,7 +532,6 @@ export default function CourierBasketScreen() {
                   : t('pickedUp')
               }
               busy={busy === stop.order_shop_id}
-              disabled={!numberOk}
               onPress={() => act(stop.order_shop_id, () => pickupStop(stop.order_shop_id))}
             />
           ) : null}
