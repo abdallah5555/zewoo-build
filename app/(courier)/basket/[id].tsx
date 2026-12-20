@@ -44,6 +44,8 @@ import { RatingCard } from '../../../src/components/RatingCard';
 import { ProofThread } from '../../../src/components/ProofThread';
 import { orderProofAdd, orderProofThread, pickImageFile, proofUpload, type ProofMessage } from '../../../src/lib/proof';
 import { pickImage } from '../../../src/lib/pickImage';
+import { shopKinds } from '../../../src/lib/shops';
+import { photoButtonKey, photoThingForShops, photoWordKey } from '../../../src/lib/shopWording';
 
 type Tr = (key: any, vars?: Record<string, string | number>) => string;
 
@@ -61,6 +63,8 @@ export default function CourierBasketScreen() {
   // `numberOk` ثابت = true، يعني **ما كانش بيترسم أبدًا**، والدالة اللي بتعيد
   // قراءة الرقم كانت بتضيع نتيجتها. اتشالوا بدل ما يفضلوا كود بيدّعي بوابة.
   const [basket, setBasket] = useState<CourierBasket | null>(null);
+  // نوع محلات السلة: بيفرق في كلمة الصورة بس (طبق / حاجة).
+  const [kinds, setKinds] = useState<Record<string, string | null | undefined>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -105,6 +109,8 @@ export default function CourierBasketScreen() {
       setError(null);
       const found = await getBasket(id);
       setBasket(found);
+      // نوع المحلات بيتقرا لوحده (قراية عادية، مش RPC) — لو فشلت الكلمة تبقى «الطلب».
+      if (found) setKinds(await shopKinds(found.shops.map((stop) => stop.shop_id)).catch(() => ({})));
       setFeeTaken(found?.mine ? (await deliveryFeeState(id).catch(() => null))?.collected_at != null : null);
       setDebtShare(await orderDebtShare(id).catch(() => 0));
       setCustomer(await courierCustomerContact(id).catch(() => null));
@@ -189,6 +195,9 @@ export default function CourierBasketScreen() {
   }
 
   const stops = basket.shops;
+  // كلمة الصورة للسلة: نوع المحل لو واحد، و«الطلب» لو السلة فيها أكتر من نوع.
+  const photoKind = photoThingForShops(stops.map((stop) => kinds[stop.shop_id] ?? null));
+  const photoWord = t(photoWordKey(photoKind));
   const dropped = basket.dropped_stops ?? [];
   const picked = stops.filter((stop) => stop.picked_up_at).length;
   const allPicked = stops.length > 0 && picked === stops.length;
@@ -554,7 +563,7 @@ export default function CourierBasketScreen() {
           </View>
           <View style={{ gap: 6 }}>
             <Btn
-              label={foodPhoto ? 'صورة الأكل اتسجلت ✓ — بدّلها' : 'صوّر الأكل (مطلوب)'}
+              label={foodPhoto ? t('photoSavedSwap', { w: photoWord }) : t(photoButtonKey(photoKind))}
               kind={foodPhoto ? 'secondary' : 'primary'}
               busy={busy === 'photo'}
               onPress={() =>
@@ -570,7 +579,7 @@ export default function CourierBasketScreen() {
             <P muted style={text}>
               {foodPhoto
                 ? 'الصورة اتسجلت على الأوردر. الإدارة بتشوفها قبل ما تقرر.'
-                : 'من غير صورة الأكل، الإدارة مش هتقدر تسجل دين على العميل — فالصورة شرط، مش اختيار.'}
+                : t('photoWhyDebt', { w: photoWord })}
             </P>
           </View>
           <Btn

@@ -10,6 +10,7 @@ import { Badge, Btn, Card, Chip, Divider, Field, H1, H2, Loading, Note, P, Scree
 import { WEEKDAYS, cookDaysText } from '../../src/lib/homeKitchen';
 import { centsToInput, egp, egpToCents, priceProblem } from '../../src/lib/format';
 import { fixProductPhoto } from '../../src/lib/productPhoto';
+import { photoButtonKey, photoRequiredKey, photoThing } from '../../src/lib/shopWording';
 import { useI18n } from '../../src/lib/i18n';
 import { reported, reportHandled } from '../../src/lib/errorReport';
 import { readableDbError } from '../../src/lib/messages';
@@ -93,6 +94,8 @@ export default function Catalogue() {
   // «حاجات من البيت»: نفس الشاشة، بس الكلام بيقول «حاجات» مش «منيو»، ومفيش
   // أي كلام عن تحضير — البائع ده مش بيطبخ حاجة.
   const goods = shop?.seller_kind === 'home_goods';
+  // كلمة الصورة (طبق/حاجة) بتيجي من دالة واحدة — عشان متتكررش غلط تالت مرة.
+  const photoThingKind = photoThing(shop?.seller_kind);
   const pageTitle = goods ? 'الحاجات' : t('catalogue');
   // سعر البايتة اللي بتتكتب دلوقتي، عشان البايتة تشوف نصيبها وهي بتسعّر.
   // النسبة ١٠٪ على سعر الأكل بس (مش على التوصيل)، ومقفولة لحد ١ مارس.
@@ -198,6 +201,10 @@ export default function Catalogue() {
     setError(null);
     setNotice(null);
     if (draft.name.trim().length < 2) return setError(t('needItemName'));
+    // الصورة شرط، مش اختيار (قرار main ٢٠ ديسمبر): صنف من غير صورة ميتحفظش.
+    if (!(draft.fixedImage ?? draft.localImage ?? draft.imageUrl)) {
+      return setError(t(photoRequiredKey(photoThingKind)));
+    }
     // السقف قبل السيرفر: رقم كبير على عمود integer بيرجع رسالة قاعدة بيانات.
     const priceIssue = priceProblem(draft.price);
     if (priceIssue === 'tooLarge') return setError(t('priceTooLarge'));
@@ -402,7 +409,13 @@ export default function Catalogue() {
               </View>
             )}
             <View style={{ flex: 1 }}>
-              <Btn label={t('pickPhoto')} kind="ghost" small onPress={pickImage} />
+              {/* الصورة مطلوبة: الزرار بيقول الكلمة الصح لنوع المحل (طبق/حاجة). */}
+              <Btn
+                label={draft.localImage || draft.imageUrl ? t('pickPhoto') : t(photoButtonKey(photoThingKind))}
+                kind={draft.localImage || draft.imageUrl ? 'ghost' : 'secondary'}
+                small
+                onPress={pickImage}
+              />
             </View>
             {draft.localImage || draft.imageUrl ? (
               <View style={{ flex: 1 }}>
@@ -419,7 +432,9 @@ export default function Catalogue() {
           </View>
           {draft.localImage || draft.imageUrl ? (
             <P muted style={text}>{t('removePhotoHint')}</P>
-          ) : null}
+          ) : (
+            <Note tone="warn">{t(photoRequiredKey(photoThingKind))}</Note>
+          )}
           <Field
             label={t('nameLabel')}
             value={draft.name}

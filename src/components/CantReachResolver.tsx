@@ -24,7 +24,7 @@ export function CantReachResolver({
   orderId: string;
   onDone?: (decision: 'return_to_shop' | 'deliver_tomorrow') => void;
 }) {
-  const { text } = useI18n();
+  const { t, text } = useI18n();
   const [cash, setCash] = useState<OrderCash | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -92,7 +92,7 @@ export function CantReachResolver({
       {evidence && (!evidence.photo || !evidence.refused) ? (
         <Note tone="warn">
           {`قرار الدين مقفول لحد ما الشرطين يتموا: ${
-            !evidence.photo ? 'صورة الأكل من المندوب' : ''
+            !evidence.photo ? t('photoEvidenceMissing') : ''
           }${!evidence.photo && !evidence.refused ? ' و' : ''}${
             !evidence.refused ? 'تأكيد المحل إنه رفض يستلم' : ''
           }.`}

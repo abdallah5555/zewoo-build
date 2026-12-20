@@ -378,6 +378,19 @@ const MIME: Record<string, string> = {
  * shop-media bucket, and returns the public URL to store on the row.
  * The storage rules only let a shop write inside <shop_id>/...
  */
+/** نوع كل محل — عشان كلمة الصورة تتبع النوع (طبق للأكل، حاجة للحاجات). */
+export async function shopKinds(ids: string[]): Promise<Record<string, Shop['seller_kind']>> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0) return {};
+  const { data, error } = await supabase.from('shops').select('id, seller_kind').in('id', unique);
+  if (error) return {};
+  const map: Record<string, Shop['seller_kind']> = {};
+  for (const row of (data ?? []) as { id: string; seller_kind: Shop['seller_kind'] }[]) {
+    map[row.id] = row.seller_kind;
+  }
+  return map;
+}
+
 export async function uploadShopImage(shopId: string, folder: 'logo' | 'items', uri: string): Promise<string> {
   const rawExt = (uri.split('?')[0].split('.').pop() ?? 'jpg').toLowerCase();
   const ext = MIME[rawExt] ? rawExt : 'jpg';

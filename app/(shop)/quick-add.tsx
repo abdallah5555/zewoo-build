@@ -9,7 +9,8 @@ import { egpToCents, priceProblem } from '../../src/lib/format';
 import { useI18n } from '../../src/lib/i18n';
 import { reported } from '../../src/lib/errorReport';
 import { pickImage } from '../../src/lib/pickImage';
-import { myShops, saveProduct, type Shop } from '../../src/lib/shops';
+import { myShops, saveProduct, uploadShopImage, type Shop } from '../../src/lib/shops';
+import { photoButtonKey, photoRequiredKey, photoThing } from '../../src/lib/shopWording';
 
 // مرجع خانة النص: نوع النسخة نفسها، مش نوع المكوّن — عشان .focus() يبقى موجود.
 type InputRef = ComponentRef<typeof TextInput>;
@@ -27,7 +28,9 @@ type InputRef = ComponentRef<typeof TextInput>;
  * حاجة في التطبيق بتقراه (العميل بيفلتر بفئة المحل، مش بفئة الصنف). إضافته كانت
  * هتبقى حقل زيادة بيتكتب ومحدش بيقراه.
  */
-type Row = { key: number; name: string; price: string };
+// photo: مسار الصورة المحلية قبل الرفع. الصورة شرط لكل صنف (قرار main ٢٠ ديسمبر)،
+// فالصف مش «جاهز» غير لما يكون معاه صورة.
+type Row = { key: number; name: string; price: string; photo?: string };
 
 /** أصناف بتتكرر في كل منيو تقريبًا، بدوسة واحدة تملّي الاسم والسعر. */
 const SUGGESTIONS: { name: string; price: string }[] = [
@@ -43,6 +46,16 @@ const SUGGESTIONS: { name: string; price: string }[] = [
 
 let nextKey = 1;
 const emptyRow = (): Row => ({ key: nextKey++, name: '', price: '' });
+
+/** الصف جاهز للحفظ: اسم + سعر + صورة. */
+function rowReady(row: Row): boolean {
+  return row.name.trim().length >= 2 && priceProblem(row.price) === null && !!row.photo;
+}
+
+/** مكتوب صح بس ناقصه صورة — رسالة مختلفة عشان البائع يعرف يعمل إيه. */
+function rowNeedsPhoto(row: Row): boolean {
+  return row.name.trim().length >= 2 && priceProblem(row.price) === null && !row.photo;
+}
 
 /** جملة الغلط اللي تحت خانة السعر، لو فيه غلط. الصف الفاضي مش غلط. */
 function priceHint(
@@ -71,6 +84,8 @@ export default function QuickAdd() {
   const [menuPhoto, setMenuPhoto] = useState<string | null>(null);
   // بائع «حاجات من البيت» معندوش منيو: نفس المرجع، بس الكلام بيقول «صورة».
   const goods = shop?.seller_kind === 'home_goods';
+  // كلمة الصورة من دالة واحدة: «الطبق» للمطعم و«الحاجة» لبائع الحاجات.
+  const photoKind = photoThing(shop?.seller_kind);
   const nameRefs = useRef<Record<number, InputRef | null>>({});
   const priceRefs = useRef<Record<number, InputRef | null>>({});
 
@@ -117,10 +132,12 @@ export default function QuickAdd() {
     if (!shop) return;
     setError(null);
     setNotice(null);
-    const ready = rows.filter((row) => row.name.trim().length >= 2 && priceProblem(row.price) === null);
+    const ready = rows.filter(rowReady);
     const skipped = rows.filter((row) => !ready.includes(row));
+    const noPhoto = rows.filter(rowNeedsPhoto);
     if (ready.length === 0) {
-      setError(t('quickNothing'));
+      // لو الناقص صورة بس، الرسالة تقول كده بدل «اسم وسعر» — البائع بيعرف يعمل إيه.
+      setError(noPhoto.length > 0 ? t('quickNeedsPhoto', { n: String(noPhoto.length) }) : t('quickNothing'));
       return;
     }
     setSaving(true);
@@ -128,12 +145,14 @@ export default function QuickAdd() {
     const failed: number[] = [];
     for (const row of ready) {
       try {
+        // الصورة بتترفع الأول، وبعد كده الصنف بيتحفظ ومعاه رابطها.
+        const imageUrl = await uploadShopImage(shop.id, 'items', row.photo!);
         await saveProduct({
           shop_id: shop.id,
           name: row.name.trim(),
           description: null,
           price_cents: egpToCents(row.price),
-          image_url: null,
+          image_url: imageUrl,
           is_available: true,
         });
         saved += 1;
@@ -170,16 +189,21 @@ export default function QuickAdd() {
       setError(t('quickNothing'));
       return;
     }
+    if (!row.photo) {
+      setError(t(photoRequiredKey(photoKind)));
+      return;
+    }
     const name = row.name.trim();
     const index = rows.findIndex((item) => item.key === row.key);
     setSavingKey(row.key);
     try {
+      const imageUrl = await uploadShopImage(shop.id, 'items', row.photo);
       await saveProduct({
         shop_id: shop.id,
         name,
         description: null,
         price_cents: egpToCents(row.price),
-        image_url: null,
+        image_url: imageUrl,
         is_available: true,
       });
       setRows((current) => {
@@ -207,7 +231,7 @@ export default function QuickAdd() {
     );
   }
 
-  const readyCount = rows.filter((row) => row.name.trim().length >= 2 && priceProblem(row.price) === null).length;
+  const readyCount = rows.filter(rowReady).length;
 
   return (
     <Screen>
@@ -303,13 +327,49 @@ export default function QuickAdd() {
           {/* رسالة السعر تحت الصف كله، مش جوه عمود السعر: جوه العمود كانت بتزقّق
               الاسم وتحوّل الصف لعمودين ملخبطين. */}
           {priceHint(row.price, t) ? <Note tone="warn">{priceHint(row.price, t)}</Note> : null}
+          {/* الصورة شرط لكل صنف: زرار صغير جنب الصف، وبيتحوّل لمعاينة بعد ما تختار. */}
+          <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
+            {row.photo ? (
+              <>
+                <Image source={{ uri: row.photo }} style={{ width: 44, height: 44, borderRadius: radius.md }} />
+                <Btn
+                  label={t('pickPhoto')}
+                  kind="ghost"
+                  small
+                  onPress={async () => {
+                    try {
+                      const picked = await pickImage({ quality: 0.8 });
+                      if (picked) setRow(row.key, { photo: picked.uri });
+                    } catch {
+                      setError('مش قادرين نفتح الصور. اسمح للتطبيق بالوصول للصور من إعدادات الموبايل.');
+                    }
+                  }}
+                />
+              </>
+            ) : (
+              <Btn
+                label={t(photoButtonKey(photoKind))}
+                kind="secondary"
+                small
+                onPress={async () => {
+                  try {
+                    const picked = await pickImage({ quality: 0.8 });
+                    if (picked) setRow(row.key, { photo: picked.uri });
+                  } catch {
+                    setError('مش قادرين نفتح الصور. اسمح للتطبيق بالوصول للصور من إعدادات الموبايل.');
+                  }
+                }}
+              />
+            )}
+          </View>
+          {rowNeedsPhoto(row) ? <Note tone="warn">{t(photoRequiredKey(photoKind))}</Note> : null}
           <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
             <Btn
               label={t('quickSaveRow')}
               kind="secondary"
               small
               busy={savingKey === row.key}
-              disabled={savingKey !== null || row.name.trim().length < 2 || priceProblem(row.price) !== null}
+              disabled={savingKey !== null || !rowReady(row)}
               onPress={() => saveRow(row)}
             />
             {index === rows.length - 1 ? (
