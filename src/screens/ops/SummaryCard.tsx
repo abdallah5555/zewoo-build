@@ -120,7 +120,7 @@ export function SummaryCard({
 }
 
 const styles = {
-  chips: { flexDirection: 'row', flexWrap: 'wrap' as const, gap: 8, marginBottom: 4 },
+  chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8, marginBottom: 4 },
   testChip: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
