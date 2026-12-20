@@ -723,3 +723,15 @@ export async function shopCustomerContact(
   if (error) throw new Error(error.message);
   return (data as { name: string | null; phone: string | null } | null) ?? null;
 }
+
+/**
+ * عدد أوردرات العميل — القرار بيتاخد من السيرفر مش من حالة محلية.
+ * لو القراءة نفسها فشلت بترجع صفر: السيرفر مش بيمنع أول أوردر أصلًا.
+ */
+export async function myOrderCount(profileId: string): Promise<number> {
+  const { count, error } = await supabase
+    .from('orders')
+    .select('id', { count: 'exact', head: true })
+    .eq('customer_id', profileId);
+  return error ? 0 : count ?? 0;
+}

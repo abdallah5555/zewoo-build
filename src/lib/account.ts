@@ -92,3 +92,10 @@ export function blockersTotal(blockers: AccountBlockers | null | undefined): num
     (blockers.documents_in_review ?? 0)
   );
 }
+
+/** الرقم متأكد من الويب هوك، فالشاشة بتقراه من البروفايل بدل ما تثق بعلم محلي. */
+export async function numberConfirmed(): Promise<boolean> {
+  const { data } = await supabase.from('profiles').select('number_confirmed').single();
+  return Boolean((data as { number_confirmed: boolean } | null)?.number_confirmed);
+}
+

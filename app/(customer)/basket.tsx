@@ -15,7 +15,8 @@ import { activeZone } from '../../src/lib/shops';
 import { egp } from '../../src/lib/format';
 import { useI18n } from '../../src/lib/i18n';
 import { isDroppedConnection, readableDbError } from '../../src/lib/messages';
-import { newAttemptToken, placeOrder, prepCommitment, prepFromLines, quoteOrder, type Quote } from '../../src/lib/orders';
+import { myOrderCount, newAttemptToken, placeOrder, prepCommitment, prepFromLines, quoteOrder, type Quote } from '../../src/lib/orders';
+import { numberConfirmed } from '../../src/lib/account';
 import { withDeadline } from '../../src/lib/memo';
 import { reportHandled, reported } from '../../src/lib/errorReport';
 import { deleteAddress, myAddresses, saveAddress, setDefaultAddress, type SavedAddress } from '../../src/lib/addresses';
@@ -60,8 +61,7 @@ export default function BasketScreen() {
 
   // The number is proven by the webhook, so the screen re-reads it instead of trusting a local flag.
   const recheckNumber = useCallback(async () => {
-    const { data } = await supabase.from('profiles').select('number_confirmed').single();
-    if (data?.number_confirmed) setNumberOk(true);
+    if (await numberConfirmed()) setNumberOk(true);
   }, []);
 
   useEffect(() => {
@@ -73,14 +73,10 @@ export default function BasketScreen() {
   useEffect(() => {
     if (!profile?.id || numberOk) return;
     let alive = true;
-    supabase
-      .from('orders')
-      .select('id', { count: 'exact', head: true })
-      .eq('customer_id', profile.id)
-      .then(({ count, error }) => {
-        if (!alive) return;
-        setOrdersBefore(error ? 0 : count ?? 0);
-      });
+    myOrderCount(profile.id).then((count) => {
+      if (!alive) return;
+      setOrdersBefore(count);
+    });
     return () => {
       alive = false;
     };

@@ -9,6 +9,7 @@ import { orderBill, type Bill } from '../../../src/lib/bill';
 import { courierOrderWord, customerSafeShopReason, orderPaymentChoice, PARCEL_REFUSE_REASONS } from '../../../src/lib/orders';
 import { NumberConfirm } from '../../../src/components/NumberConfirm';
 import { useAuth } from '../../../src/lib/auth';
+import { numberConfirmed } from '../../../src/lib/account';
 import { supabase } from '../../../src/lib/supabase';
 import {
   claimBasket,
@@ -22,7 +23,6 @@ import {
   deliverBasket,
   getBasket,
   orderCustomerId,
-  numberConfirmed,
   courierCustomerContact,
   parcelConfirmMatch,
   parcelRefuse,
