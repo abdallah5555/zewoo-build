@@ -7,7 +7,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { AppBar, Badge, Btn, Card, Field, Loading, Note, P, Screen, Tap, c } from '../../../../src/components/ui';
 import { ltrText } from '../../../../src/lib/format';
 import {
-import { MESSAGE_STATUS } from '../../../src/lib/opsLabels';
+import { MESSAGE_STATUS } from '../../../../src/lib/opsLabels';
   waReply,
   waSetHandler,
   waSetState,
