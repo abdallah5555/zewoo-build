@@ -62,6 +62,8 @@ export default function QuickAdd() {
   const [rows, setRows] = useState<Row[]>([emptyRow()]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // الصف اللي بيتحفظ لوحده دلوقتي — عشان زراره هو بس اللي يبقى «بيحفظ».
+  const [savingKey, setSavingKey] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // صورة المنيو كمرجع جانبي: بتتقرا بالعين وبس. مفيش أي استخراج أوتوماتيك
@@ -147,6 +149,49 @@ export default function QuickAdd() {
     if (saved > 0) setNotice(t('quickSaved', { n: String(saved) }));
     if (skipped.length > 0) setError(t('quickSkipped', { n: String(skipped.length) }));
     setSaving(false);
+  }
+
+  /**
+   * حفظ صف واحد لوحده.
+   *
+   * ليه: صاحب المحل بيقرا صنف من صورة المنيو، بيتأكد منه بعينه، وبعدين بيحفظه
+   * فورًا — مش لازم يخلّص الصفحة كلها الأول. الصف بيتشال من قدامه أول ما ينجح،
+   * والفوكس بيروح على الصف اللي بعده، فالإيقاع بيفضل مستمر.
+   *
+   * لو الحفظ فشل، الصف بيفضل مكانه بكل اللي مكتوب فيه — مفيش شغل بيضيع.
+   */
+  async function saveRow(row: Row) {
+    if (!shop || savingKey !== null) return;
+    setError(null);
+    setNotice(null);
+    if (row.name.trim().length < 2 || priceProblem(row.price) !== null) {
+      setError(t('quickNothing'));
+      return;
+    }
+    const name = row.name.trim();
+    const index = rows.findIndex((item) => item.key === row.key);
+    setSavingKey(row.key);
+    try {
+      await saveProduct({
+        shop_id: shop.id,
+        name,
+        description: null,
+        price_cents: egpToCents(row.price),
+        image_url: null,
+        is_available: true,
+      });
+      setRows((current) => {
+        const left = current.filter((item) => item.key !== row.key);
+        return left.length > 0 ? left : [emptyRow()];
+      });
+      setNotice(t('quickSavedOne', { name }));
+      const next = rows[index + 1];
+      if (next) setTimeout(() => nameRefs.current[next.key]?.focus(), 80);
+    } catch (caught) {
+      setError(reported('quick add save row', caught));
+    } finally {
+      setSavingKey(null);
+    }
   }
 
   if (loading) return <Loading />;
@@ -256,9 +301,19 @@ export default function QuickAdd() {
           {/* رسالة السعر تحت الصف كله، مش جوه عمود السعر: جوه العمود كانت بتزقّق
               الاسم وتحوّل الصف لعمودين ملخبطين. */}
           {priceHint(row.price, t) ? <Note tone="warn">{priceHint(row.price, t)}</Note> : null}
-          {index === rows.length - 1 ? (
-            <Btn label={t('quickNext')} kind="ghost" small onPress={() => addRow()} />
-          ) : null}
+          <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
+            <Btn
+              label={t('quickSaveRow')}
+              kind="secondary"
+              small
+              busy={savingKey === row.key}
+              disabled={savingKey !== null || row.name.trim().length < 2 || priceProblem(row.price) !== null}
+              onPress={() => saveRow(row)}
+            />
+            {index === rows.length - 1 ? (
+              <Btn label={t('quickNext')} kind="ghost" small onPress={() => addRow()} />
+            ) : null}
+          </View>
         </Card>
       ))}
 
