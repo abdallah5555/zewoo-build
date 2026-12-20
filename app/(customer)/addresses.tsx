@@ -1,20 +1,26 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
+import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
 
-import { Badge, Btn, Card, H1, H2, Note, P, Screen, Tap } from '../../src/components/ui';
+import { Badge, Btn, Card, Field, H1, H2, Note, P, Screen, Tap } from '../../src/components/ui';
+import { MapPin } from '../../src/components/MapPin';
 import { Text } from '../../src/components/Text';
 import { RoleTabs } from '../../src/components/RoleTabs';
-import { deleteAddress, myAddresses, setDefaultAddress, type SavedAddress } from '../../src/lib/addresses';
+import { deleteAddress, myAddresses, saveAddress, setDefaultAddress, type SavedAddress } from '../../src/lib/addresses';
+import { activeZone, type Zone } from '../../src/lib/shops';
 import { readableDbError } from '../../src/lib/messages';
+import { reportHandled } from '../../src/lib/errorReport';
 import { useI18n } from '../../src/lib/i18n';
 import { color, space, type as T } from '../../src/design/tokens';
 
 /**
- * العناوين المحفوظة: شاشة حقيقية بدل ما كان الزرار بيفتح السلة.
- * الإضافة نفسها لسه على الخريطة في السلة (هي المكان الوحيد اللي فيه خريطة
- * وبيتحسب منه التوصيل)، والشاشة دي بتوريك اللي محفوظ وبتخليك تغيّر
- * الافتراضي أو تمسح.
+ * العناوين المحفوظة: الشاشة دي بتحفظ العنوان بنفسها.
+ *
+ * قبل كده كانت بتوريك اللي محفوظ بس، والإضافة على الخريطة في السلة — فالعميل
+ * اللي لسه معندوش عنوان كان بيتقاله «افتح السلة» ومفيش حاجة في السلة،
+ * والحالة الفاضية في الرئيسية كانت بترميه على شاشة مسدودة. دلوقتي الخريطة
+ * والحفظ هنا، والسلة بقت مجرد مكان تاني بيعمل نفس الحاجة.
  */
 export default function CustomerAddresses() {
   const { t, text } = useI18n();
@@ -23,6 +29,15 @@ export default function CustomerAddresses() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  // إضافة عنوان: خريطة + اسم + حفظ.
+  const [zone, setZone] = useState<Zone | null>(null);
+  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
+  const [label, setLabel] = useState('');
+  const [addressText, setAddressText] = useState('');
+  const [locating, setLocating] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
   const load = useCallback(() => {
     let alive = true;
     myAddresses()
@@ -30,6 +45,9 @@ export default function CustomerAddresses() {
         if (alive) {
           setRows(next);
           setError(null);
+          // أول عنوان محفوظ بيمسك الدبوس، عشان الخريطة تفتح على حاجة يعرفها.
+          const def = next.find((row) => row.is_default) ?? next[0];
+          if (def) setPin((current) => current ?? { lat: def.lat, lng: def.lng });
         }
       })
       .catch((caught: unknown) => {
@@ -44,6 +62,66 @@ export default function CustomerAddresses() {
   }, []);
 
   useFocusEffect(load);
+
+  useEffect(() => {
+    let alive = true;
+    activeZone()
+      .then((current) => {
+        if (alive) setZone(current);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  async function useMyLocation() {
+    setError(null);
+    setNote(null);
+    setLocating(true);
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== 'granted') {
+        setError(t('allowLocation'));
+        return;
+      }
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      setPin({ lat: position.coords.latitude, lng: position.coords.longitude });
+      if (addressText.trim().length === 0) setAddressText(t('myCurrentLocation'));
+    } catch (caught) {
+      const message = readableDbError((caught as Error).message);
+      reportHandled('addresses use current location', caught);
+      setError(message);
+    } finally {
+      setLocating(false);
+    }
+  }
+
+  async function saveNew() {
+    setError(null);
+    setNote(null);
+    const name = label.trim();
+    if (name.length === 0) {
+      setError('اكتب اسم المكان (بيت، شغل…).');
+      return;
+    }
+    if (!pin) {
+      setError('حدد مكانك على الخريطة الأول، أو دوس «استخدم موقعي».');
+      return;
+    }
+    setSaving(true);
+    try {
+      await saveAddress(name, addressText.trim() || name, pin.lat, pin.lng, (rows ?? []).length === 0);
+      setLabel('');
+      setAddressText('');
+      setNote('العنوان اتحفظ.');
+      load();
+    } catch (caught) {
+      setError(readableDbError(String((caught as Error)?.message ?? caught)));
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function makeDefault(id: string) {
     setBusyId(id);
@@ -75,6 +153,7 @@ export default function CustomerAddresses() {
     <Screen footer={<RoleTabs role="customer" active="profile" />}>
       <H1 style={text}>العناوين المحفوظة</H1>
       {error ? <Note tone="danger">{error}</Note> : null}
+      {note ? <Note tone="ok">{note}</Note> : null}
 
       {rows === null ? <P muted style={text}>بنحمّل عناوينك…</P> : null}
 
@@ -82,7 +161,7 @@ export default function CustomerAddresses() {
         <Card>
           <H2 style={text}>لسه مفيش عنوان محفوظ</H2>
           <P muted style={text}>
-            حدد مكانك على الخريطة مرة واحدة من السلة، وهيفضل محفوظ وتقدر تختاره في أي أوردر جاي.
+            حدد مكانك على الخريطة تحت، سمّي المكان، واضغط حفظ. العنوان هيتحفظ ويتختار لوحده في أول أوردر.
           </P>
         </Card>
       ) : null}
@@ -120,8 +199,32 @@ export default function CustomerAddresses() {
       ))}
 
       <Card>
-        <P muted style={text}>عايز عنوان جديد؟ حدده على الخريطة من السلة وقت الطلب، وهيتحفظ لوحده.</P>
-        <Btn label="افتح السلة وأضف عنوان" kind="secondary" onPress={() => router.push('/basket' as never)} />
+        <H2 style={text}>عنوان جديد</H2>
+        <P muted style={text}>
+          {pin
+            ? `الدبوس على \u2066${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}\u2069 — حرّكه أو دوس على الخريطة.`
+            : 'حرّك الخريطة أو دوس على المكان اللي انت فيه، أو استخدم موقعك.'}
+        </P>
+        {pin ? (
+          <MapPin lat={pin.lat} lon={pin.lng} onPick={(nextLat, nextLng) => setPin({ lat: nextLat, lng: nextLng })} />
+        ) : zone ? (
+          <MapPin
+            lat={zone.center_lat}
+            lon={zone.center_lng}
+            onPick={(nextLat, nextLng) => setPin({ lat: nextLat, lng: nextLng })}
+          />
+        ) : (
+          <P muted style={text}>بنحمّل الخريطة…</P>
+        )}
+        <Btn label={t('useMyLocation')} kind="ghost" small busy={locating} onPress={useMyLocation} />
+        <Field label="اسم المكان" value={label} onChangeText={setLabel} placeholder="بيت، شغل، محل تاني…" />
+        <Field
+          label="العنوان"
+          value={addressText}
+          onChangeText={setAddressText}
+          placeholder="الشارع وعلامة قريبة"
+        />
+        <Btn label="احفظ العنوان" busy={saving} onPress={saveNew} />
       </Card>
 
       <Tap onPress={() => router.back()}>
