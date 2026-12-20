@@ -120,6 +120,24 @@ export async function getBasket(orderId: string): Promise<CourierBasket> {
  * reads the ledger row itself, so the button and the deliver gate agree with
  * the server's own guard.
  */
+/**
+ * عميل الأوردر — الـid بيتقرا من الأوردر نفسه.
+ *
+ * ليه هنا مش في الشاشة: الشاشة كانت بتضرب `orders` مباشرة عشان تجيب
+ * `customer_id`، ومن نفس المكان بيتحدد مين بيتقيّم. أي قراءة بيانات جوه
+ * الواجهة بتخلي تغيير الشكل أو الصلاحيات محتاج لمس الشاشة.
+ */
+export async function orderCustomerId(orderId: string): Promise<string | null> {
+  const { data } = await supabase.from('orders').select('customer_id').eq('id', orderId).maybeSingle();
+  return (data as { customer_id: string } | null)?.customer_id ?? null;
+}
+
+/** الرقم متأكد من الويب هوك، فالشاشة بتقراه من البروفايل بدل ما تثق بعلم محلي. */
+export async function numberConfirmed(): Promise<boolean> {
+  const { data } = await supabase.from('profiles').select('number_confirmed').single();
+  return Boolean((data as { number_confirmed: boolean } | null)?.number_confirmed);
+}
+
 export async function deliveryFeeState(orderId: string): Promise<{ collected_at: string | null; delivery_fee_cents: number }> {
   const { data, error } = await supabase.rpc('order_delivery_fee_state', { p_order_id: orderId });
   if (error) throw new Error(error.message);

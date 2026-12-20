@@ -21,6 +21,8 @@ import {
   flagDeliveryProblem,
   deliverBasket,
   getBasket,
+  orderCustomerId,
+  numberConfirmed,
   courierCustomerContact,
   parcelConfirmMatch,
   parcelRefuse,
@@ -101,7 +103,7 @@ export default function CourierBasketScreen() {
 
   // The number is proven by the webhook, so the screen re-reads it instead of trusting a local flag.
   const recheckNumber = useCallback(async () => {
-    const { data } = await supabase.from('profiles').select('number_confirmed').single();
+    await numberConfirmed();
   }, []);
 
   useEffect(() => {
@@ -122,9 +124,7 @@ export default function CourierBasketScreen() {
       setBill(found?.mine ? await orderBill(id).catch(() => null) : null);
       // The customer id is on the order itself, so the courier rates the same
       // person the order was placed by.
-      const { data: orderRow } = await supabase.from('orders').select('customer_id').eq('id', id).maybeSingle();
-      const foundCustomer = (orderRow as { customer_id: string } | null)?.customer_id ?? null;
-      setCustomerId(foundCustomer);
+      setCustomerId(await orderCustomerId(id));
       setCustomerRating(await myCustomerRatings([id], 'courier').catch(() => ({})));
     } catch (caught) {
       setError(readableDbError((caught as Error).message));
