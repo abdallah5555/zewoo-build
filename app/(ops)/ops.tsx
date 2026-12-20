@@ -20,6 +20,7 @@ import { color } from '../../src/design/tokens';
 import { Icon } from '../../src/components/Icon';
 import { CardHead } from '../../src/components/ops/CardHead';
 import { StatChip } from '../../src/components/ops/StatChip';
+import { SummaryCard } from '../../src/screens/ops/SummaryCard';
 import { readableDbError } from '../../src/lib/messages';
 import { reportHandled } from '../../src/lib/errorReport';
 import {
@@ -582,68 +583,25 @@ export default function OpsScreen() {
       ) : null}
       {done ? <Note tone="ok">{done}</Note> : null}
 
-      {/* أول حاجة على الشاشة هي اللي محتاجة قرار، مش خمس شرايح أوردرات.
-          أربع أرقام، وكل رقم بيفتح اللي وراه. */}
-      <Card>
-        {/* الشرح كان سطرين في نص الكارت وبيقول نفس اسمين الشرايط، وواحد
-            منهم غلط. مكانه تحت ⓘ، يتفتح لما حد يحب، والقاري بيلاقي الشغل الأول. */}
-        <CardHead
-          title="اللي مستني منك"
-          infoLabel="الأرقام دي معناها إيه"
-          onInfo={() => setLegend((v) => !v)}
-        />
-        <View style={styles.chips}>
-          {/* الأوردر المعلّم الأول: ده اللي بيوقف حد في الشارع دلوقتي. */}
-          <StatChip
-            label={t('needsHelp')}
-            value={helpTotal}
-            alert={helpTotal > 0}
-            active={helpOnly}
-            onPress={() => toggleFocus('help')}
-          />
-          <StatChip
-            label="مستني قرارك"
-            value={waitingDecision}
-            alert={waitingDecision > 0}
-            active={focus === 'apps'}
-            onPress={() => toggleFocus('apps')}
-          />
-          <StatChip label={t('readyNoCourier')} value={board.counts.ready} active={focus === 'ready'} onPress={() => toggleFocus('ready')} />
+      <SummaryCard
+        t={t}
+        text={text}
+        helpTotal={helpTotal}
+        helpOnly={helpOnly}
+        waitingDecision={waitingDecision}
+        ready={board.counts.ready}
+        focus={focus}
+        onToggleFocus={toggleFocus}
+        hiddenTest={hiddenTestOrders + hiddenTestLedger + hiddenTestHealth + hiddenTestReview + hiddenTestUnverified + hiddenTestCouriers}
+        showTest={showTest}
+        onToggleTest={() => setShowTest((v) => !v)}
+        unverifiedCount={unverifiedShown.length}
+        deletionsCount={deletions.length}
+        onOpenNumbers={() => router.push('/admin/numbers' as never)}
+        legend={legend}
+        onToggleLegend={() => setLegend((v) => !v)}
+      />
 
-      {/* الشريحة قعدة جوّه صف الشرايط نفسه. أول مرة حطّيتها في غلاف
-          flexDirection: row جوّه الصف، الغلاف أخد عرض المحتوى وانهار على عمود
-          حرف ورا حرف — الشيب لازم يبقى ابن الصف مباشرة عشان ياخد ٤٧٪ زي أخواته. */}
-      {/* مش رقم KPI: ده مفتاح عرض. شكل شيب صغير بعين مفتوحة/مقفولة، عشان
-          اللي بيبص يعرف إنه بيتدوس، وميتلخبطش مع الأرقام اللي جنبه. */}
-      {hiddenTestOrders + hiddenTestLedger + hiddenTestHealth + hiddenTestReview + hiddenTestUnverified + hiddenTestCouriers > 0 ? (
-        <Tap onPress={() => setShowTest((v) => !v)} style={styles.testChip} accessibilityLabel="إظهار أو إخفاء أوردرات التجربة">
-          <Icon name={showTest ? 'eye' : 'eyeOff'} size={15} color={color.muted} />
-          <Text style={styles.testChipText}>{showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'}</Text>
-          <Text style={styles.testChipValue}>{hiddenTestOrders + hiddenTestLedger + hiddenTestHealth + hiddenTestReview + hiddenTestUnverified + hiddenTestCouriers}</Text>
-        </Tap>
-      ) : null}
-          {/* أرقام لسه ما اتأكدتش: مش شرط على العميل (قراره ٧٣)، بس الإدارة
-              لازم تشوفها. الدوسة بتودي لقايمة العملاء مفلترة على اللي لسه. */}
-          <StatChip
-            label="أرقام لسه"
-            value={unverifiedShown.length}
-            alert={unverifiedShown.length > 0}
-            onPress={() => router.push('/admin/numbers' as never)}
-          />
-          <StatChip
-            label="طلبات حذف"
-            value={deletions.length}
-            alert={deletions.length > 0}
-            active={focus === 'deletions'}
-            onPress={() => toggleFocus('deletions')}
-          />
-        </View>
-        {legend ? (
-          <P muted style={text}>
-            {'مستني قرارك: حسابات محلات أو مناديب مستنية موافقة. محتاج تدخّل: أوردر عليه علامة إنه اتأخر أو المحل سابه. جاهز ومفيش مندوب: أوردر خلص من المحل ومحدش خده. طلبات حذف: ناس طالبة تقفل حسابها.'}
-          </P>
-        ) : null}
-      </Card>
 
       {/* دفتر الكاش المفتوح: كل صف لوحده، بسبب مكتوب. مفيش إغلاق جماعي هنا —
           لو صف غلط اتقفل مع الباقي يضيع الأثر. */}
