@@ -1604,6 +1604,39 @@ begin
         case when v_def like '%SELLER_KIND_LOCKED%' then 'مقفول على صاحب المحل' else 'الباب مفتوح' end);
 end $$;
 
+-- ── الضغط المزدوج مقابل أوردر تاني (0385) ──────────────────────────────────
+-- الدوسة مرتين على نفس الزرار لازم تطلع أوردر واحد. وأوردر مختلف بعدها
+-- على طول لازم يعدي — القاعدة القديمة كانت بتمنع الاتنين.
+do $$
+declare
+    v_shop uuid := '1605974e-a85d-454a-9384-df676ae61c51';
+    v_prod uuid := '860f6fe0-25d7-4683-a916-5a8b390d1533';
+    v_cust uuid := '66c0b8a3-3b77-4b40-9b27-a5d9d2fe49e0';
+    v_lat double precision; v_lng double precision;
+    v_tok text := 'reg-tap-' || replace(gen_random_uuid()::text, '-', '');
+    v_a public.orders; v_b public.orders; v_c public.orders; v_err text;
+begin
+    select lat, lng into v_lat, v_lng from public.shops where id = v_shop;
+    perform set_config('request.jwt.claims',
+        json_build_object('sub', v_cust, 'role', 'authenticated')::text, true);
+    execute 'set local role authenticated';
+    v_a := public.place_order(array[v_shop], jsonb_build_array(jsonb_build_object('product_id', v_prod, 'quantity', 1)),
+                              'شارع ٩', v_lat, v_lng, null, 'cash', v_tok);
+    v_b := public.place_order(array[v_shop], jsonb_build_array(jsonb_build_object('product_id', v_prod, 'quantity', 1)),
+                              'شارع ٩', v_lat, v_lng, null, 'cash', v_tok);
+    begin
+        v_c := public.place_order(array[v_shop], jsonb_build_array(jsonb_build_object('product_id', v_prod, 'quantity', 2)),
+                                  'شارع ٩', v_lat, v_lng, null, 'cash', 'reg-other-' || replace(gen_random_uuid()::text, '-', ''));
+        v_err := null;
+    exception when others then v_err := sqlerrm;
+    end;
+    execute 'reset role';
+    perform pg_temp.rec('existing', 'pressing twice on the same order makes one order',
+        v_a.id = v_b.id, format('%s vs %s', v_a.id, v_b.id));
+    perform pg_temp.rec('existing', 'a different order right after the first one is allowed',
+        v_err is null and v_c.id is not null, coalesce(v_err, 'ok'));
+end $$;
+
 -- ── كود التسليم: كل أوردر شغال لازم يكون له كود ─────────────────────────
 -- العميل بيقرا الكود ده ويقوله للمندوب عند التسليم. الكود بيتولد بـtrigger
 -- بعد الـinsert (order_codes). أي مسار بيدخل الأوردر بـ

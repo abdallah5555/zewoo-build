@@ -629,8 +629,11 @@ export function readableDbError(raw: string | null | undefined): string {
     return say('Too late to change this order.', 'فات وقت تعديل الأوردر ده.');
   }
   // أوامر الحماية الجديدة: كل واحد لازم يقرأ جملة عربي، مش كود.
+  // 0385: القاعدة بقت تمنع نفس المحاولة بس (دوسة مزدوجة)، مش أوردر تاني.
+  // الجملة ما تدّعيش إن الأوردر اتسجل، لأن النداء اللي من غير توكن بيترفض
+  // قبل التسجيل.
   if (key === 'ORDER_ALREADY_PLACED') {
-    return say('Your order was already recorded.', 'أوردرك اتسجل خلاص، متقلقش. مش محتاج تدوس تاني.');
+    return say('Hold on a moment before ordering again.', 'استنى لحظة صغيرة قبل ما تطلب تاني.');
   }
   // «الأقرب أولًا» (0291): مش خطأ، الأوردر لسه موجود ومحدش خده.
   if (key === 'NEARER_COURIER_EXISTS') {
@@ -640,7 +643,8 @@ export function readableDbError(raw: string | null | undefined): string {
     );
   }
   if (key === 'ORDER_RATE_LIMITED') {
-    return say('Too many orders in a short time.', 'طلبت أوردرات كتير في وقت قصير. استنى شوية وجرب تاني.');
+    return say('You have placed a lot of orders in a short time. Give it a few minutes.',
+               'عندك أوردرات كتير في وقت قصير. استنى شوية وجرب تاني.');
   }
   if (key === 'CLIENT_TOKEN_REQUIRED') {
     return say('We could not send this order.', 'مقدرناش نبعت الأوردر. جرب تاني.');
