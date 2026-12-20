@@ -89,3 +89,5 @@ console.log(JSON.stringify({ base, channel, runtime, problems, ok: problems.leng
 process.exit(problems.length === 0 ? 0 : 1);
 
 // diag run: تشغيل تشخيصي لبصمات مفتاح التوقيع (هيتشال بعد ما نعرف السبب).
+
+// diag run 2

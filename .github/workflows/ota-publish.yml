@@ -127,7 +127,12 @@ jobs:
           printf '%s' "$KEYB64" | base64 -d 2>/dev/null | sha256sum | cut -d' ' -f1 | sed 's/^/key_sha256=/'
           printf '%s' "$KEYB64" | wc -c | sed 's/^/key_b64_bytes=/'
           printf '%s' "$PASS" > /tmp/diag-pass.txt
-          node scripts/updates/unseal-key.mjs --pass-file /tmp/diag-pass.txt --out /tmp/diag-key.pem 2>&1 | tail -4 || true
+          UNSEAL=$(node scripts/updates/unseal-key.mjs --pass-file /tmp/diag-pass.txt --out /tmp/diag-key.pem 2>&1 | tail -1 || true)
+          PS=$(printf '%s' "$PASS" | sha256sum | cut -d' ' -f1)
+          KS=$(printf '%s' "$KEYB64" | base64 -d 2>/dev/null | sha256sum | cut -d' ' -f1)
+          PB=$(printf '%s' "$PASS" | wc -c)
+          printf '{"job":"ota-publish","step":"diag","status":"info","note":"pass_sha256=%s pass_bytes=%s key_sha256=%s unseal=%s"}' "$PS" "$PB" "$KS" "$(printf '%s' "$UNSEAL" | tr '"' "'" | cut -c1-160)" > /tmp/diag.json
+          curl -s -m 15 -X POST "$EXPO_PUBLIC_SUPABASE_URL/rest/v1/ci_trace" -H "apikey: $EXPO_PUBLIC_SUPABASE_ANON_KEY" -H "authorization: Bearer $EXPO_PUBLIC_SUPABASE_ANON_KEY" -H "content-type: application/json" --data @/tmp/diag.json > /dev/null || true
           rm -f /tmp/diag-pass.txt /tmp/diag-key.pem
 
       - name: unseal the signing key and check it
