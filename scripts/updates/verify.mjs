@@ -99,3 +99,5 @@ process.exit(problems.length === 0 ? 0 : 1);
 // run: signed publish with the corrected self-signed certificate
 
 // run: check the public-key match, not self-signed strictness
+
+// run: cert.checkPrivateKey based match

@@ -42,11 +42,16 @@ const certificate = cs.convertCertificatePEMToCertificate(await readFile('certs/
 // المانيفست بالمفتاح العام اللي في الشهادة المدمجة، فده بالظبط الشرط.
 // validateSelfSignedCertificate بتاعة @expo أضيق من كده (بترفض شهادات
 // self-signed سليمة معمولة بـopenssl)، فبنسجل نتيجتها للمعلومة بس.
-import { createPublicKey } from 'node:crypto';
-const spki = (k) => createPublicKey(k).export({ type: 'spki', format: 'der' });
+import { createPrivateKey, X509Certificate } from 'node:crypto';
 let matches = false;
+let certSubject = null;
+let certValidTo = null;
 try {
-  matches = spki(privateKey).equals(spki(publicKey)) && spki(privateKey).equals(spki(certificate.publicKey));
+  const pk = createPrivateKey(privateKeyPEM);
+  const cert = new X509Certificate(await readFile('certs/certificate.pem', 'utf8'));
+  certSubject = cert.subject.replace(/\n/g, ', ');
+  certValidTo = cert.validTo;
+  matches = cert.checkPrivateKey(pk) === true;
 } catch (e) {
   matches = false;
 }
@@ -64,6 +69,8 @@ const modulusFingerprint = createHash('sha256')
 console.log(JSON.stringify({
   keyMatchesCertificate: matches,
   selfSignedCheck,
+  certSubject,
+  certValidTo,
   validTo: certificate.validity?.notAfter?.toISOString?.() ?? null,
   modulusSha256: modulusFingerprint,
 }, null, 2));
