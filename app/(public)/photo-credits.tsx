@@ -11,7 +11,7 @@ export default function PhotoCreditsScreen() {
   return (
     <LegalPage
       title="مصادر الصور"
-      updated="٢٠ ديسمبر ٢٠٢٦"
+      updated="20 ديسمبر 2026"
       intro="صور الأصناف اللي بتظهر في المحلات التجريبية جاية من ويكيميديا كومنز. تحت كل صورة اسم مؤلفها وترخيصها ورابط صفحتها الأصلية."
       other={{ label: 'سياسة الخصوصية', href: '/privacy' }}
       sections={[
