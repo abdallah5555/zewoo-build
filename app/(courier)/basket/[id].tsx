@@ -7,7 +7,6 @@ import { PhoneLink, StopActions } from '../../../src/components/PhoneLink';
 import { BillCard } from '../../../src/components/Bill';
 import { orderBill, type Bill } from '../../../src/lib/bill';
 import { courierOrderWord, customerSafeShopReason, orderPaymentChoice, PARCEL_REFUSE_REASONS } from '../../../src/lib/orders';
-import { useAuth } from '../../../src/lib/auth';
 import { supabase } from '../../../src/lib/supabase';
 import {
   claimBasket,
@@ -57,7 +56,6 @@ export default function CourierBasketScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { t, text, shopStatus, status } = useI18n();
-  const { profile } = useAuth();
   // قرار main (١٧ ديسمبر): تأكيد الرقم مش بوابة شغل للمندوب — علامة ثقة بس.
   // فمفيش بوابة هنا خالص: البلوك اللي كان بيرسم `NumberConfirm` كان بيقعد على
   // `numberOk` ثابت = true، يعني **ما كانش بيترسم أبدًا**، والدالة اللي بتعيد
