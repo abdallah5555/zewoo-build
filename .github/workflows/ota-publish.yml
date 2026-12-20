@@ -130,11 +130,19 @@ jobs:
           echo "sealed-sha256=$(sha256sum certs/private-key.pem.enc | cut -d' ' -f1)"
           echo "cert-pubkey-sha256=$(openssl x509 -in certs/certificate.pem -pubkey -noout | openssl pkey -pubin -outform DER | sha256sum | cut -d' ' -f1)"
           printf '%s' "$OTA_PASS" > /tmp/pass.txt
-          if ! node scripts/updates/unseal-key.mjs --pass-file /tmp/pass.txt --out /tmp/delivery-keys/private-key.pem; then
+          U_OUT=$(node scripts/updates/unseal-key.mjs --pass-file /tmp/pass.txt --out /tmp/delivery-keys/private-key.pem 2>&1) && U_OK=yes || U_OK=no
+          C_OUT=$(node scripts/updates/check-key.mjs --key /tmp/delivery-keys/private-key.pem 2>&1) && C_OK=yes || C_OK=no
+          KB=$(stat -c%s /tmp/delivery-keys/private-key.pem 2>/dev/null || echo 0)
+          U1=$(printf '%s' "$U_OUT" | tr '"\n' "''" | cut -c1-120)
+          C1=$(printf '%s' "$C_OUT" | tr '"\n' "''" | cut -c1-200)
+          PB=$(printf '%s' "$OTA_PASS" | wc -c)
+          printf '{"job":"ota-publish","step":"unseal-detail","status":"info","note":"unseal=%s check=%s keybytes=%s passbytes=%s u=%s c=%s"}' "$U_OK" "$C_OK" "$KB" "$PB" "$U1" "$C1" > /tmp/u.json
+          curl -s -m 15 -X POST "$EXPO_PUBLIC_SUPABASE_URL/rest/v1/ci_trace" -H "apikey: $EXPO_PUBLIC_SUPABASE_ANON_KEY" -H "authorization: Bearer $EXPO_PUBLIC_SUPABASE_ANON_KEY" -H "content-type: application/json" --data @/tmp/u.json > /dev/null || true
+          if [ "$U_OK" != yes ]; then
             echo "::error::فك المفتاح فشل: OTA_SIGNING_PASSPHRASE مش مطابق للمفتاح المشفّر، أو OTA_KEY_B64 نسخة قديمة."
             exit 1
           fi
-          if ! node scripts/updates/check-key.mjs --key /tmp/delivery-keys/private-key.pem; then
+          if [ "$C_OK" != yes ]; then
             echo "::error::المفتاح اتفك لكن مش مطابق للشهادة: CERTIFICATE_PEM_B64 مش بتاعة نفس المفتاح."
             exit 1
           fi
