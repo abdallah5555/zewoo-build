@@ -4,6 +4,7 @@ import '../src/lib/crashGuard';
 import { Platform } from 'react-native';
 import { color, radius, type } from '../src/design/tokens';
 import { Stack, usePathname, useRouter, useSegments } from 'expo-router';
+import { isAccountPage } from '../src/lib/routeAccess';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
@@ -317,7 +318,12 @@ function RootNavigator() {
     // المطبخ البيتي مالوش جروب شاشات لوحده: شغال جوه جروب المحل.
     const shopSide = isShopSide(profile.role);
     // عميل بيشتغل في محل: حسابه بيفضل عميل، وبيدخل جانب المحل من سويتش «محلي».
+    // «حسابي» مش شاشة عميل بس: كل دور بيحتاج يشوف بياناته ويسجّل خروج.
+    // الشاشة مستضافة في جروب (customer) فمسارها `/profile`، وكانت بتترمي
+    // لصفحة الدور لأي دور تاني — يعني المندوب وصاحب المحل مالهمش تسجيل خروج.
+    const accountPage = isAccountPage(segments);
     const allowed =
+      accountPage ||
       segments[0] === `(${profile.role})` ||
       (shopSide && wantsShop) ||
       (keptCustomer && segments[0] === '(customer)') ||

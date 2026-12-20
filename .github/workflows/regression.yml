@@ -38,6 +38,8 @@ jobs:
         run: node --experimental-strip-types scripts/tests/menu-ocr-cases.mjs
       - name: حالات رقم الموبايل (وحدة، من غير داتابيز)
         run: node --experimental-strip-types scripts/tests/phone-cases.mjs
+      - name: حالات صفحة الحساب (وحدة، من غير داتابيز)
+        run: node --experimental-strip-types scripts/tests/account-page-cases.mjs
       - name: البوابة
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
