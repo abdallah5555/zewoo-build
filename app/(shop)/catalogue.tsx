@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { color, space, type as T } from '../../src/design/tokens';
 import { Text } from '../../src/components/Text';
 import { useCallback, useEffect, useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, Linking, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { pickImage as pickImageShared } from '../../src/lib/pickImage';
 import { useFocusEffect, useRouter } from 'expo-router';
 
@@ -83,6 +83,10 @@ export default function Catalogue() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  // صورة المنيو كمرجع جانبي: البائع بيقرا منها ويكتب بإيده. مفيش OCR (قرار
+  // main ٢٠ ديسمبر: العربي مش مدعوم في ML Kit، وTesseract بيقرا الأسعار نويز).
+  const [refPhoto, setRefPhoto] = useState<string | null>(null);
+  const [refZoom, setRefZoom] = useState(false);
   const [saving, setSaving] = useState(false);
   // مطبخ بيتي بيعدّل أيام الطبخ والكمية اليومية، مش مخزون واحد ثابت.
   const homeKitchen = shop?.seller_kind === 'home_kitchen';
@@ -292,6 +296,26 @@ export default function Catalogue() {
 
   return (
     <Screen>
+      {/* صورة المنيو بحجم الشاشة: البائع بيكبّرها ويقرا منها. */}
+      <Modal visible={refZoom} animationType="fade" transparent onRequestClose={() => setRefZoom(false)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.94)' }}>
+          <ScrollView
+            maximumZoomScale={4}
+            minimumZoomScale={1}
+            contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
+          >
+            {refPhoto ? (
+              <Image source={{ uri: refPhoto }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+            ) : null}
+          </ScrollView>
+          <View style={{ padding: 14, gap: 8 }}>
+            {Platform.OS === 'web' && refPhoto ? (
+              <Btn label="افتح الصورة في تاب جديد" kind="secondary" small onPress={() => Linking.openURL(refPhoto)} />
+            ) : null}
+            <Btn label="اقفل" kind="primary" small onPress={() => setRefZoom(false)} />
+          </View>
+        </View>
+      </Modal>
       <H1 style={text}>{pageTitle}</H1>
       <P muted style={text}>{shop.name}</P>
       {error ? <Note tone="danger">{error}</Note> : null}
@@ -300,6 +324,38 @@ export default function Catalogue() {
       {draft ? (
         <Card>
           <H2 style={text}>{draft.id ? t('editItem') : t('newItem')}</H2>
+          {/* الصورة المرجعية مفتوحة فوق الخانات، مش مرفوعة في الآخر: البائع
+              بيبص عليها وياخد الاسم والسعر منها وهو بيكتب. */}
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            {refPhoto ? (
+              <>
+                <Pressable onPress={() => setRefZoom(true)} accessibilityLabel="كبّر صورة المنيو">
+                  <Image source={{ uri: refPhoto }} style={{ width: 84, height: 84, borderRadius: 12 }} resizeMode="cover" />
+                </Pressable>
+                <View style={{ flex: 1, gap: 6 }}>
+                  <Btn label="كبّر الصورة" kind="secondary" small onPress={() => setRefZoom(true)} />
+                  <Btn label="شيل الصورة" kind="ghost" small onPress={() => setRefPhoto(null)} />
+                </View>
+              </>
+            ) : (
+              <View style={{ flex: 1 }}>
+                <Btn
+                  label="صورة المنيو للمرجع"
+                  kind="ghost"
+                  small
+                  onPress={async () => {
+                    try {
+                      const picked = await pickImageShared({ quality: 0.8 });
+                      if (picked) setRefPhoto(picked.uri);
+                    } catch {
+                      setError('مش قادرين نفتح الصور. اسمح للتطبيق بالوصول للصور من إعدادات الموبايل.');
+                    }
+                  }}
+                />
+              </View>
+            )}
+          </View>
+          {refPhoto ? <P muted style={text}>الصورة مرجع بس — الأسماء والأسعار بتتكتب بإيدك.</P> : null}
           {draft.fixedImage && draft.localImage ? (
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
               <View style={{ alignItems: 'center', gap: 4 }}>
