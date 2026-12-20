@@ -58,7 +58,7 @@
     },
     "web": {
       "bundler": "metro",
-      "output": "static",
+      "output": "single",
       "favicon": "./assets/brand/icon-colour-512.png"
     },
     "plugins": [
