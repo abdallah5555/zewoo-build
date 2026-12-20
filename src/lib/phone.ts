@@ -1,6 +1,11 @@
 /** Every phone number is stored and compared in one shape: +20XXXXXXXXXX. */
 export function normalizePhone(input: string): string | null {
-  const digits = input.replace(/[^0-9]/g, '');
+  // أرقام عربية/فارسية بتتحوّل الأول: من غير كده اللي بيكتب ٠١١… على كيبورد
+  // عربي كان بياخد «اكتب رقم موبايل صح» ورقمه صح.
+  const digits = input
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[^0-9]/g, '');
   if (!digits) return null;
 
   let d = digits;

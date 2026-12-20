@@ -36,6 +36,8 @@ jobs:
         run: node --experimental-strip-types scripts/tests/courier-feed-cases.mjs
       - name: حالات قراءة المنيو من OCR (وحدة، من غير داتابيز)
         run: node --experimental-strip-types scripts/tests/menu-ocr-cases.mjs
+      - name: حالات رقم الموبايل (وحدة، من غير داتابيز)
+        run: node --experimental-strip-types scripts/tests/phone-cases.mjs
       - name: البوابة
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
