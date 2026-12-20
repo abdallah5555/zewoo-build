@@ -45,7 +45,7 @@ import { ProofThread } from '../../../src/components/ProofThread';
 import { orderProofAdd, orderProofThread, pickImageFile, proofUpload, type ProofMessage } from '../../../src/lib/proof';
 import { pickImage } from '../../../src/lib/pickImage';
 import { shopKinds } from '../../../src/lib/shops';
-import { photoButtonKey, photoThingForShops, photoWordKey } from '../../../src/lib/shopWording';
+import { photoButtonKey, photoThingForShops, photoWordKey, type ShopKind } from '../../../src/lib/shopWording';
 
 type Tr = (key: any, vars?: Record<string, string | number>) => string;
 
@@ -64,7 +64,7 @@ export default function CourierBasketScreen() {
   // قراءة الرقم كانت بتضيع نتيجتها. اتشالوا بدل ما يفضلوا كود بيدّعي بوابة.
   const [basket, setBasket] = useState<CourierBasket | null>(null);
   // نوع محلات السلة: بيفرق في كلمة الصورة بس (طبق / حاجة).
-  const [kinds, setKinds] = useState<Record<string, string | null | undefined>>({});
+  const [kinds, setKinds] = useState<Record<string, ShopKind>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
