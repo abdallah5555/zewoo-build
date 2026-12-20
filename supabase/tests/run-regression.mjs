@@ -56,8 +56,17 @@ let rls = null;
 try {
   rls = await runFile('supabase/tests/rls_matrix.sql');
 } catch (e) {
-  console.error(`✗ مصفوفة RLS ما اشتغلتش: ${e.message}`);
-  rls = { total: 0, passed: 0, failed: 0, existing_failed: 1, checks: [{ n: 0, kind: 'existing', step: 'مصفوفة RLS ما اشتغلتش', ok: false }] };
+  // الفشل لازم يقول سببه في الصف نفسه، مش في اللوج بس: صف «existing_failed=1»
+  // من غير اسم الفحص ولا رسالة الخطأ بيخلّي اللي بيقرا الجدول يفتح اللوج كل مرة.
+  const msg = (e && e.message ? e.message : String(e)).slice(0, 600);
+  console.error(`✗ مصفوفة RLS ما اشتغلتش: ${msg}`);
+  rls = {
+    total: 0,
+    passed: 0,
+    failed: 0,
+    existing_failed: 1,
+    checks: [{ n: 0, kind: 'existing', step: `مصفوفة RLS ما اشتغلتش: ${msg}`, ok: false }],
+  };
 }
 
 const prevFor = async (kind) => {
