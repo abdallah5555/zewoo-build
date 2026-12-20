@@ -69,6 +69,8 @@ export default function QuickAdd() {
   // صورة المنيو كمرجع جانبي: بتتقرا بالعين وبس. مفيش أي استخراج أوتوماتيك
   // هنا، ومفيش رفع للسيرفر — الأصناف بتتكتب وتتحفظ بإيد صاحب المحل.
   const [menuPhoto, setMenuPhoto] = useState<string | null>(null);
+  // بائع «حاجات من البيت» معندوش منيو: نفس المرجع، بس الكلام بيقول «صورة».
+  const goods = shop?.seller_kind === 'home_goods';
   const nameRefs = useRef<Record<number, InputRef | null>>({});
   const priceRefs = useRef<Record<number, InputRef | null>>({});
 
@@ -218,7 +220,7 @@ export default function QuickAdd() {
 
       <Card>
         <View style={{ gap: space.sm }}>
-          <P style={text}>صوّر المنيو أو اختار صورته، وتبقى قدامك وانت بتكتب. الأصناف بتتحفظ بإيدك.</P>
+          <P style={text}>{goods ? 'صوّر الورقة اللي بتكتب منها، أو اختار صورتها، وتبقى قدامك وانت بتكتب. الحاجات بتتحفظ بإيدك.' : 'صوّر المنيو أو اختار صورته، وتبقى قدامك وانت بتكتب. الأصناف بتتحفظ بإيدك.'}</P>
           {menuPhoto ? (
             <View style={{ gap: space.sm }}>
               <Image source={{ uri: menuPhoto }} style={{ width: '100%', height: 190, borderRadius: radius.md }} resizeMode="contain" />
@@ -226,7 +228,7 @@ export default function QuickAdd() {
             </View>
           ) : (
             <Btn
-              label="اختار صورة المنيو"
+              label={goods ? "اختار صورة للمرجع" : "اختار صورة المنيو"}
               kind="secondary"
               onPress={async () => {
                 try {

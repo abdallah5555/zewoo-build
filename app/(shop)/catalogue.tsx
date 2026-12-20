@@ -329,7 +329,7 @@ export default function Catalogue() {
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             {refPhoto ? (
               <>
-                <Pressable onPress={() => setRefZoom(true)} accessibilityLabel="كبّر صورة المنيو">
+                <Pressable onPress={() => setRefZoom(true)} accessibilityLabel={goods ? "كبّر الصورة" : "كبّر صورة المنيو"}>
                   <Image source={{ uri: refPhoto }} style={{ width: 84, height: 84, borderRadius: 12 }} resizeMode="cover" />
                 </Pressable>
                 <View style={{ flex: 1, gap: 6 }}>
@@ -340,7 +340,7 @@ export default function Catalogue() {
             ) : (
               <View style={{ flex: 1 }}>
                 <Btn
-                  label="صورة المنيو للمرجع"
+                  label={goods ? "صورة للمرجع" : "صورة المنيو للمرجع"}
                   kind="ghost"
                   small
                   onPress={async () => {
@@ -355,7 +355,13 @@ export default function Catalogue() {
               </View>
             )}
           </View>
-          {refPhoto ? <P muted style={text}>الصورة مرجع بس — الأسماء والأسعار بتتكتب بإيدك.</P> : null}
+          {refPhoto ? (
+            <P muted style={text}>
+              {goods
+                ? "الصورة مرجع بس — اسم الحاجة وسعرها بيتكتبوا بإيدك."
+                : "الصورة مرجع بس — أسماء الأصناف وأسعارها بتتكتب بإيدك."}
+            </P>
+          ) : null}
           {draft.fixedImage && draft.localImage ? (
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
               <View style={{ alignItems: 'center', gap: 4 }}>
