@@ -63,7 +63,7 @@ import { ReviewDocs, type OpsDoc } from '../../src/components/ReviewDocs';
 import { ConfirmAction } from '../../src/components/ConfirmAction';
 import { OpsDeletions } from '../../src/components/OpsDeletions';
 import { opsDeletionQueue, type OpsDeletion } from '../../src/lib/account';
-import { supabase } from '../../src/lib/supabase';
+import { watchChanges } from '../../src/lib/realtime';
 import { Text } from '../../src/components/Text';
 import * as Linking from 'expo-linking';
 
@@ -395,19 +395,16 @@ export default function OpsScreen() {
     // ده بيبقى عشرات الاستعلامات المتزامنة، وواحد منهم بيعدي الـstatement
     // timeout فتطلع اللوحة فاضية. بنلمّ التحديثات في واحد كل ٢.٥ ثانية.
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const channel = supabase
-      .channel('ops-board')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
-        if (timer) clearTimeout(timer);
-        timer = setTimeout(() => {
-          timer = null;
-          load();
-        }, 2500);
-      })
-      .subscribe();
+    const stop = watchChanges('ops-board', [{ table: 'orders' }], () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        load();
+      }, 2500);
+    });
     return () => {
       if (timer) clearTimeout(timer);
-      supabase.removeChannel(channel);
+      stop();
     };
   }, [load]);
 

@@ -38,6 +38,7 @@ import {
 import { dayTime, egp, km, kmFromCourier, orderCode } from '../../src/lib/format';
 import { DeleteAccount } from '../../src/components/DeleteAccount';
 import { RatingsAboutMe } from '../../src/components/RatingsAboutMe';
+import { watchChanges } from '../../src/lib/realtime';
 import { useI18n } from '../../src/lib/i18n';
 import { Text } from '../../src/components/Text';
 import { color, money, radius, shadow, space, type as T } from '../../src/design/tokens';
@@ -54,12 +55,11 @@ import {
   setVehicleType,
   type ReviewState,
 } from '../../src/lib/review';
-import { supabase } from '../../src/lib/supabase';
 import { dismissLostNotice, isLostNoticeDismissed } from '../../src/lib/lostNotice';
 import { cancelReasonArabic, courierOrderWord, type Order } from '../../src/lib/orders';
 
 /** قناة السلات: واحدة لكل جلسة، والنداء بيتبدّل من غير ما نعيد الاشتراك. */
-let feedChannel: ReturnType<typeof supabase.channel> | null = null;
+let feedChannel: (() => void) | null = null;
 let feedHandler: (() => void) | null = null;
 
 export default function CourierHome() {
@@ -210,12 +210,16 @@ export default function CourierHome() {
     // يقدرش يفتح السلات أصلاً. النداء بقى من مرجع، فمفيش إعادة اشتراك.
     feedHandler = () => load();
     if (!feedChannel) {
-      feedChannel = supabase
-        .channel('courier-feed', { config: { broadcast: { self: false } } })
-        .on('broadcast', { event: 'basket_changed' }, () => feedHandler?.())
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => feedHandler?.())
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'order_shops' }, () => feedHandler?.())
-        .subscribe();
+      feedChannel = watchChanges(
+        'courier-feed',
+        [
+          { table: 'orders', broadcastEvent: 'basket_changed' },
+          { table: 'orders' },
+          { table: 'order_shops' },
+        ],
+        () => feedHandler?.(),
+        { broadcastSelf: false },
+      );
     }
     return () => {
       feedHandler = null;
