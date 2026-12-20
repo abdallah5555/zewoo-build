@@ -17,6 +17,7 @@ import { useBasket } from '../../src/lib/basket';
 import { egp } from '../../src/lib/format';
 import { DeleteAccount } from '../../src/components/DeleteAccount';
 import { useI18n } from '../../src/lib/i18n';
+import { distinctByPhoto } from '../../src/lib/offerRow';
 import { readableDbError } from '../../src/lib/messages';
 import { ItemFeed } from '../../src/components/ItemFeed';
 import { AdCarousel } from '../../src/components/AdCarousel';
@@ -485,7 +486,7 @@ export default function CustomerHome() {
       ) : null}
       {onOffer.length === 0 ? null : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
-          {onOffer.map((product) => {
+          {distinctByPhoto(onOffer).map((product) => {
             const before = Number(product.compare_price_cents ?? 0);
             const save = before > 0 ? Math.round(((before - product.price_cents) / before) * 100) : 0;
             return (
