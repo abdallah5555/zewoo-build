@@ -87,3 +87,5 @@ wrongRuntime.status === 204
 
 console.log(JSON.stringify({ base, channel, runtime, problems, ok: problems.length === 0 }, null, 2));
 process.exit(problems.length === 0 ? 0 : 1);
+
+// diag run: تشغيل تشخيصي لبصمات مفتاح التوقيع (هيتشال بعد ما نعرف السبب).
