@@ -17,6 +17,7 @@ export function LegalLinks() {
     { label: 'سياسة الخصوصية', href: '/privacy' },
     { label: 'الشروط والأحكام', href: '/terms' },
     { label: 'حذف الحساب والبيانات', href: '/delete-account' },
+    { label: 'مصادر الصور', href: '/photo-credits' },
   ];
   return (
     <Card>
