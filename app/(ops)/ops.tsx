@@ -237,7 +237,9 @@ export default function OpsScreen() {
   const [waitingShops, setWaitingShops] = useState<{ order_id: string; code: string; status: string; placed_at: string; dropoff_address: string; zone: string | null; is_test?: boolean }[]>([]);
   // عدد الأوردرات المستنية المحلات: مصدر واحد. القايمة اللي بتترسم، ولو
   // الاستعلام التاني وقع بنقول الرقم اللي اللوحة شايفاه بدل ما الكارت يختفي.
-  const waitingOnShops = Math.max(waitingShops.length, board ? board.counts.placed + board.counts.confirmed : 0);
+  // نفس قاعدة باقي اللوحة: التجريبي مخفي افتراضيًا، والشيب هو اللي بيظهره.
+  const waitingShown = showTest ? waitingShops : waitingShops.filter((order) => !order.is_test);
+  const waitingOnShops = Math.max(waitingShown.length, board ? board.counts.placed + board.counts.confirmed : 0);
 
   // المحل اللي قَبِل الأوردر وبعدين سابه بيجهّز: مفيش أي حاجة بتقفله، فالأوردر
   // بيقعد ساعات ومحدش شايفه. مش بنلغيه — الأكل اتعمل والفلوس فلوسه — بنرفعه
@@ -836,12 +838,12 @@ export default function OpsScreen() {
           {/* الأوردر اللي لسه مستني المحلات كان بيعدّ في رقم ومش بيتعرض في
               لستة، فأوبس بيبص على اللوحة مايشوفهوش. ده بيوريه زي ما هو. */}
           <H2 style={text}>{`${t('waitingForShops')} · ${waitingOnShops}`}</H2>
-          {waitingShops.length < waitingOnShops ? (
+          {waitingShown.length < waitingOnShops ? (
             <P muted style={text}>
-              {`اللوحة شايفة ${waitingOnShops} أوردر مستني المحلات، والقايمة فيها ${waitingShops.length}. اضغط تحديث.`}
+              {`اللوحة شايفة ${waitingOnShops} أوردر مستني المحلات، والقايمة فيها ${waitingShown.length}. اضغط تحديث.`}
             </P>
           ) : null}
-          {waitingShops.map((order) => (
+          {waitingShown.map((order) => (
             <View key={order.order_id} style={{ gap: 4 }}>
               <Row
                 label={`\u2066#${order.code}\u2069 · ${order.status === 'placed' ? 'مستني المحل' : 'المحل بيجهّز'}`}
