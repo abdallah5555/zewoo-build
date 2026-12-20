@@ -1,3 +1,4 @@
+import { View } from 'react-native';
 import { Text } from '../../components/Text';
 import { Card, P, Tap } from '../../components/ui';
 import { Icon } from '../../components/Icon';
@@ -85,11 +86,11 @@ export function SummaryCard({
           حرف ورا حرف — الشيب لازم يبقى ابن الصف مباشرة عشان ياخد ٤٧٪ زي أخواته. */}
       {/* مش رقم KPI: ده مفتاح عرض. شكل شيب صغير بعين مفتوحة/مقفولة، عشان
           اللي بيبص يعرف إنه بيتدوس، وميتلخبطش مع الأرقام اللي جنبه. */}
-      {hiddenTestOrders + hiddenTestLedger + hiddenTestHealth + hiddenTestReview + hiddenTestUnverified + hiddenTestCouriers > 0 ? (
+      {hiddenTest > 0 ? (
         <Tap onPress={onToggleTest} style={styles.testChip} accessibilityLabel="إظهار أو إخفاء أوردرات التجربة">
           <Icon name={showTest ? 'eye' : 'eyeOff'} size={15} color={color.muted} />
           <Text style={styles.testChipText}>{showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'}</Text>
-          <Text style={styles.testChipValue}>{hiddenTestOrders + hiddenTestLedger + hiddenTestHealth + hiddenTestReview + hiddenTestUnverified + hiddenTestCouriers}</Text>
+          <Text style={styles.testChipValue}>{hiddenTest}</Text>
         </Tap>
       ) : null}
           {/* أرقام لسه ما اتأكدتش: مش شرط على العميل (قراره ٧٣)، بس الإدارة
