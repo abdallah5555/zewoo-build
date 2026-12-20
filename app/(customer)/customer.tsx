@@ -26,6 +26,7 @@ import { myOrders } from '../../src/lib/orders';
 import { openBadge, shopsOpenNow } from '../../src/lib/shopHours';
 import { SHOP_CATEGORIES } from '../../src/lib/review';
 import { isHomeGoods, isHomeKitchen } from '../../src/lib/homeKitchen';
+import { homeEmptyState } from '../../src/lib/customerState';
 import { color, radius, shadow, space, type as T } from '../../src/design/tokens';
 import { Text } from '../../src/components/Text';
 import {
@@ -137,6 +138,10 @@ export default function CustomerHome() {
 
   const account = profile?.full_name?.trim() || displayAccount(session?.user.email) || '';
   const initial = account.trim().charAt(0) || 'د';
+  // الحالة الفاضية بتتفرق: عنوان مش متحدّد ≠ مفيش محلات. الاتنين كانوا
+  // بيدّوا نفس الرسالة، والعميل الجديد كان بيتقاله «مفيش محلات» وهو لسه
+  // محدّدش عنوانه.
+  const homeEmpty = homeEmptyState({ hasAddress: Boolean(addressText || savedAddresses.length > 0) });
 
   // المحل بتاع الحساب مش بيظهر له كعميل: المحل ما يطلبش من نفسه.
   const ownShopId = myShop?.shop_id ?? null;
@@ -460,7 +465,12 @@ export default function CustomerHome() {
       ) : null}
 
       {onOffer.length === 0 && best.length === 0 && fresh.length === 0 ? (
-        <P muted style={text}>مفيش محلات في منطقتك لسه، بنجهزلك.</P>
+        <Card>
+          <P style={text}>{homeEmpty.title}</P>
+          {homeEmpty.cta === 'address' ? (
+            <Btn label="حدّد عنوانك" onPress={() => router.push('/addresses' as never)} />
+          ) : null}
+        </Card>
       ) : null}
       {onOffer.length > 0 ? (
         <SectionTitle action={<Tap onPress={() => router.push('/offers' as never)}><View style={{ paddingVertical: 12, paddingHorizontal: 6 }}><Text style={[T.small, { color: color.primary }]}>كل العروض</Text></View></Tap>}>

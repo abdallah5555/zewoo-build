@@ -100,6 +100,25 @@ export async function activeZone(): Promise<Zone | null> {
   return (data as Zone | null) ?? null;
 }
 
+/**
+ * هل الحساب اللي فاتح التطبيق حساب عرض (is_test)؟
+ *
+ * قايمة محلات العملاء بتتفلتر بيه. قبل كده كانت `.eq('is_test', false)`
+ * وكل المحلات الموجودة متعلّمة is_test، فالنتيجة إن الرئيسية فاضية للكل —
+ * حتى العميل الحقيقي. الفلتر بقى على حساب المشاهد: حساب العرض يشوف محلات
+ * العرض، والعميل الحقيقي يشوف المحلات الحقيقية بس (وده اللي بيحفظ حاجز
+ * ٠٢٧٩: عميل تجريبي ما يطلبش من محل حقيقي).
+ */
+export function viewerIsTest(): Promise<boolean> {
+  return shared('isTestViewer', async () => {
+    const uid = await currentUserId();
+    if (!uid) return false;
+    const { data, error } = await supabase.from('profiles').select('is_test').eq('id', uid).maybeSingle();
+    if (error) return false;
+    return Boolean((data as { is_test?: boolean } | null)?.is_test);
+  });
+}
+
 /** The shops this account belongs to (a shop owner has exactly one for now). */
 export function myShops(): Promise<Shop[]> {
   return shared('myShops', myShopsNow);
@@ -168,6 +187,8 @@ export function areaLine(name: string | null | undefined): string {
 }
 
 export async function listZoneShops(zoneId: string): Promise<Shop[]> {
+  // حساب العرض بيشوف محلات العرض، والعميل الحقيقي بيشوف المحلات الحقيقية.
+  const test = await viewerIsTest();
   const { data, error } = await supabase
     .from('shops')
     // products!inner: المحل اللي منيو فاضي ما يظهرش للعميل خالص. محل معتمد
@@ -180,10 +201,10 @@ export async function listZoneShops(zoneId: string): Promise<Shop[]> {
     // المحل اللي لسه ما اتوافقش عليه ما يظهرش للعملاء خالص: كان بيظهر
     // «مفتوح» وهو لسه في المراجعة وناقصه مستنداته.
     .eq('review_status', 'approved')
-    // محل تجريبي (is_test) بيتشال من قايمة العملاء بس: هو محل حقيقي في الداتابيز
+    // محل تجريبي (is_test) بيتشال من قايمة العملاء الحقيقيين بس: هو محل حقيقي في الداتابيز
     // وبيفضل شغال للأوبس ولصاحبه وللمندوب وللتصوير. القفل مش حل لأنه بيكدب على
-    // حالة المحل.
-    .eq('is_test', false)
+    // حالة المحل. الفلتر بقى مطابق لنوع المشاهد (viewerIsTest).
+    .eq('is_test', test)
     .order('is_open', { ascending: false })
     .order('name', { ascending: true });
   if (error) throw new Error(error.message);

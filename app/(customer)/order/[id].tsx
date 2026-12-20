@@ -54,6 +54,7 @@ import { RatingCard } from '../../../src/components/RatingCard';
 import { watchChanges } from '../../../src/lib/realtime';
 import { NotifyAsk } from '../../../src/components/NotifyAsk';
 import { bookingOptions, bookSlot, claimBookingTransfer, slotClock, slotDay, type BookingOptions } from '../../../src/lib/booking';
+import { customerHelpBanner } from '../../../src/lib/customerState';
 
 const CANCELLABLE = ['placed', 'confirmed', 'ready', 'assigned'];
 
@@ -337,6 +338,14 @@ export default function OrderDetail() {
   const rejected = shops.filter((row) => row.status === 'rejected').length;
   const finished = ['delivered', 'cancelled', 'failed'].includes(order.status);
   const orderLive = !['delivered', 'cancelled', 'failed'].includes(order.status);
+  // لافتة المساعدة بتتحسب من الحالة نفسها (customerState): مفيش لافتة على
+  // أوردر خلص، والكلام عن المندوب بس لو فيه مندوب فعلًا.
+  const helpBanner = customerHelpBanner({
+    status: order.status,
+    needsHelp: order.needs_help,
+    hasCourier: Boolean(order.courier_id),
+    pickedUp: anyPickedUp,
+  });
   // من لحظة ما الأوردر دخل «في الطريق» — المرساة الثابتة delivering_since،
   // مش updated_at (أي كتابة على الأوردر بترجّع updated_at).
   const delayedMinutes = order.delivering_since
@@ -378,9 +387,7 @@ export default function OrderDetail() {
       {/* المندوب مش قادر يوصّل: ده مش إلغاء ومش فشل. العميل لازم يطمن إن حد
           شغال على حالته، وإن الأوردر لسه ماشي — مش يشوف «اتلغى» ويفتكر إن
           الأكل راح عليه. النص مقصود إنه ما يوعدش بوقت. */}
-      {order.needs_help && orderLive ? (
-        <Note tone="warn">المندوب مش قادر يوصلك دلوقتي، بنحاول نحلها. الأوردر لسه شغال ومحدش لغاه.</Note>
-      ) : null}
+      {helpBanner ? <Note tone="warn">{helpBanner}</Note> : null}
       {/* حالة انتظار واضحة بدل شاشة ساكتة: العميل يعرف مين اللي متأخر،
           ويعرف إن الأوردر بيتلغي لوحده لو المحل ما ردش. */}
       {order.status === 'placed' ? (

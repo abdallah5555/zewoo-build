@@ -30,6 +30,8 @@ jobs:
           fi
       - name: حالات الفلوس (وحدة، من غير داتابيز)
         run: node --experimental-strip-types scripts/tests/money-cases.mjs
+      - name: حالات شاشة العميل (وحدة، من غير داتابيز)
+        run: node --experimental-strip-types scripts/tests/customer-cases.mjs
       - name: البوابة
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
