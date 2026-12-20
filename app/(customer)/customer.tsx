@@ -14,7 +14,7 @@ import { Icon } from '../../src/components/Icon';
 import { useAuth } from '../../src/lib/auth';
 import { myAddresses, type SavedAddress } from '../../src/lib/addresses';
 import { useBasket } from '../../src/lib/basket';
-import { egp } from '../../src/lib/format';
+import { egp, latinDigits } from '../../src/lib/format';
 import { DeleteAccount } from '../../src/components/DeleteAccount';
 import { useI18n } from '../../src/lib/i18n';
 import { distinctByPhoto } from '../../src/lib/offerRow';
@@ -503,7 +503,7 @@ export default function CustomerHome() {
                       </Text>
                     </View>
                   )}
-                  <Text style={[T.small, text, { fontWeight: '700' }]} numberOfLines={2}>{product.name}</Text>
+                  <Text style={[T.small, text, { fontWeight: '700' }]} numberOfLines={2}>{latinDigits(product.name)}</Text>
                   {/* عرضين لنفس الطبق بنفس السعر من محلين مختلفين بيبقوا
                       كارتين متطابقتين من غير اسم المحل، فالعميل ما يعرفش
                       إنهم محلين. الاسم بيفرقهم. */}
@@ -540,7 +540,7 @@ export default function CustomerHome() {
                     </Text>
                   </View>
                 )}
-                <Text style={[T.small, text, { fontWeight: '700' }]} numberOfLines={2}>{product.name}</Text>
+                <Text style={[T.small, text, { fontWeight: '700' }]} numberOfLines={2}>{latinDigits(product.name)}</Text>
                 {/* الأكلة في الريل لازم تقول صاحبها. الاسم لوحده على سطر،
                     و«أكل بيتي» لوحدها على سطر تاني، لأن سطر واحد فيه الاتنين
                     بيتقص عند أضيق شاشة فالاسم يبقى مش مقروء. */}
@@ -572,7 +572,7 @@ export default function CustomerHome() {
                     </Text>
                   </View>
                 )}
-                <Text style={[T.small, text, { fontWeight: '700' }]} numberOfLines={2}>{product.name}</Text>
+                <Text style={[T.small, text, { fontWeight: '700' }]} numberOfLines={2}>{latinDigits(product.name)}</Text>
                 {/* الأكلة في الريل لازم تقول صاحبها. الاسم لوحده على سطر،
                     و«أكل بيتي» لوحدها على سطر تاني، لأن سطر واحد فيه الاتنين
                     بيتقص عند أضيق شاشة فالاسم يبقى مش مقروء. */}

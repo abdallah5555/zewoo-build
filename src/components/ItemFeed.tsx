@@ -8,7 +8,7 @@ import {
 
 import { Badge, Btn, Card, Divider, Field, H2, P } from './ui';
 import { useBasket } from '../lib/basket';
-import { egp } from '../lib/format';
+import { egp, latinDigits } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import { SHOP_CATEGORIES } from '../lib/review';
 import { productPrepMinutes, type Product, type Shop } from '../lib/shops';
@@ -129,7 +129,7 @@ export function ItemFeed({
                   </View>
                 )}
                 <View style={{ flex: 1, gap: 4 }}>
-                  <H2 style={text}>{product.name}</H2>
+                  <H2 style={text}>{latinDigits(product.name)}</H2>
                   <P muted style={text}>
                     {t('itemFromShop', { shop: shop.name })}
                   </P>

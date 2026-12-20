@@ -8,7 +8,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 
 import { Badge, Btn, Card, Chip, Divider, Field, H1, H2, Loading, Note, P, Screen, Toggle } from '../../src/components/ui';
 import { WEEKDAYS, cookDaysText } from '../../src/lib/homeKitchen';
-import { centsToInput, egp, egpToCents, priceProblem } from '../../src/lib/format';
+import { centsToInput, egp, egpToCents, latinDigits, priceProblem } from '../../src/lib/format';
 import { fixProductPhoto } from '../../src/lib/productPhoto';
 import { photoButtonKey, photoRequiredKey, photoThing } from '../../src/lib/shopWording';
 import { useI18n } from '../../src/lib/i18n';
@@ -579,7 +579,7 @@ export default function Catalogue() {
                 </View>
               )}
               <View style={{ flex: 1, gap: 4 }}>
-                <H2 style={text}>{product.name}</H2>
+                <H2 style={text}>{latinDigits(product.name)}</H2>
                 <P muted>
                   {egp(product.price_cents)}
                   {product.compare_price_cents != null && product.compare_price_cents > product.price_cents

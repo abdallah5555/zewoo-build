@@ -16,6 +16,23 @@ export function currentLang(): 'en' | 'ar' {
  * number sits first in reading order and the unit follows it, even inside a
  * line that is otherwise left to right.
  */
+/**
+ * الأرقام في الواجهة كلها لاتينية (٠١٢ → 012).
+ *
+ * ليه: العميل بيكتب «أرز ٥ كيلو» بأرقام عربية، والسعر بيتكتب 65 لاتيني — نفس
+ * الكارت بقى فيه رقمين بشكلين. الشكل الموحّد لاتيني، والتحويل بيحصل وقت العرض
+ * بس، فبيانات المحل ما بتتغيّرش.
+ */
+export function latinDigits(value: string | null | undefined): string {
+  if (!value) return value ?? '';
+  return value.replace(/[٠-٩۰-۹]/g, (digit) => {
+    const arabic = '٠١٢٣٤٥٦٧٨٩';
+    const persian = '۰۱۲۳۴۵۶۷۸۹';
+    const index = arabic.indexOf(digit);
+    return String(index >= 0 ? index : persian.indexOf(digit));
+  });
+}
+
 export function egp(cents: number | null | undefined): string {
   const value = (cents ?? 0) / 100;
   const text = Number.isInteger(value) ? String(value) : value.toFixed(2);
