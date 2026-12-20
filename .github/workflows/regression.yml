@@ -1,0 +1,32 @@
+# بوابة الفحوص: أي دفع على main بيشغّل regression.sql ويسجّل النتيجة.
+#
+# البوابة بتفشل لو أي فحص من نوع existing بقى أحمر (رجوع لورا).
+# الأحمر من نوع new مسموح: ده سلوك لسه ما اتبناش ومسجّل في NOTES.md.
+#
+# السكرت: SUPABASE_DB_URL — على الريبو الخاص بس (فيه مفتاح الداتابيز).
+# لو السكرت مش موجود، الـjob بينجح بتحذير واضح بدل ما يفشل كل دفع.
+name: regression
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: البوابة
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::warning::SUPABASE_DB_URL مش موجود — الفحوص ما اشتغلتش، والنتيجة مش مسجلة."
+            exit 0
+          fi
+          npm i pg --no-save --no-audit --no-fund
+          node supabase/tests/run-regression.mjs --source ci --note "CI $GITHUB_SHA"
