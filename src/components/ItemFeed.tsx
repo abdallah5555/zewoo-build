@@ -134,9 +134,11 @@ export function ItemFeed({
                     {t('itemFromShop', { shop: shop.name })}
                   </P>
                   <P style={text}>{egp(product.price_cents)}</P>
-                  <P muted style={text}>
-                    {t('prepMinutes', { n: productPrepMinutes(product, shop) })}
-                  </P>
+                  {productPrepMinutes(product, shop) > 0 ? (
+                    <P muted style={text}>
+                      {t('prepMinutes', { n: productPrepMinutes(product, shop) })}
+                    </P>
+                  ) : null}
                 </View>
                 <Badge label={shop.is_open ? t('open') : t('closed')} tone={shop.is_open ? 'ok' : 'danger'} />
               </View>

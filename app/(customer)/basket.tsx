@@ -592,7 +592,10 @@ export default function BasketScreen() {
         ) : null}
         {quote && !quote.ok ? <Note>{readableDbError(quote.error)}</Note> : null}
         {quote?.ok ? (() => {
-          const prep = prepFromLines(basket.lines) ?? prepCommitment(quote);
+          // كل السطور من غير تحضير = مفيش وعد تحضير (بائع حاجات مثلًا)،
+          // فما نرجعش لرقم السيرفر ونكتب «التحضير ٣٠ دقيقة» على حاجة.
+          const anyPrep = basket.lines.some((line) => Number(line.prep_minutes ?? 0) > 0);
+          const prep = prepFromLines(basket.lines) ?? (anyPrep ? prepCommitment(quote) : null);
           return (
           <>
             <Row label={t('shopsInBasket')} value={String(quote.shops_count)} />

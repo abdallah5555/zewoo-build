@@ -343,7 +343,13 @@ export default function CustomerHome() {
                     </Text>
                     {verified.has(shop.id) ? <Badge label={t('verifiedShop')} tone="ok" /> : null}
                   </View>
-                  <Text style={[styles.shopMeta, text]}>{isHomeKitchen(shop) ? 'أكل بيتي' : t('prepMinutes', { n: shop.prep_minutes })}</Text>
+                  <Text style={[styles.shopMeta, text]}>
+                    {isHomeKitchen(shop)
+                      ? 'أكل بيتي'
+                      : isHomeGoods(shop)
+                        ? 'حاجات من البيت'
+                        : t('prepMinutes', { n: shop.prep_minutes })}
+                  </Text>
                 </View>
               {(() => {
                 // الشارة من حالة السيرفر بس (`shops_open_now`). القراية من عمود
@@ -618,7 +624,13 @@ export default function CustomerHome() {
                 <Text style={[styles.shopName, text]} numberOfLines={1}>
                   {shop.name}
                 </Text>
-                <Text style={[styles.shopMeta, text]}>{isHomeKitchen(shop) ? 'أكل بيتي' : t('prepMinutes', { n: shop.prep_minutes })}</Text>
+                <Text style={[styles.shopMeta, text]}>
+                  {isHomeKitchen(shop)
+                    ? 'أكل بيتي'
+                    : isHomeGoods(shop)
+                      ? 'حاجات من البيت'
+                      : t('prepMinutes', { n: shop.prep_minutes })}
+                </Text>
               </View>
               {(() => {
                 // الشارة من حالة السيرفر بس (`shops_open_now`). القراية من عمود

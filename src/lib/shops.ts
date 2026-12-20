@@ -70,7 +70,13 @@ export type Product = {
 };
 
 /** The prep time that applies to an item: its own if the shop set one, else the shop's. */
-export function productPrepMinutes(product: Pick<Product, 'prep_minutes'>, shop: Pick<Shop, 'prep_minutes'>): number {
+export function productPrepMinutes(
+  product: Pick<Product, 'prep_minutes'>,
+  shop: Pick<Shop, 'prep_minutes'> & { seller_kind?: Shop['seller_kind'] },
+): number {
+  // بائع «حاجات من البيت» مش بيحضّر حاجة: صفر معناها «مفيش وعد تحضير»،
+  // والسلة وشاشة الحاجة بيستخدموا الرقم ده مباشرة.
+  if (shop.seller_kind === 'home_goods') return 0;
   return product.prep_minutes ?? shop.prep_minutes;
 }
 
