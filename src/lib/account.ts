@@ -99,3 +99,17 @@ export async function numberConfirmed(): Promise<boolean> {
   return Boolean((data as { number_confirmed: boolean } | null)?.number_confirmed);
 }
 
+/** اسم ودور صاحب الحساب — بيتبعتوا مع طلب الدعم عشان الفريق يعرف مين بيكلمه. */
+export async function myNameAndRole(): Promise<{ name: string | null; role: string | null }> {
+  const { data } = await supabase.from('profiles').select('full_name, role').eq('id', (await supabase.auth.getUser()).data.user?.id ?? '').maybeSingle();
+  const row = data as { full_name: string | null; role: string | null } | null;
+  const name = row?.full_name && String(row.full_name).trim() ? String(row.full_name).trim() : null;
+  return { name, role: row?.role ?? null };
+}
+
+/** رابط واتساب الدعم من السيرفر — الشاشة بتبني عليه نص الرسالة. */
+export async function supportContact(name: string | null, role: string | null): Promise<string | null> {
+  const { data, error } = await supabase.rpc('support_contact', { p_name: name, p_role: role });
+  if (error) throw error;
+  return ((data as { whatsapp?: string } | null)?.whatsapp) ?? null;
+}

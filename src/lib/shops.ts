@@ -606,3 +606,14 @@ export async function verifiedShops(ids: string[]): Promise<Set<string>> {
   const rows = (data ?? []) as { shop_id: string; verified: boolean }[];
   return new Set(rows.filter((row) => row.verified).map((row) => row.shop_id));
 }
+
+/**
+ * هل الحساب عضو في محل؟ — نفس النداء اللي كان الراوتر بيعمله بنفسه.
+ *
+ * ليه هنا: الراوتر كان بينادي `my_shops` جوه `_layout` عشان يقرر يوديه فين،
+ * وده منطق بيانات في ملف الملاحة. الدالة بترجّع boolean واضح.
+ */
+export async function hasShopMembership(): Promise<boolean> {
+  const { data } = await supabase.rpc('my_shops');
+  return Array.isArray(data) && data.length > 0;
+}

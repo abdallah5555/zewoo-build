@@ -7,7 +7,7 @@ import { readableDbError } from '../../src/lib/messages';
 import { displayAccount } from '../../src/lib/phone';
 import { supportWhatsappLink } from '../../src/lib/whatsapp';
 import { useAuth } from '../../src/lib/auth';
-import { supabase } from '../../src/lib/supabase';
+import { myNameAndRole, supportContact } from '../../src/lib/account';
 
 export default function SupportRedirect() {
   const { session } = useAuth();
@@ -23,15 +23,12 @@ export default function SupportRedirect() {
         let who = displayAccount(session?.user.email) ?? null;
         let roleLabel: string | null = null;
         if (session?.user.id) {
-          const { data: me } = await supabase.from('profiles').select('full_name, role').eq('id', session.user.id).maybeSingle();
-          const nm = (me as any)?.full_name;
-          if (nm && String(nm).trim()) who = String(nm).trim();
-          const r = (me as any)?.role;
+          const me = await myNameAndRole();
+          if (me.name) who = me.name;
+          const r = me.role;
           roleLabel = r === 'customer' ? 'عميل' : r === 'shop' ? 'محل' : r === 'courier' ? 'مندوب' : r === 'ops' ? 'إدارة' : null;
         }
-        const { data, error: rpcError } = await supabase.rpc('support_contact', { p_name: who, p_role: roleLabel });
-        if (rpcError) throw rpcError;
-        const url = (data as any)?.whatsapp as string | undefined;
+        const url = (await supportContact(who, roleLabel)) ?? undefined;
         if (!url) throw new Error('NO_LINK');
         // السيرفر لسه بيرجّع رقم خط البيزنس القديم، وده مش بيستقبل رسايل على
         // واتساب. بناخد نص الرسالة بس ونبني اللينك على الرقم اللي شغال.

@@ -42,6 +42,7 @@ import { isShopSide, roleHome } from '../src/lib/roles';
 import { UpdateBanner } from '../src/components/UpdateBanner';
 import { Text } from '../src/components/Text';
 import DownloadPage from '../src/components/DownloadPage';
+import { hasShopMembership } from '../src/lib/shops';
 
 function BiometricLock({ onOpen }: { onOpen: () => void }) {
   const { t, text } = useI18n();
@@ -323,9 +324,7 @@ function RootNavigator() {
       (wantsShop && profile.role === 'customer');
     if (wantsShop && profile.role === 'customer') {
       (async () => {
-        const { data } = await supabase.rpc('my_shops');
-        const member = Array.isArray(data) && data.length > 0;
-        if (!member) router.replace('/customer');
+        if (!(await hasShopMembership())) router.replace('/customer');
       })();
     }
     if (!allowed && !signingUp && !inPublic && !webRoot) {
