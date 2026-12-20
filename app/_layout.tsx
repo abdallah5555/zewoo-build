@@ -321,7 +321,7 @@ function RootNavigator() {
     // «حسابي» مش شاشة عميل بس: كل دور بيحتاج يشوف بياناته ويسجّل خروج.
     // الشاشة مستضافة في جروب (customer) فمسارها `/profile`، وكانت بتترمي
     // لصفحة الدور لأي دور تاني — يعني المندوب وصاحب المحل مالهمش تسجيل خروج.
-    const accountPage = isAccountPage(segments);
+    const accountPage = isAccountPage(segments, pathname);
     const allowed =
       accountPage ||
       segments[0] === `(${profile.role})` ||

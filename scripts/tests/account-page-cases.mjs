@@ -25,6 +25,9 @@ check('مسار المندوب مش صفحة الحساب', isAccountPage(['(cou
 check('مسار فاضي', isAccountPage([]), false);
 check('الويب بيشيل المجموعة: /profile', isAccountPage(['profile']), true);
 check('الويب: /customer', isAccountPage(['customer']), false);
+check('بالمسار الصريح /profile', isAccountPage([], '/profile'), true);
+check('بالمسار /shop/profile مش صفحة الحساب', isAccountPage([], '/shop/profile'), true);
+check('بالمسار /customer', isAccountPage([], '/customer'), false);
 
 if (failed > 0) {
   console.error(`\n${failed} فحص فشل`);
