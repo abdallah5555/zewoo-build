@@ -114,3 +114,49 @@ export type OpsRefunds = { owed: OpsRefundRow[]; returned: OpsRefundRow[] };
 export const opsRefunds = () => call<OpsRefunds>('ops_refunds', {});
 export const opsMarkRefundReturned = (orderShopId: string) =>
   call<void>('ops_mark_refund_returned', { p_order_shop_id: orderShopId });
+
+/** أنواع دفتر الديون المفتوحة زي ما الدالة بترجّعها. */
+export type OpsDebtRow = {
+  id: string;
+  customer_phone: string | null;
+  customer_name: string | null;
+  order_code: string | null;
+  original_cents: number;
+  remaining_cents: number;
+  installments_left: number;
+  created_at: string;
+};
+
+/** دفتر الديون المفتوحة — قراءة الدالة نفسها اللي الشاشة كانت بتناديها. */
+export const opsOpenDebts = () => call<OpsDebtRow[]>('ops_open_debts');
+
+/** آخر موقع لكل مندوب: الأوبس مسموح له يقرا الجدول كله. */
+export async function opsCourierLocations(): Promise<
+  { courier_id: string; lat: number; lng: number; seen_at: string | null }[]
+> {
+  const { data } = await supabase.from('courier_locations').select('courier_id, lat, lng, seen_at');
+  return (data ?? []) as { courier_id: string; lat: number; lng: number; seen_at: string | null }[];
+}
+
+/**
+ * رقم اللوحة والموديل لصفوف المندوبين.
+ *
+ * الحاجة لوجود الدالة هنا: الشاشة كانت بتعمل استعلامين ورا بعض (الأول بيرجع
+ * خطأ لو العمود لسه مش موجود، والتاني بديل)، وده منطق بيانات مش رسم.
+ */
+export async function opsCourierPlates(
+  ids: string[],
+): Promise<Record<string, { plate: string | null; model: string | null }>> {
+  if (ids.length === 0) return {};
+  const read = (columns: string) => supabase.from('couriers').select(columns).in('profile_id', ids);
+  let result = await read('profile_id, vehicle_model, plate_number');
+  if (result.error) result = await read('profile_id, vehicle_model');
+  const out: Record<string, { plate: string | null; model: string | null }> = {};
+  for (const row of (result.data ?? []) as unknown as Record<string, unknown>[]) {
+    out[row.profile_id as string] = {
+      plate: (row.plate_number as string) ?? null,
+      model: (row.vehicle_model as string) ?? null,
+    };
+  }
+  return out;
+}

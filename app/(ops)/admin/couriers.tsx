@@ -11,9 +11,8 @@ import { color, money } from '../../../src/design/tokens';
 import { egp } from '../../../src/lib/format';
 import { sinceLabel } from '../../../src/lib/location';
 import { CourierPins, type CourierPin } from '../../../src/components/CourierPins';
-import { supabase } from '../../../src/lib/supabase';
 import { opsReimburseCancelled, opsStopCourier } from '../../../src/lib/opsAdmin';
-import { opsCouriers, type OpsCourierRow } from '../../../src/lib/opsAdmin';
+import { opsCourierLocations, opsCouriers, type OpsCourierRow } from '../../../src/lib/opsAdmin';
 
 export default function AdminCouriers() {
   const [rows, setRows] = useState<OpsCourierRow[]>([]);
@@ -28,7 +27,7 @@ export default function AdminCouriers() {
       const couriers = await opsCouriers();
       setRows(couriers);
       // آخر موقع لكل مندوب: الأوبس مسموح له يقرا الجدول كله.
-      const { data: places } = await supabase.from('courier_locations').select('courier_id, lat, lng, seen_at');
+      const places = await opsCourierLocations();
       const byId = new Map(couriers.map((row) => [row.profile_id, row.full_name ?? row.phone ?? 'مندوب']));
       setPins(
         ((places ?? []) as { courier_id: string; lat: number; lng: number; seen_at: string | null }[])

@@ -13,7 +13,6 @@ import {
   opsDecideCourierApplication,
   type OpsCourierApplication,
 } from '../../../src/lib/opsAdmin';
-import { supabase } from '../../../src/lib/supabase';
 import { courierDocGroups, courierDocs, SHOP_DOCS, type DocGroup } from '../../../src/lib/review';
 import { missingDocuments } from '../../../src/lib/documents';
 
@@ -70,25 +69,6 @@ const STATUS_AR: Record<string, string> = {
   rejected: 'اترفض',
 };
 
-/** رقم اللوحة والموديل من صف المندوب. لو العمود لسه مجاش، الشاشة تكمل من غيره. */
-async function platesFor(
-  rows: OpsCourierApplication[],
-): Promise<Record<string, { plate: string | null; model: string | null }>> {
-  const ids = rows.map((row) => row.profile_id);
-  if (ids.length === 0) return {};
-  const read = (columns: string) =>
-    supabase.from('couriers').select(columns).in('profile_id', ids);
-  let result = await read('profile_id, vehicle_model, plate_number');
-  if (result.error) result = await read('profile_id, vehicle_model');
-  const out: Record<string, { plate: string | null; model: string | null }> = {};
-  for (const row of (result.data ?? []) as unknown as Record<string, unknown>[]) {
-    out[row.profile_id as string] = {
-      plate: (row.plate_number as string) ?? null,
-      model: (row.vehicle_model as string) ?? null,
-    };
-  }
-  return out;
-}
 
 function when(iso: string | null): string {
   if (!iso) return '—';
@@ -115,7 +95,7 @@ export default function AdminCourierApplications() {
       setError(null);
       const loaded = await opsCourierApplications();
       setRows(loaded);
-      setPlates(await platesFor(loaded));
+      setPlates(await opsCourierPlates(loaded.map((row) => row.profile_id)));
       const map: Record<string, Set<string>> = {};
       await Promise.all(
         loaded.map(async (row) => {

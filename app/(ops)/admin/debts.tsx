@@ -8,7 +8,7 @@ import { Text } from '../../../src/components/Text';
 import { color } from '../../../src/design/tokens';
 import { egp } from '../../../src/lib/format';
 import { readableDbError } from '../../../src/lib/messages';
-import { supabase } from '../../../src/lib/supabase';
+import { opsOpenDebts } from '../../../src/lib/opsAdmin';
 
 type DebtRow = {
   id: string;
@@ -30,9 +30,7 @@ export default function AdminDebts() {
   const load = useCallback(async () => {
     try {
       setError(null);
-      const { data, error: dbError } = await supabase.rpc('ops_open_debts');
-      if (dbError) throw new Error(dbError.message);
-      setRows((data ?? []) as DebtRow[]);
+      setRows(await opsOpenDebts());
     } catch (caught) {
       setError(readableDbError((caught as Error).message));
     } finally {
