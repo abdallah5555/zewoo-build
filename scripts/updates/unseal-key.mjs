@@ -43,3 +43,6 @@ await mkdir(path.dirname(out), { recursive: true });
 await writeFile(out, key, { mode: 0o600 });
 await chmod(out, 0o600);
 console.log(JSON.stringify({ unsealed: out, bytes: key.length }));
+
+// المفتاح اتغيّر لـv2 (20 ديسمبر 2026): الباسفريز القديمة ضاعت، والملف المشفّر
+// الجديد بصمته 8bfe4b47… والشهادة d135a72f…، والاتنين بقوا في أسرار الريبو.
