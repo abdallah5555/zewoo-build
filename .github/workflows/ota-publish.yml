@@ -114,38 +114,22 @@ jobs:
           test -s certs/private-key.pem.enc && test -s certs/certificate.pem && test -s certs/public-key.pem
           echo "key material materialised (مش هيتطبع ولا يترفع artifact)"
 
-      - name: diag · fingerprints only
-        id: diag
-        if: steps.gate.outputs.ready == 'true'
-        env:
-          PASS: ${{ secrets.OTA_SIGNING_PASSPHRASE }}
-          KEYB64: ${{ secrets.OTA_KEY_B64 }}
-        run: |
-          set -uo pipefail
-          printf '%s' "$PASS" | sha256sum | cut -d' ' -f1 | sed 's/^/pass_sha256=/'
-          printf '%s' "$PASS" | wc -c | sed 's/^/pass_bytes=/'
-          printf '%s' "$KEYB64" | base64 -d 2>/dev/null | sha256sum | cut -d' ' -f1 | sed 's/^/key_sha256=/'
-          printf '%s' "$KEYB64" | wc -c | sed 's/^/key_b64_bytes=/'
-          printf '%s' "$PASS" > /tmp/diag-pass.txt
-          UNSEAL=$(node scripts/updates/unseal-key.mjs --pass-file /tmp/diag-pass.txt --out /tmp/diag-key.pem 2>&1 | tail -1 || true)
-          PS=$(printf '%s' "$PASS" | sha256sum | cut -d' ' -f1)
-          KS=$(printf '%s' "$KEYB64" | base64 -d 2>/dev/null | sha256sum | cut -d' ' -f1)
-          PB=$(printf '%s' "$PASS" | wc -c)
-          printf '{"job":"ota-publish","step":"diag","status":"info","note":"pass_sha256=%s pass_bytes=%s key_sha256=%s unseal=%s"}' "$PS" "$PB" "$KS" "$(printf '%s' "$UNSEAL" | tr '"' "'" | cut -c1-160)" > /tmp/diag.json
-          curl -s -m 15 -X POST "$EXPO_PUBLIC_SUPABASE_URL/rest/v1/ci_trace" -H "apikey: $EXPO_PUBLIC_SUPABASE_ANON_KEY" -H "authorization: Bearer $EXPO_PUBLIC_SUPABASE_ANON_KEY" -H "content-type: application/json" --data @/tmp/diag.json > /dev/null || true
-          rm -f /tmp/diag-pass.txt /tmp/diag-key.pem
-
       - name: unseal the signing key and check it
         id: unseal
         continue-on-error: true
         if: steps.gate.outputs.ready == 'true'
+        # الباسفريز بتيجي كـenv مش متحطوطة جوه نص السكربت: لو فيها $ أو " أو ` ،
+        # الحقن المباشر بيفسّرها والشل بيكتب قيمة تانية — وده اللي كان بيخلّي
+        # الفك يفشل في الـCI وينجح بره وهو نفس السر بالحرف.
+        env:
+          OTA_PASS: ${{ secrets.OTA_SIGNING_PASSPHRASE }}
         run: |
           umask 077
           # بصمات مش أسرار: بصمة الملف المشفّر وبصمة المفتاح العام اللي في الشهادة.
           # لو الفك فشل، الاتنين دول بيقولوا إذا المشكلة في سر قديم ولا في كلمة سر غلط.
           echo "sealed-sha256=$(sha256sum certs/private-key.pem.enc | cut -d' ' -f1)"
           echo "cert-pubkey-sha256=$(openssl x509 -in certs/certificate.pem -pubkey -noout | openssl pkey -pubin -outform DER | sha256sum | cut -d' ' -f1)"
-          printf '%s' "${{ secrets.OTA_SIGNING_PASSPHRASE }}" > /tmp/pass.txt
+          printf '%s' "$OTA_PASS" > /tmp/pass.txt
           if ! node scripts/updates/unseal-key.mjs --pass-file /tmp/pass.txt --out /tmp/delivery-keys/private-key.pem; then
             echo "::error::فك المفتاح فشل: OTA_SIGNING_PASSPHRASE مش مطابق للمفتاح المشفّر، أو OTA_KEY_B64 نسخة قديمة."
             exit 1

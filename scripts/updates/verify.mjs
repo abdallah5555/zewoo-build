@@ -91,3 +91,5 @@ process.exit(problems.length === 0 ? 0 : 1);
 // diag run: تشغيل تشخيصي لبصمات مفتاح التوقيع (هيتشال بعد ما نعرف السبب).
 
 // diag run 2
+
+// run: signed publish with the passphrase passed as env
