@@ -7,9 +7,7 @@ import { PhoneLink, StopActions } from '../../../src/components/PhoneLink';
 import { BillCard } from '../../../src/components/Bill';
 import { orderBill, type Bill } from '../../../src/lib/bill';
 import { courierOrderWord, customerSafeShopReason, orderPaymentChoice, PARCEL_REFUSE_REASONS } from '../../../src/lib/orders';
-import { NumberConfirm } from '../../../src/components/NumberConfirm';
 import { useAuth } from '../../../src/lib/auth';
-import { numberConfirmed } from '../../../src/lib/account';
 import { supabase } from '../../../src/lib/supabase';
 import {
   claimBasket,
@@ -61,7 +59,9 @@ export default function CourierBasketScreen() {
   const { t, text, shopStatus, status } = useI18n();
   const { profile } = useAuth();
   // قرار main (١٧ ديسمبر): تأكيد الرقم مش بوابة شغل للمندوب — علامة ثقة بس.
-  const numberOk = true;
+  // فمفيش بوابة هنا خالص: البلوك اللي كان بيرسم `NumberConfirm` كان بيقعد على
+  // `numberOk` ثابت = true، يعني **ما كانش بيترسم أبدًا**، والدالة اللي بتعيد
+  // قراءة الرقم كانت بتضيع نتيجتها. اتشالوا بدل ما يفضلوا كود بيدّعي بوابة.
   const [basket, setBasket] = useState<CourierBasket | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -100,14 +100,6 @@ export default function CourierBasketScreen() {
   // المندوب واقف على الباب والعميل مش بيدفع أو مش بيدّي الكود: لازم يبقى معاه
   // زرار يبلّغ بيه الإدارة، مش يفضل واقف بلا حركة.
   const [helpSent, setHelpSent] = useState<'pay' | 'code' | null>(null);
-
-  // The number is proven by the webhook, so the screen re-reads it instead of trusting a local flag.
-  const recheckNumber = useCallback(async () => {
-    await numberConfirmed();
-  }, []);
-
-  useEffect(() => {
-  }, [profile?.number_confirmed]);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -258,7 +250,7 @@ export default function CourierBasketScreen() {
   // ينزل بالصفحة عشان يلاقيه. دلوقتي الزرار اللي هو الخطوة الجاية للسلة دي
   // مثبّت تحت الشاشة: خد السلة لو لسه مش بتاعته، والاستلام لو فيه محطة جاهزة.
   // الزرار الأصلي في الكارت فاضل زي ما هو.
-  const nextPickup = basket.mine && numberOk
+  const nextPickup = basket.mine
     ? stops.find(
         (stop) =>
           !stop.picked_up_at &&
@@ -327,13 +319,6 @@ export default function CourierBasketScreen() {
               : `فاضل ${stops.length} ${stops.length === 1 ? 'محل' : 'محلات'} في السلة، والشغل ماشي عليها.`}
           </P>
         </Card>
-      ) : null}
-
-      {basket.mine && !numberOk ? (
-        <>
-          <Note tone="warn">{t('numberNeededToPickup')}</Note>
-          <NumberConfirm phone={profile?.phone ?? null} confirmed={false} onChanged={recheckNumber} />
-        </>
       ) : null}
 
       {/* التذكير على شاشة المندوب نفسها، مش عمود في الداتابيز. الرقم من
