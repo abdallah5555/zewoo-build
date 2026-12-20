@@ -28,6 +28,8 @@ jobs:
             echo "::error::ملفات الفحص مش مطابقة للمانيفست: فيه نسخة قديمة أو تعديل مش متنقل من الريبو الخاص."
             exit 1
           fi
+      - name: حالات الفلوس (وحدة، من غير داتابيز)
+        run: node --experimental-strip-types scripts/tests/money-cases.mjs
       - name: البوابة
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}

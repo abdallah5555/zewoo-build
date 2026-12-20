@@ -57,6 +57,7 @@ import {
   type SettlementRow,
 } from '../../src/lib/ops';
 import { opsCourierNames, opsCourierPlateMap, opsCouriers } from '../../src/lib/opsAdmin';
+import { openCashByOrder } from '../../src/lib/opsMoney';
 import { SHOP_CATEGORIES, SHOP_DOCS, VEHICLES, approveBlockers, courierDocs, requiredDocs } from '../../src/lib/review';
 import { COURIER_REVIEW_REJECT_REASONS, SHOP_REVIEW_REJECT_REASONS } from '../../src/lib/orders';
 import { ReviewDocs, type OpsDoc } from '../../src/components/ReviewDocs';
@@ -75,31 +76,6 @@ function photosWord(n: number): string {
   return 'صورة';
 }
 
-/**
- * الكاش المفتوح لكل أوردر من صفوف دفتر الكاش اللي اللوحة بتحمّلها أصلًا.
- *
- * «كاش في إيد المندوب» = اللي قبضه من العميل (أو من رسوم التوصيل) ولسه ما
- * اتسوّاش. «دفع للمحل» = فلوس خرجت من جيبه ولسه مستحق له. الأرقام دي كانت
- * مطلوبة في «محتاج تدخّل»: الأوردر اللي فيه كاش مفتوح مع المندوب ويحتاج
- * تدخّل هو أول حاجة المكتب لازم يشوفها، مش أوردر بأرقام صفر.
- */
-function openCashByOrder(
-  rows: OpenLedgerRow[],
-): Record<string, { collected: number; paidShop: number; owed: number }> {
-  const map: Record<string, { collected: number; paidShop: number; owed: number }> = {};
-  for (const row of rows) {
-    if (!row.order_id) continue;
-    const slot = (map[row.order_id] ??= { collected: 0, paidShop: 0, owed: 0 });
-    if (row.kind === 'courier_collected_customer' || row.kind === 'courier_collected_delivery') {
-      slot.collected += row.amount_cents;
-    } else if (row.kind === 'courier_paid_shop') {
-      slot.paidShop += row.amount_cents;
-    } else if (row.kind === 'courier_delivery_earning') {
-      slot.owed += row.amount_cents;
-    }
-  }
-  return map;
-}
 
 /** سطر فلوس الأوردر: بيقول مين معاه كام، وبيختفي لو مفيش كاش مفتوح. */
 function cashLine(cash: { collected: number; paidShop: number; owed: number } | undefined): string | null {
