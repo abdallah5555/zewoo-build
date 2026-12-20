@@ -160,3 +160,23 @@ export async function opsCourierPlates(
   }
   return out;
 }
+
+/** أسماء المندوبين لصفوف التسوية (id → الاسم). */
+export async function opsCourierNames(ids: string[]): Promise<Record<string, string>> {
+  if (ids.length === 0) return {};
+  const { data } = await supabase.from('profiles').select('id, full_name').in('id', ids);
+  return Object.fromEntries(((data ?? []) as { id: string; full_name: string | null }[]).map((row) => [row.id, row.full_name ?? '']));
+}
+
+/** لوحة أرقام المندوبين في الطابور (id → اللوحة) مع بديل لو العمود لسه مش موجود. */
+export async function opsCourierPlateMap(ids: string[]): Promise<Record<string, string | null>> {
+  if (ids.length === 0) return {};
+  const withPlate = await supabase.from('couriers').select('profile_id, plate_number').in('profile_id', ids);
+  // العمود لسه مجاش: بنقرا اللي موجود ونسيب الباقي فاضي.
+  const rows = withPlate.error
+    ? ((await supabase.from('couriers').select('profile_id').in('profile_id', ids)).data ?? [])
+    : (withPlate.data ?? []);
+  return Object.fromEntries(
+    (rows as unknown as Record<string, unknown>[]).map((row) => [row.profile_id as string, (row.plate_number as string) ?? null]),
+  );
+}

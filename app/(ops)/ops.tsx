@@ -56,7 +56,7 @@ import {
   type NeedsSettlement,
   type SettlementRow,
 } from '../../src/lib/ops';
-import { opsCouriers } from '../../src/lib/opsAdmin';
+import { opsCourierNames, opsCourierPlateMap, opsCouriers } from '../../src/lib/opsAdmin';
 import { SHOP_CATEGORIES, SHOP_DOCS, VEHICLES, approveBlockers, courierDocs, requiredDocs } from '../../src/lib/review';
 import { COURIER_REVIEW_REJECT_REASONS, SHOP_REVIEW_REJECT_REASONS } from '../../src/lib/orders';
 import { ReviewDocs, type OpsDoc } from '../../src/components/ReviewDocs';
@@ -335,10 +335,7 @@ export default function OpsScreen() {
           setSettleRows(ledger);
           const couriers = [...new Set(rows.map((row) => row.courier_id).filter((id): id is string => !!id))];
           if (couriers.length > 0) {
-            const names = await supabase.from('profiles').select('id, full_name').in('id', couriers);
-            setSettleNames(
-              Object.fromEntries(((names.data ?? []) as { id: string; full_name: string | null }[]).map((row) => [row.id, row.full_name ?? ''])),
-            );
+            setSettleNames(await opsCourierNames(couriers));
           }
         })
         .catch(() => {
@@ -347,19 +344,7 @@ export default function OpsScreen() {
         });
       if (queue.couriers.length > 0) {
         const ids = queue.couriers.map((row) => row.profile_id);
-        const withPlate = await supabase.from('couriers').select('profile_id, plate_number').in('profile_id', ids);
-        // العمود لسه مجاش: بنقرا اللي موجود ونسيب الباقي فاضي.
-        const rows = withPlate.error
-          ? ((await supabase.from('couriers').select('profile_id').in('profile_id', ids)).data ?? [])
-          : (withPlate.data ?? []);
-        setPlates(
-          Object.fromEntries(
-            (rows as unknown as Record<string, unknown>[]).map((row) => [
-              row.profile_id as string,
-              (row.plate_number as string) ?? null,
-            ]),
-          ),
-        );
+        setPlates(await opsCourierPlateMap(ids));
       }
       const late: string[] = [];
       setDeletions(
