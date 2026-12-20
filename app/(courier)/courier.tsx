@@ -36,6 +36,7 @@ import {
   type CourierWallet,
 } from '../../src/lib/courier';
 import { dayTime, egp, km, kmFromCourier, orderCode } from '../../src/lib/format';
+import { distanceNote, hasDistance, sortCourierFeed } from '../../src/lib/courierFeed';
 import { DeleteAccount } from '../../src/components/DeleteAccount';
 import { RatingsAboutMe } from '../../src/components/RatingsAboutMe';
 import { watchChanges } from '../../src/lib/realtime';
@@ -70,6 +71,7 @@ export default function CourierHome() {
   const [day, setDay] = useState<CourierDay | null>(null);
   const [feed, setFeed] = useState<CourierBasket[]>([]);
   const [sort, setSort] = useState<'near' | 'high' | 'cash'>('near');
+  const [locBusy, setLocBusy] = useState(false);
   const [active, setActive] = useState<Order[]>([]);
   // ترتيب الأوردرات: المقترح من التطبيق، والمحفوظ لو المندوب رتّب بإيده،
   // وهل وافق على الخطة. مفيش نداء زيادة وقت الفتح: الترتيب بيتحسب من
@@ -299,12 +301,33 @@ export default function CourierHome() {
     saveMyRoute(next).catch(() => undefined);
   };
 
+  // زرار «فعّل الموقع» اللي تحت سطر «السلات مش مرتّبة بالمسافة»: بيطلب الإذن
+  // من جديد، ولو اتسمح بيسجّل الموقع ويعيد تحميل القايمة فترجع تترتب بالأقرب.
+  async function enableLocation() {
+    if (locBusy) return;
+    setLocBusy(true);
+    setError(null);
+    try {
+      const answer = await askLocation('courier');
+      if (answer !== 'granted') {
+        setError(
+          answer === 'blocked'
+            ? 'الموقع مقفول من إعدادات الجهاز. افتحه للتطبيق عشان المحل والعميل يشوفوك والسلات تترتب بالأقرب.'
+            : 'من غير الموقع السلات بتترتب بالأحدث مش بالأقرب. تقدر تسمح في أي وقت.',
+        );
+        return;
+      }
+      const position = await Location.getCurrentPositionAsync({}).catch(() => null);
+      if (position) {
+        await setCourierLocation(position.coords.latitude, position.coords.longitude).catch(() => {});
+      }
+      await load();
+    } finally {
+      setLocBusy(false);
+    }
+  }
+
   if (review && !review.can_work) {
-    const shownFeed = (() => {
-    const list = sort === 'cash' ? feed.filter((basket) => basket.payment_mode === 'cash') : [...feed];
-    if (sort === 'high') return list.sort((a, b) => b.delivery_fee_cents - a.delivery_fee_cents);
-    return list.sort((a, b) => Number(a.straight_km) - Number(b.straight_km));
-  })();
 
   return (
       <Screen>
@@ -394,11 +417,15 @@ export default function CourierHome() {
     );
   }
 
-  const shownFeed = (() => {
-    const list = sort === 'cash' ? feed.filter((basket) => basket.payment_mode === 'cash') : [...feed];
-    if (sort === 'high') return list.sort((a, b) => b.delivery_fee_cents - a.delivery_fee_cents);
-    return list.sort((a, b) => Number(a.straight_km) - Number(b.straight_km));
-  })();
+  // المسافة بتتحسب على السيرفر من آخر موقع اتسجل للمندوب. مفيش موقع = مفيش
+  // مسافة، والقايمة بترجع «الأحدث الأول» مع سطر بيقول الحقيقة بدل ما توعد
+  // بترتيب مش موجود.
+  const distanceKnown = hasDistance(feed);
+  const shownFeed = sortCourierFeed(
+    sort === 'cash' ? feed.filter((basket) => basket.payment_mode === 'cash') : feed,
+    sort,
+    distanceKnown,
+  );
 
   return (
     <Screen
@@ -678,6 +705,12 @@ export default function CourierHome() {
           <Btn key={key} label={label} small kind={sort === key ? 'primary' : 'ghost'} onPress={() => setSort(key)} />
         ))}
       </View>
+      {online && !distanceKnown ? (
+        <>
+          <Note tone="warn">{distanceNote(distanceKnown)}</Note>
+          <Btn label="فعّل الموقع" kind="ghost" small busy={locBusy} onPress={enableLocation} />
+        </>
+      ) : null}
       {!online ? (
         <Empty icon="scooter" title={t('goOnlineToSee')} />
       ) : shownFeed.length === 0 ? (
