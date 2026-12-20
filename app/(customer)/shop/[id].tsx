@@ -20,6 +20,7 @@ import { reportError } from '../../../src/lib/errorReport';
 import { ProductBadges, ProductPrice, ProductTile } from '../../../src/components/ProductSignals';
 import { Text } from '../../../src/components/Text';
 import { Icon } from '../../../src/components/Icon';
+import { useAuth } from '../../../src/lib/auth';
 
 
 export default function ShopScreen() {
@@ -34,6 +35,9 @@ export default function ShopScreen() {
   const [dayRows, setDayRows] = useState<Record<string, DayRow>>({});
   const [areaName, setAreaName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  // الجلسة لازم تبقى جاهزة قبل أي قراية: الرابط اللي بيتفتح قبل ما الـauth
+  // يستقر بيرجع صفر صفوف، والشاشة كانت تقول «المحل مش متاح» وهو موجود.
+  const { loading: authLoading } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [ownShop, setOwnShop] = useState(false);
   const [verified, setVerified] = useState(false);
@@ -56,6 +60,8 @@ export default function ShopScreen() {
 
   const load = useCallback(async () => {
     if (!id) return;
+    // لسه بنجهّز الجلسة: استنى، ما تقراش وما تقولش «مش متاح».
+    if (authLoading) return;
     try {
       setError(null);
       let [loadedShop, loadedProducts] = await Promise.all([getShop(id), listProducts(id)]);
@@ -108,7 +114,7 @@ export default function ShopScreen() {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, authLoading]);
 
   useFocusEffect(
     useCallback(() => {
@@ -116,7 +122,7 @@ export default function ShopScreen() {
     }, [load]),
   );
 
-  if (loading) return <Loading />;
+  if (authLoading || loading) return <Loading />;
   if (!shop) {
     return (
       <Screen header={<AppBar onBack={() => router.back()} />}>
