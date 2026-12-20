@@ -95,3 +95,5 @@ process.exit(problems.length === 0 ? 0 : 1);
 // run: signed publish with the passphrase passed as env
 
 // run: capture which sub-step fails
+
+// run: signed publish with the corrected self-signed certificate
