@@ -557,13 +557,13 @@ export default function ShopOrders() {
           {row.orders?.needs_help && !row.orders?.return_refused_at ? (
             <View style={{ gap: 6 }}>
               <Note tone="warn">
-                المندوب مش قادر يوصل، والأكل معاه. لو رجّعلك الأكل ورفضت تستلمه، قول ده هنا —
+                المندوب مش قادر يوصل، والطلب معاه. لو رجّعلك الطلب ورفضت تستلمه، قول ده هنا —
                 الإدارة مش هتقدر تسجل دين على العميل من غيره.
               </Note>
               {refuseFor === row.order_id ? (
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <Btn
-                    label="أيوه، رفضت أستلم الأكل"
+                    label="أيوه، رفضت أستلم الطلب"
                     kind="danger"
                     small
                     busy={busyId === row.id}
@@ -584,13 +584,13 @@ export default function ShopOrders() {
                   <Btn label="رجوع" kind="secondary" small onPress={() => setRefuseFor(null)} />
                 </View>
               ) : (
-                <Btn label="رفضت أستلم الأكل" kind="secondary" small onPress={() => setRefuseFor(row.order_id)} />
+                <Btn label="رفضت أستلم الطلب" kind="secondary" small onPress={() => setRefuseFor(row.order_id)} />
               )}
             </View>
           ) : null}
 
           {row.orders?.return_refused_at ? (
-            <Note tone="ok">اتسجل إنك رفضت تستلم الأكل — الإدارة شايفاها.</Note>
+            <Note tone="ok">اتسجل إنك رفضت تستلم الطلب — الإدارة شايفاها.</Note>
           ) : null}
         </Card>
         {bills[row.order_id] ? <BillCard bill={bills[row.order_id] as Bill} /> : null}

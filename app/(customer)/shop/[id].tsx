@@ -9,7 +9,7 @@ import {
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Badge, Btn, Card, Divider, H1, H2, Loading, Note, P, Screen, AppBar, SectionTitle } from '../../../src/components/ui';
-import { cookDaysText, isHomeKitchen, mealState, todayRows, type DayRow } from '../../../src/lib/homeKitchen';
+import { cookDaysText, isHomeGoods, isHomeKitchen, mealState, todayRows, type DayRow } from '../../../src/lib/homeKitchen';
 import { useBasket } from '../../../src/lib/basket';
 import { egp } from '../../../src/lib/format';
 import { useI18n } from '../../../src/lib/i18n';
@@ -181,14 +181,16 @@ export default function ShopScreen() {
           <View style={[row, { gap: 10 }]}>
             {/* التحضير الافتراضي بتاع المحل مالوش لازمة عند مطبخ بيتي: كل أكلة
                 عليها رقمها، ورقم عام فوقهم بيبقى رقمين لمسألة واحدة. */}
-            {isHomeKitchen(shop) ? null : (
+            {isHomeKitchen(shop) || isHomeGoods(shop) ? null : (
               <View style={{ flex: 1, backgroundColor: color.surfaceAlt, borderRadius: 14, paddingVertical: 10, alignItems: 'center', gap: 2 }}>
                 <Text style={{ fontSize: 10.5, fontWeight: '700', color: color.faint }}>التحضير</Text>
                 <Text style={{ fontSize: 14, fontWeight: '800', color: color.ink }}>{shop.prep_minutes} د</Text>
               </View>
             )}
             <View style={{ flex: 1, backgroundColor: color.surfaceAlt, borderRadius: 14, paddingVertical: 10, alignItems: 'center', gap: 2 }}>
-              <Text style={{ fontSize: 10.5, fontWeight: '700', color: color.faint }}>الأصناف</Text>
+              <Text style={{ fontSize: 10.5, fontWeight: '700', color: color.faint }}>
+                {isHomeGoods(shop) ? 'الحاجات' : 'الأصناف'}
+              </Text>
               <Text style={{ fontSize: 14, fontWeight: '800', color: color.ink }}>{available.length}</Text>
             </View>
             <View style={{ flex: 1, backgroundColor: color.surfaceAlt, borderRadius: 14, paddingVertical: 10, alignItems: 'center', gap: 2 }}>
@@ -201,7 +203,7 @@ export default function ShopScreen() {
 
       {/* لافتة الشهادة الصحية فوق المنيو، مش تحته: العميل لازم يشوفها قبل
           ما يدوس «أضف للسلة». ونص الحالة اللي فوق بيقول نفس الحقيقة. */}
-      {healthBlocks ? (
+      {healthBlocks && !isHomeGoods(shop) ? (
         <Note tone="danger">الشهادة الصحية خلصت، فالمطبخ مش بياخد أوردرات دلوقتي. تقدر تشوف المنيو، والإضافة للسلة مقفولة.</Note>
       ) : null}
 
@@ -260,7 +262,7 @@ export default function ShopScreen() {
               );
             })}
           </View>
-          {rest.length > 0 ? <SectionTitle>باقي المنيو</SectionTitle> : null}
+          {rest.length > 0 ? <SectionTitle>{isHomeGoods(shop) ? 'باقي الحاجات' : 'باقي المنيو'}</SectionTitle> : null}
         </>
       ) : null}
 
@@ -268,7 +270,11 @@ export default function ShopScreen() {
           `shops.is_open` وواحدة بتقرا المواعيد، فالمحل اللي قافل بمواعيده كان
           بياخد «مقفول» من واحدة و«مفتوح» من التانية. */}
       {openNow === false ? (
-        <Note tone="danger">المحل مقفول دلوقتي، فمش بيستقبل طلبات جديدة. تقدر تشوف المنيو، والإضافة للسلة مقفولة.</Note>
+        <Note tone="danger">
+          {isHomeGoods(shop)
+            ? 'البائع مقفول دلوقتي، فمش بيستقبل طلبات جديدة. تقدر تشوف الحاجات، والإضافة للسلة مقفولة.'
+            : 'المحل مقفول دلوقتي، فمش بيستقبل طلبات جديدة. تقدر تشوف المنيو، والإضافة للسلة مقفولة.'}
+        </Note>
       ) : null}
       {full ? <Note>{t('basketFullNote')}</Note> : null}
       {error ? <Note tone="danger">{error}</Note> : null}

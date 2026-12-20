@@ -86,6 +86,10 @@ export default function Catalogue() {
   const [saving, setSaving] = useState(false);
   // مطبخ بيتي بيعدّل أيام الطبخ والكمية اليومية، مش مخزون واحد ثابت.
   const homeKitchen = shop?.seller_kind === 'home_kitchen';
+  // «حاجات من البيت»: نفس الشاشة، بس الكلام بيقول «حاجات» مش «منيو»، ومفيش
+  // أي كلام عن تحضير — البائع ده مش بيطبخ حاجة.
+  const goods = shop?.seller_kind === 'home_goods';
+  const pageTitle = goods ? 'الحاجات' : t('catalogue');
   // سعر البايتة اللي بتتكتب دلوقتي، عشان البايتة تشوف نصيبها وهي بتسعّر.
   // النسبة ١٠٪ على سعر الأكل بس (مش على التوصيل)، ومقفولة لحد ١ مارس.
   const kitchenPriceCents = homeKitchen && draft ? egpToCents(draft.price) : 0;
@@ -279,7 +283,7 @@ export default function Catalogue() {
   if (!shop) {
     return (
       <Screen>
-        <H1 style={text}>{t('catalogue')}</H1>
+        <H1 style={text}>{pageTitle}</H1>
         <Note>{t('openShopPageFirst')}</Note>
         <Btn label={t('setupShop')} onPress={() => router.replace('/setup')} />
       </Screen>
@@ -288,7 +292,7 @@ export default function Catalogue() {
 
   return (
     <Screen>
-      <H1 style={text}>{t('catalogue')}</H1>
+      <H1 style={text}>{pageTitle}</H1>
       <P muted style={text}>{shop.name}</P>
       {error ? <Note tone="danger">{error}</Note> : null}
       {notice ? <Note tone="ok">{notice}</Note> : null}
@@ -387,14 +391,18 @@ export default function Catalogue() {
               </P>
             </View>
           ) : null}
-          <Field
-            label={t('itemPrepLabel')}
-            value={draft.prep}
-            onChangeText={(text) => setDraft({ ...draft, prep: text })}
-            placeholder={shop ? String(shop.prep_minutes) : '15'}
-            keyboardType="number-pad"
-          />
-          <P muted style={text}>{t('itemPrepHint')}</P>
+          {goods ? null : (
+            <>
+              <Field
+                label={t('itemPrepLabel')}
+                value={draft.prep}
+                onChangeText={(text) => setDraft({ ...draft, prep: text })}
+                placeholder={shop ? String(shop.prep_minutes) : '15'}
+                keyboardType="number-pad"
+              />
+              <P muted style={text}>{t('itemPrepHint')}</P>
+            </>
+          )}
           <Divider />
           <H2 style={text}>{t('signalsSection')}</H2>
           <Field
@@ -502,9 +510,11 @@ export default function Catalogue() {
                     : ''}
                   {product.stock_qty != null ? `  ·  ${t('stockLeft', { n: product.stock_qty })}` : ''}
                 </P>
-                <P muted style={text}>
-                  {t('prepMinutes', { n: product.prep_minutes ?? shop?.prep_minutes ?? 15 })}
-                </P>
+                {goods ? null : (
+                  <P muted style={text}>
+                    {t('prepMinutes', { n: product.prep_minutes ?? shop?.prep_minutes ?? 15 })}
+                  </P>
+                )}
                 {homeKitchen ? <P muted style={text}>{cookDaysText(product.cook_days)}</P> : null}
                 <Badge
                   label={product.is_available ? t('availableBadge') : t('hiddenBadge')}

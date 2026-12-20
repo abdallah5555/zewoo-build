@@ -334,8 +334,8 @@ export default function ShopHome() {
               ) : null}
               <ListRow
                 icon="grid"
-                title={t('catalogue')}
-                subtitle={t('catalogueBody')}
+                title={goods ? 'الحاجات' : t('catalogue')}
+                subtitle={goods ? 'الحاجات والأسعار والصور. اللي متاح بس هو اللي يتطلب.' : t('catalogueBody')}
                 onPress={() => router.push('/catalogue')}
               />
               <ListRow icon="store" title={homeKitchen ? 'عدّل صفحة المطبخ' : goods ? 'عدّل صفحة الحاجات' : t('editShop')} onPress={() => router.push('/setup')} />
@@ -428,7 +428,7 @@ export default function ShopHome() {
             </Card>
           ) : null}
 
-          <ShopVideo />
+          <ShopVideo goods={goods} />
           <ReviewStatus state={review} role="shop" />
 
           <HealthCertificateCard health={review?.health} />

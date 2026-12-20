@@ -52,6 +52,8 @@ export default function ShopSetup() {
   // الدور وحده كفاية قبل ما الصف يتعمل: الطبّاخة اللي بتسجّل دلوقتي مش محلة،
   // فالشاشة ماينفعش تقولها «افتح محلك» وتستنى لحد ما تحفظ عشان تعرف إنها مطبخ.
   const homeKitchen = shop?.seller_kind === 'home_kitchen' || profile?.role === 'cook';
+  // «حاجات من البيت»: مش بيطبخ، فمفيش «وقت تحضير» ولا كلام عن مطبخ.
+  const goods = shop?.seller_kind === 'home_goods' || profile?.role === 'home_goods';
   const [saving, setSaving] = useState(false);
   // موافقة البايتة على النسبة، لازم تتعلم قبل ما المطبخ يتفتح.
   const [consent, setConsent] = useState(false);
@@ -279,7 +281,19 @@ export default function ShopSetup() {
     <Screen>
       {/* مطبخ بيتي مش محل: العنوان اللي كان بيقول «صفحة المحل» كان بيقولها
           لحد ما هي بتطبخ في بيتها. */}
-      <H1 style={text}>{shop ? (homeKitchen ? t('kitchenPage') : t('shopPage')) : homeKitchen ? 'افتح مطبخك' : t('openYourShop')}</H1>
+      <H1 style={text}>
+        {shop
+          ? homeKitchen
+            ? t('kitchenPage')
+            : goods
+              ? 'صفحة الحاجات'
+              : t('shopPage')
+          : homeKitchen
+            ? 'افتح مطبخك'
+            : goods
+              ? 'افتح صفحتك'
+              : t('openYourShop')}
+      </H1>
       <P muted style={text}>{homeKitchen ? t('kitchenPageIntro') : t('shopPageIntro')}</P>
       <ReviewStatus state={review} role="shop" homeKitchen={homeKitchen} />
       {error ? <Note tone="danger">{error}</Note> : null}
@@ -349,7 +363,7 @@ export default function ShopSetup() {
           </>
         )}
 
-        <Field label={homeKitchen ? 'اسم المطبخ' : t('shopName')} value={name} onChangeText={setName} placeholder="فرن الحاج سيد" />
+        <Field label={homeKitchen ? 'اسم المطبخ' : goods ? 'اسم صفحتك' : t('shopName')} value={name} onChangeText={setName} placeholder={goods ? 'حاجات أم سعاد' : 'فرن الحاج سيد'} />
         <Field
           label={t('phoneLabel')}
           value={phone}
@@ -364,14 +378,18 @@ export default function ShopSetup() {
           placeholder={t('addressPlaceholder')}
           multiline
         />
-        <Field
-          label={t('prepTimeMinutes')}
-          value={prep}
-          onChangeText={setPrep}
-          placeholder="15"
-          keyboardType="number-pad"
-        />
-        <HelpLink slug="shop-prep-time" text="وقت التحضير بيتحسب إزاي؟" />
+        {goods ? null : (
+          <>
+            <Field
+              label={t('prepTimeMinutes')}
+              value={prep}
+              onChangeText={setPrep}
+              placeholder="15"
+              keyboardType="number-pad"
+            />
+            <HelpLink slug="shop-prep-time" text="وقت التحضير بيتحسب إزاي؟" />
+          </>
+        )}
         <Field
           label={t('walletNumber')}
           value={wallet}
@@ -442,7 +460,7 @@ export default function ShopSetup() {
       </Card>
 
       {shop ? (
-        <Btn label={(homeKitchen ? 'رجوع لمطبخي' : t('backToMyShop'))} kind="ghost" onPress={() => router.replace('/shop')} />
+        <Btn label={homeKitchen ? 'رجوع لمطبخي' : goods ? 'رجوع لصفحتي' : t('backToMyShop')} kind="ghost" onPress={() => router.replace('/shop')} />
       ) : null}
     </Screen>
   );
