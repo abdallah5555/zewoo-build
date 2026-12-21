@@ -11,6 +11,7 @@ import { watchChanges } from '../../../src/lib/realtime';
 import {
   claimBasket,
   collectCash,
+  courierDay,
   collectCashStop,
   collectDebt,
   collectDeliveryFee,
@@ -32,9 +33,10 @@ import {
   pickupStop,
   rejectBasket,
   type CourierBasket,
+  type CourierDay,
   type CourierStop,
 } from '../../../src/lib/courier';
-import { egp, km, ORDER_STATUS, SHOP_STATUS } from '../../../src/lib/format';
+import { dayTime, egp, km, ORDER_STATUS, SHOP_STATUS } from '../../../src/lib/format';
 import { useI18n } from '../../../src/lib/i18n';
 import { claimRefusalArabic, readableDbError } from '../../../src/lib/messages';
 
@@ -102,6 +104,9 @@ export default function CourierBasketScreen() {
   // المندوب واقف على الباب والعميل مش بيدفع أو مش بيدّي الكود: لازم يبقى معاه
   // زرار يبلّغ بيه الإدارة، مش يفضل واقف بلا حركة.
   const [helpSent, setHelpSent] = useState<'pay' | 'code' | null>(null);
+  // ملخّص إغلاق المشوار: بيتقرا من `courier_day` نفسه اللي شاشة «يومك» بتقرا منه،
+  // عشان الرقم هنا والرقم هناك ما يختلفوش أبدًا.
+  const [day, setDay] = useState<CourierDay | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -122,6 +127,7 @@ export default function CourierBasketScreen() {
       // person the order was placed by.
       setCustomerId(await orderCustomerId(id));
       setCustomerRating(await myCustomerRatings([id], 'courier').catch(() => ({})));
+      setDay(found?.mine && found.status === 'delivered' ? await courierDay().catch(() => null) : null);
     } catch (caught) {
       setError(readableDbError((caught as Error).message));
     } finally {
@@ -195,6 +201,7 @@ export default function CourierBasketScreen() {
   }
 
   const stops = basket.shops;
+  const trip = day?.trips.find((item) => item.order_id === basket.order_id) ?? null;
   // كلمة الصورة للسلة: نوع المحل لو واحد، و«الطلب» لو السلة فيها أكتر من نوع.
   const photoKind = photoThingForShops(stops.map((stop) => kinds[stop.shop_id] ?? null));
   const photoWord = t(photoWordKey(photoKind));
@@ -618,6 +625,34 @@ export default function CourierBasketScreen() {
               })
             }
           />
+        </Card>
+      ) : null}
+
+      {basket.mine && basket.status === 'delivered' ? (
+        <Card>
+          <H2 style={text}>المشوار اتقفل</H2>
+          {trip ? <Row label="وقت التسليم" value={dayTime(trip.delivered_at)} /> : null}
+          {trip ? (
+            <Row label="أجرك على المشوار" value={egp(trip.fee_cents)} strong />
+          ) : (
+            <Row label="أجرة التوصيل" value={egp(basket.delivery_fee_cents)} strong />
+          )}
+          {feeTaken === null ? null : (
+            <Row label="التحصيل" value={feeTaken ? 'اتحصّلت' : 'لسه ما اتحصّلتش'} />
+          )}
+          {trip && !trip.fee_recorded ? (
+            <Note tone="warn">الأجرة لسه ما اتسجلتش في حسابك. الإدارة شايفاها.</Note>
+          ) : null}
+          {day && day.trips_count > 0 ? (
+            <>
+              <Divider />
+              <Row label="مشاوير النهاردة" value={String(day.trips_count)} />
+              <Row label="صافي النهاردة" value={egp(day.earning_cents)} />
+              {Number(day.cash_in_hand_cents) > 0 ? (
+                <Row label="كاش في إيدك" value={egp(Number(day.cash_in_hand_cents))} />
+              ) : null}
+            </>
+          ) : null}
         </Card>
       ) : null}
 
