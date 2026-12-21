@@ -1,8 +1,8 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
-import { Btn, Card, Divider, H2, Note, P, Row } from './ui';
+import { Btn, Card, Divider, Field, H2, Note, P, Row } from './ui';
 import { Text } from './Text';
 import { useI18n } from '../lib/i18n';
 import { readableDbError } from '../lib/messages';
@@ -18,6 +18,7 @@ import {
   type PendingTransfer,
   type ShopSlot,
 } from '../lib/booking';
+import { myShopPrivate, updateShop } from '../lib/shops';
 
 /**
  * الحجز المسبق للمطبخ البيتي: أوقات بتحددها هي بسقف، وتحويلات مستنية تأكيد.
@@ -37,6 +38,8 @@ export function BookingManager({ shopId }: { shopId: string }) {
   const [from, setFrom] = useState('14:00');
   const [to, setTo] = useState('15:00');
   const [capacity, setCapacity] = useState('5');
+  const [wallet, setWallet] = useState('');
+  const walletLoadedRef = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -56,6 +59,22 @@ export function BookingManager({ shopId }: { shopId: string }) {
     useCallback(() => {
       load();
     }, [load]),
+  );
+
+  // رقم المحفظة/إنستاباي: من غير الرقم ده العميل ما يعرفش يحوّل، والحجز بيقف.
+  // بنقراه مرة واحدة عند الفتح، وبنقف عن القراية بعدها عشان ما نمسحش اللي
+  // بتكتبه وهي بتحفظ.
+  useFocusEffect(
+    useCallback(() => {
+      if (walletLoadedRef.current) return;
+      myShopPrivate()
+        .then((priv) => {
+          const mine = priv.find((row) => row.shop_id === shopId);
+          setWallet(mine?.wallet_number ?? '');
+          walletLoadedRef.current = true;
+        })
+        .catch(() => undefined);
+    }, [shopId]),
   );
 
   async function run(fn: () => Promise<void>, done: string) {
@@ -83,6 +102,33 @@ export function BookingManager({ shopId }: { shopId: string }) {
 
   return (
     <>
+      <Card>
+        <H2 style={text}>فلوس الأكل</H2>
+        <P muted style={text}>
+          العميل بيحوّل لك على الرقم ده قبل ما تطبخي. اكتبيه مرة واحدة هنا، وهو اللي بيظهر له في الأوردر.
+        </P>
+        <Field
+          label="رقم المحفظة أو إنستاباي"
+          value={wallet}
+          onChangeText={setWallet}
+          placeholder="01000000000"
+        />
+        <Btn
+          label={wallet.trim() ? 'احفظي الرقم' : 'امسحي الرقم'}
+          kind={wallet.trim() ? 'primary' : 'secondary'}
+          busy={busy}
+          onPress={() =>
+            run(
+              () => updateShop(shopId, { wallet_number: wallet.trim() || null }),
+              wallet.trim() ? 'الرقم اتحفظ — ده اللي العميل هيحوّل عليه' : 'الرقم اتشال',
+            )
+          }
+        />
+        {!wallet.trim() ? (
+          <Note tone="warn">من غير الرقم ده العميل مش هيعرف يحوّل، والحجز بيفضل واقف.</Note>
+        ) : null}
+      </Card>
+
       <Card>
         <H2 style={text}>أوقات الحجز المسبق</H2>
         <P muted style={text}>

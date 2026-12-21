@@ -21,6 +21,7 @@ import {
   type OrderShop,
   type OrderShopPayment,
 } from '../../src/lib/orders';
+import { confirmTransfer as confirmBookingTransfer } from '../../src/lib/booking';
 import { BillCard } from '../../src/components/Bill';
 import { orderBills, type Bill } from '../../src/lib/bill';
 import { PhoneLink } from '../../src/components/PhoneLink';
@@ -451,7 +452,33 @@ export default function ShopOrders() {
             )
           ) : null}
           {row.payment_method === 'wallet' && row.payment_status !== 'refunded' ? (
-            row.payment_status === 'transfer_confirmed' ? (
+            // الحجز المسبق: العميل بيدوس «أنا حوّلت» في صفحة الأوردر، والتحويل
+            // بيتكتب في orders.transfer_state مش في order_shops.payment_status.
+            // من غير الفرع ده المطبخ ما كانش شايف تحويل مستني هنا، والأوردر
+            // كان بيتلغي بعد ساعة وهو مش عارف إن فيه حاجة مستنية منه.
+            row.orders?.transfer_state === 'claimed' && orderLive(row) ? (
+              <View style={{ gap: 8 }}>
+                <Note>العميل بيقول إنه حوّل. راجع التحويل على رقمك، وبعدها أكد إنه وصل.</Note>
+                <Btn
+                  label="أكدت استلام التحويل"
+                  kind="ok"
+                  busy={busyId === `book-${row.id}`}
+                  onPress={async () => {
+                    setBusyId(`book-${row.id}`);
+                    setError(null);
+                    try {
+                      await confirmBookingTransfer(row.order_id);
+                      await load();
+                    } catch (caught) {
+                      reportHandled('shop booking transfer confirm', caught);
+                      setError(readableDbError((caught as Error).message));
+                    } finally {
+                      setBusyId(null);
+                    }
+                  }}
+                />
+              </View>
+            ) : row.payment_status === 'transfer_confirmed' || row.orders?.transfer_state === 'confirmed' ? (
               <Note tone="ok">{t('transferConfirmed')}</Note>
             ) : row.payment_status === 'transfer_claimed' && orderLive(row) ? (
               <View style={{ gap: 8 }}>

@@ -156,6 +156,8 @@ export type Order = {
   /** المحل قال إنه رفض يستلم الأكل راجع — شرط لقرار «دين على العميل». */
   return_refused_at?: string | null;
   placed_at: string;
+  /** حالة تحويل الحجز المسبق: none / claimed / confirmed / expired. */
+  transfer_state?: 'none' | 'claimed' | 'confirmed' | 'expired' | null;
   kind?: 'shop' | 'parcel' | 'buy_for_me';
   parcel_description?: string | null;
   order_shops?: OrderShop[];
