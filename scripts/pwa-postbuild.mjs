@@ -93,21 +93,6 @@ if (need(indexPath, 'dist/index.html')) {
     }
   }
 
-  // preload لحزم الجافاسكريبت: السكربتات في آخر الـbody بـdefer، فالمتصفح
-  // ما بيبدأش تحميلها غير بعد ما يوصل لها في الـparse. سطر preload في الـhead
-  // بيخلي التحميل يبدأ من أول الصفحة. الأسماء فيها hash، فبتتقري من الـHTML
-  // نفسه — مش مكتوبة بإيد.
-  if (!html.includes('rel="preload" as="script"')) {
-    const chunks = [...html.matchAll(/src="(\/_expo\/static\/js\/web\/(?:entry|__common)-[^"]+\.js)"/g)].map((m) => m[1]);
-    if (chunks.length > 0) {
-      const links = chunks.map((href) => `<link rel="preload" as="script" href="${href}" crossorigin>`).join('\n');
-      html = html.replace('</head>', `${links}\n</head>`);
-      notes.push(`preloaded ${chunks.length} js chunks`);
-    } else {
-      notes.push('no entry/__common chunk found to preload');
-    }
-  }
-
   // أول إطار: شاشة البداية بتترسم بالـ HTML قبل أي JavaScript،
   // والتطبيق بيشيلها أول ما يجهز. مستقلة عن الهيد، وبتتكرر بأمان.
   if (need(splashFile, 'scripts/pwa-splash.html') && !html.includes('id="boot-splash"')) {
