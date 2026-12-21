@@ -203,3 +203,5 @@ export function joinLink(code: string): string {
 export function joinInviteText(code: string): string {
   return `دي لينك تطبيق زيو دليفري. نزّله وسجل بنفس رقمك، واكتب الكود ${code} في أول شاشة:\n${joinLink(code)}`;
 }
+
+// نشر OTA: تشغيل بعد ما اتأكدنا إن release 0.4.38 شايل apk-runtime.json (كان ده سبب فشل النشر).
