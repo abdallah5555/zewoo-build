@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { newAttemptToken } from './orders';
 
 // أوردر "هاتلي": العميل بيوصف محل مالوش حساب، والمندوب بيشتري منه.
 // السيرفر هو اللي بيحسب السعر (أجرة التوصيل + خدمة الشراء)، الشاشة بتعرض بس.
@@ -59,6 +60,9 @@ export async function placeBuyForMe(draft: BuyForMeDraft, paymentMode: 'cash' | 
     p_lng: draft.lng,
     p_notes: draft.notes,
     p_payment_mode: paymentMode,
+    // توكن المحاولة زي place_order: يمنع رفض الطلب اللي بعده في نفس الـ٥ ثواني،
+    // ويمنع أوردر مكرر لو الشبكة قطعت والعميل داس تاني.
+    p_client_token: newAttemptToken(),
   });
   if (error) throw new Error(error.message);
   return data as { id: string; code: string };

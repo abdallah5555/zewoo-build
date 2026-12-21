@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { newAttemptToken } from './orders';
 
 // "وصلي": طرد من نقطة استلام لعنوان. السيرفر بيحسب أجرة التوصيل بس، من غير
 // أي إضافة، وبنفس قواعد المسافة.
@@ -52,6 +53,9 @@ export async function placeParcel(draft: ParcelDraft) {
     p_lat: draft.lat,
     p_lng: draft.lng,
     p_notes: draft.notes,
+    // توكن المحاولة: من غيره حارس الـ٥ ثواني كان بيرفض أي طلب تاني بعد طلب
+    // قبله مباشرة (روح اطلبلي وبعدها وصلي مثلًا).
+    p_client_token: newAttemptToken(),
   });
   if (error) throw new Error(error.message);
   return data as { id: string; code: string };
