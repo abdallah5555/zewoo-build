@@ -278,13 +278,17 @@ jobs:
           SHA=$(sha256sum zewoo.apk | cut -d' ' -f1)
           NOTES="آخر نسخة منشورة: ${VER} — ${BYTES} بايت — sha256 ${SHA:0:16}.
           التاج ده بيتحدّث مع كل إصدار. رقم النسخة الحقيقي في اسم التاج apk-${VER}."
+          # apk-runtime.json لازم يطلع مع apk-latest كمان: خطوة «does the shipped
+          # APK carry this runtime?» في ota-publish بتقرا آخر release بـ
+          # `gh release download --pattern apk-runtime.json`، ولما latest كان
+          # `apk-latest` بلا الملف ده كل نشر OTA فشل (21 ديسمبر، ٤ تشغيلات).
           if gh release view apk-latest >/dev/null 2>&1; then
-            gh release upload apk-latest zewoo.apk --clobber
+            gh release upload apk-latest zewoo.apk apk-runtime.json --clobber
             gh release edit apk-latest --notes "$NOTES"
           else
             # مش بنعلّمها latest: هي مؤشر متحرك، وقايمة الإصدارات تفضل بالنسخ.
             gh release create apk-latest --title "أحدث نسخة (مؤشر متحرك)" --notes "$NOTES"
-            gh release upload apk-latest zewoo.apk
+            gh release upload apk-latest zewoo.apk apk-runtime.json
           fi
           SIZE=$(gh release view apk-latest --json assets --jq '[.assets[]|select(.name=="zewoo.apk")|.size]|first // 0')
           echo "apk-latest → ${VER} (${SIZE} بايت)"
