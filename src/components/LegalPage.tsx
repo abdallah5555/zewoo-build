@@ -68,18 +68,16 @@ export function LegalPage({
 
       <Card>
         <H2 style={rtl}>كلمنا</H2>
-        <P style={rtl}>أي سؤال عن البيانات أو عن الشروط، كلمنا على واتساب أو على الإيميل:</P>
-        {/* الرقم لازم يفتح واتساب بدوسة. رقم مكتوب لوحده بيتنسخ غلط. */}
+        <P style={rtl}>
+          أي سؤال عن البيانات أو عن الشروط، كلمنا على واتساب. ده رقم الدعم الرسمي، وهو نفس الرقم اللي التطبيق بيستخدمه.
+        </P>
+        {/* الرقم لازم يفتح واتساب بدوسة. رقم مكتوب لوحده بيتنسخ غلط.
+            مفيش إيميل شخصي على صفحة عامة: التواصل من هنا بس. */}
         <Btn
           label={`واتساب ${SUPPORT_NUMBER}`}
           kind="secondary"
           onPress={() => Linking.openURL(supportWhatsappLink()).catch(() => {})}
         />
-        <Text
-          selectable
-          style={{ writingDirection: 'ltr', textAlign: 'right', fontSize: 16, fontWeight: '600', color: color.ink }}>
-          abdallah333355577@gmail.com
-        </Text>
         <Divider />
         <Btn label={other.label} kind="ghost" onPress={() => router.replace(other.href)} />
       </Card>
