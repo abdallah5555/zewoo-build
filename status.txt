@@ -1,0 +1,78 @@
+job_status=success
+sha=318bf8b1896dc792c23334aa8475aef964c8e0e3
+at=2026-12-21T09:53:45Z
+--- steps ---
+{
+  "version_guard": {
+    "outputs": {},
+    "outcome": "success",
+    "conclusion": "success"
+  },
+  "install": {
+    "outputs": {},
+    "outcome": "success",
+    "conclusion": "success"
+  },
+  "tsc": {
+    "outputs": {},
+    "outcome": "success",
+    "conclusion": "success"
+  },
+  "keystore": {
+    "outputs": {},
+    "outcome": "success",
+    "conclusion": "success"
+  },
+  "prebuild": {
+    "outputs": {},
+    "outcome": "success",
+    "conclusion": "success"
+  },
+  "gradle": {
+    "outputs": {},
+    "outcome": "success",
+    "conclusion": "success"
+  },
+  "sign": {
+    "outputs": {},
+    "outcome": "success",
+    "conclusion": "success"
+  },
+  "pub_private": {
+    "outputs": {},
+    "outcome": "success",
+    "conclusion": "success"
+  }
+}
+--- tsc.log (tail) ---
+
+> delivery@0.4.130 typecheck
+> tsc --noEmit
+
+--- guard.log (tail) ---
+app.json in the built tree: version=0.4.38 versionCode=47
+last release: version=0.4.37 versionCode=46
+ok: the version in app.json is newer than the last release
+--- prebuild.log (tail) ---
+Node.js (v20.20.2) is outdated and unsupported. Please update to a newer Node.js LTS version (required: >=22.13.0)
+Go to: https://nodejs.org/en/download
+
+- Creating native directory (./android)
+✔ Created native directory
+- Updating package.json
+✔ Updated package.json
+- Running prebuild
+» android: userInterfaceStyle: Install expo-system-ui in your project to enable this feature.
+- Running prebuild
+✔ Finished prebuild
+--- step seconds ---
+guard_start: 0s (start)
+install: 27s
+tsc: 8s
+keystore: 0s
+prebuild: 5s
+gradle: 1435s
+sign: 2s
+pub_private: 20s
+pub_public: 8s
+--- total so far: 1505s ---
