@@ -1,5 +1,6 @@
 import { currentLang } from './format';
 import { isDroppedConnection } from './messages';
+import { SUPPORT_NUMBER } from './whatsapp';
 
 /** Turns Supabase auth errors into something a person can read. */
 function say(en: string, ar: string): string {
@@ -44,8 +45,8 @@ export function readableAuthError(error: unknown): string {
   // ليه طريق يوصله من غير ما السؤال ده يبقى أداة يتجسس بيها على الناس.
   if (message.includes('invalid login credentials')) {
     return say(
-      'That number is not registered, or the password is wrong. If you had an account and deleted it, contact us on 01110663570.',
-      'الرقم ده مش مسجل عندنا أو كلمة المرور غلط. لو انت كنت مسجل قبل كده ومسحت حسابك، كلّمنا على ٠١١١٠٦٦٣٥٧٠.',
+      `That number is not registered, or the password is wrong. If you had an account and deleted it, contact us on ${SUPPORT_NUMBER}.`,
+      `الرقم ده مش مسجل عندنا أو كلمة المرور غلط. لو انت كنت مسجل قبل كده ومسحت حسابك، كلّمنا على ${SUPPORT_NUMBER}.`,
     );
   }
   if (message.includes('email not confirmed')) return say('This email is not confirmed yet.', 'الإيميل ده لسه ما اتأكدش. افتح اللينك اللي بعتناه.');

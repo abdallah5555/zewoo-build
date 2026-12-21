@@ -1,4 +1,5 @@
 import { setFormatLang } from './format';
+import { SUPPORT_NUMBER } from './whatsapp';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import {
@@ -681,7 +682,7 @@ const en = {
   deleteAccountWithdraw: 'Cancel the request',
   deleteAccountWithdrawn: 'The request was cancelled.',
   deleteAccountDone: 'Recorded. The operations team will remove the account and its data.',
-  deleteAccountContact: 'Any question, call us on 01110663570.',
+  deleteAccountContact: `Any question, call us on ${SUPPORT_NUMBER}.`,
   deleteAccountNote: 'Note (optional)',
   deleteAccountNoteHint: 'Tell us why, if you want',
   deleteAccountKeepNote: 'Orders and money stay in the account records, because that is the accounting between the shop and the courier.',
@@ -1437,7 +1438,7 @@ const ar: Record<Key, string> = {
   deleteAccountWithdraw: 'إلغاء طلب الحذف',
   deleteAccountWithdrawn: 'طلب الحذف اتلغى.',
   deleteAccountDone: 'اتسجل. فريق التشغيل هيشيل الحساب وبياناتك.',
-  deleteAccountContact: 'لو عندك سؤال، كلمنا على 01110663570.',
+  deleteAccountContact: `لو عندك سؤال، كلمنا على ${SUPPORT_NUMBER}.`,
   deleteAccountNote: 'ملاحظة (اختياري)',
   deleteAccountNoteHint: 'لو حابب تقول لنا السبب',
   deleteAccountKeepNote: 'الأوردرات والفلوس بتفضل في سجلات الحساب، لأنها أساس المحاسبة بين المحل والمندوب.',

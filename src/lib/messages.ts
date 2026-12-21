@@ -1,4 +1,5 @@
 import { currentLang } from './format';
+import { SUPPORT_NUMBER } from './whatsapp';
 
 /**
  * The database raises short codes like ROUTE_TOO_LONG or SHOP_CLOSED_فرن.
@@ -112,7 +113,7 @@ const EN: Record<string, string> = {
   ALREADY_PICKED_UP: 'The courier already picked this up.',
   ALREADY_PICKED_UP_CANNOT_CANCEL: 'The courier has the order now, so it cannot be cancelled.',
   DELIVERY_FEE_LOCKED:
-    'This order is finished and the courier has already been paid for it, so a shop cannot be removed from here. Call us on 01110663570 and we will sort it out.',
+    `This order is finished and the courier has already been paid for it, so a shop cannot be removed from here. Call us on ${SUPPORT_NUMBER} and we will sort it out.`,
   ORDER_SHOP_NOT_FOUND: 'That part of the order no longer exists.',
   ORDER_NOT_FOUND: 'That order no longer exists.',
   PROFILE_EXISTS: 'This account already has a profile.',
@@ -300,7 +301,7 @@ const AR: Record<string, string> = {
   // الأوردر خلص وأجر المندوب اتسجل واتصرف: مش بنشيل محل من أوردر مقفول فلوسه
   // اتحركت. الزرار بيفضل يرفض، والرسالة بتقول للمحل يكلّم مين.
   DELIVERY_FEE_LOCKED:
-    'الأوردر ده خلص وأجر المندوب اتصرف عليه، فمش بنقدر نشيل منه محل من هنا. كلّمنا على 01110663570 وإحنا نظبطها.',
+    `الأوردر ده خلص وأجر المندوب اتصرف عليه، فمش بنقدر نشيل منه محل من هنا. كلّمنا على ${SUPPORT_NUMBER} وإحنا نظبطها.`,
   ORDER_SHOP_NOT_FOUND: 'الجزء ده من الأوردر مبقاش موجود.',
   ORDER_NOT_FOUND: 'الأوردر ده مبقاش موجود.',
   PROFILE_EXISTS: 'الحساب ده عنده بروفايل بالفعل.',

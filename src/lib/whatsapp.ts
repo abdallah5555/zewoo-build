@@ -9,11 +9,12 @@ import { env } from './env';
  * here and nothing else.
  */
 /**
- * رقم واتساب البيزنس اتشال من واتساب وهو على الـ API، فمش بيستقبل رسايل
- * دلوقتي. طول ما العلم ده false، أي حاجة بتقول للناس «كلّمنا» بتستخدم رقم
- * صاحب المشروع اللي شغال. أول ما الرقم يرجع، بدّل العلم لـ true وخلاص.
+ * رقم البيزنس (01501600192) رجع شغال على تطبيق WhatsApp Business عادي على
+ * تليفون صاحبه — قرار عبدالله ٢١ ديسمبر ٠٦:٤١. فهو رقم التواصل الرسمي، وكل
+ * حاجة بتقول للناس «كلّمنا» بتروح عليه. الرقم القديم (01110663570) بيتشال من
+ * أي واجهة للعميل.
  */
-export const BUSINESS_WHATSAPP_REACHABLE = false;
+export const BUSINESS_WHATSAPP_REACHABLE = true;
 export const BUSINESS_NUMBER = '01501600192';
 /** الرقم اللي بنقوله للناس يتواصلوا عليه دلوقتي. */
 export const SUPPORT_NUMBER = BUSINESS_WHATSAPP_REACHABLE ? BUSINESS_NUMBER : '01110663570';

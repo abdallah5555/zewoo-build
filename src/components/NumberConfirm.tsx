@@ -6,7 +6,7 @@ import { Btn, Card, Field, H2, Note, P } from './ui';
 import { useI18n } from '../lib/i18n';
 import { normalizePhone } from '../lib/phone';
 import { supabase } from '../lib/supabase';
-import { supportWhatsappLink, whatsappConfirmLink } from '../lib/whatsapp';
+import { SUPPORT_NUMBER, supportWhatsappLink, whatsappConfirmLink } from '../lib/whatsapp';
 import { readableDbError } from '../lib/messages';
 
 /**
@@ -167,7 +167,7 @@ export function NumberConfirm({
             // اختبار بتاع Meta، وده بيودّي العميل يبعت رسالة حقيقية لرقم أجنبي.
             <>
             <Note tone="warn">
-              تأكيد الرقم على واتساب لسه مش شغّال. لحد ما يشتغل، إدارة زيو دليفري بتأكد الرقم بنفسها، أو كلّمنا على 01110663570.
+              تأكيد الرقم على واتساب لسه مش شغّال. لحد ما يشتغل، إدارة زيو دليفري بتأكد الرقم بنفسها، أو كلّمنا على {SUPPORT_NUMBER}.
             </Note>
             <Btn
               label="كلّمنا على واتساب"
