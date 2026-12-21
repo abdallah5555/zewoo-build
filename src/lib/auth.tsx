@@ -110,8 +110,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [boot, setBoot] = useState<BootState>({ step: 'البداية', ms: 0, error: null });
   const [bootTry, setBootTry] = useState(0);
-  // المحاولة التانية بتتعمل مرة واحدة بس، عشان ما نلفّش في حلقة فتح.
-  const autoRetried = useRef(false);
+  // محاولات صامتة قبل ما نقول للشخص إن فيه مشكلة. كانت واحدة، وبقت تلاتة
+  // (قرار main ٢١ ديسمبر): أول اتصال بارد بيتوقف كتير، وشاشة «النت قطع» على
+  // أول فتح بتطفي التطبيق عند ناس النت عندها بطيء بس شغال.
+  const autoRetries = useRef(0);
   const loadedFor = useRef<string | null>(null);
 
   const loadProfile = useCallback(async (userId: string): Promise<Profile | null> => {
@@ -186,14 +188,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         if (!active) return;
+        autoRetries.current = 0;
         setBoot({ step: 'خلص', ms: Date.now() - started, error: null });
         setLoading(false);
       } catch (problem) {
         if (!active) return;
         // محاولة تانية لوحدها قبل ما نقول للشخص إن فيه مشكلة: أغلب الوقفات
         // أول اتصال بارد. الشاشة بتفضل «بنفتح التطبيق…» في الوقت ده.
-        if (!autoRetried.current) {
-          autoRetried.current = true;
+        if (autoRetries.current < 3) {
+          autoRetries.current += 1;
           setTimeout(() => {
             if (active) setBootTry((n) => n + 1);
           }, 1200);
