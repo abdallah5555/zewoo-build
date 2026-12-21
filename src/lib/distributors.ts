@@ -107,9 +107,17 @@ export async function claimDistributorCode(code: string): Promise<{ distributor_
   return (data ?? { distributor_id: null }) as { distributor_id: string | null };
 }
 
-export async function distributorMyPanel(): Promise<DistributorPanel> {
+/**
+ * `null` معناها «الحساب ده مش موزّع» — حالة عادية، مش خطأ. الدالة في الداتابيز
+ * بترمي `NOT_A_DISTRIBUTOR`، وكانت الشاشة بتعرضها كباند أحمر «حصلت مشكلة»
+ * فوق كارت «الشاشة دي للموزّعين بس» — رسالتين متناقضتين على نفس الشاشة.
+ */
+export async function distributorMyPanel(): Promise<DistributorPanel | null> {
   const { data, error } = await supabase.rpc('distributor_my_panel');
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (/NOT_A_DISTRIBUTOR/.test(error.message)) return null;
+    throw new Error(error.message);
+  }
   return data as DistributorPanel;
 }
 
