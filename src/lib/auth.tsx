@@ -126,7 +126,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // فبنقراه من هناك وبنسيب الشاشة تاخد الباقي من نفس الرد (0390).
         // أي فشل هنا بيرجع للقراية القديمة — البوابة ما تتقفلش على حد.
         try {
-          const feed = await homeFeed();
+          // البروفايل بس هو المطلوب هنا، مش المنيو. `products: false` بيقص
+          // الرد من ٥٦ كيلوبايت لـ١٤، والنداء ده بيحصل على كل فتح صفحة.
+          const feed = await homeFeed({ products: false });
           if (feed.profile && feed.profile.id === userId) return feed.profile as unknown as Profile;
         } catch {
           // بيكمّل على القراية العادية تحت.
