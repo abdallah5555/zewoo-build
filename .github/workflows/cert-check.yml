@@ -66,6 +66,19 @@ jobs:
             find android -name "strings.xml" 2>/dev/null | head -5 | tee -a "$OUT"
           fi
           say "--- certs/ after prebuild:"; ls -l certs/ 2>&1 | tee -a "$OUT"
+          # التجربة الحقيقية: هل غياب السطر سببه إن بلجن expo-updates مش في
+          # `plugins`؟ نضيفه ونعيد prebuild من نضيف ونشوف strings.xml.
+          say "--- second prebuild with expo-updates in plugins:"
+          node -e 'const fs=require("fs");const j=JSON.parse(fs.readFileSync("app.json","utf8"));const pl=j.expo.plugins||[];if(!pl.some(x=>(Array.isArray(x)?x[0]:x)==="expo-updates"))pl.push("expo-updates");j.expo.plugins=pl;fs.writeFileSync("app.json",JSON.stringify(j,null,2));console.log("plugins now:",JSON.stringify(pl.map(x=>Array.isArray(x)?x[0]:x)));'
+          rm -rf android
+          npx expo prebuild --platform android --no-install > /tmp/pb2.log 2>&1
+          say "second prebuild exit=$?"
+          if [ -f android/app/src/main/res/values/strings.xml ]; then
+            say "cert resource count after adding the plugin: $(grep -c expo_updates_code_signing_certificate android/app/src/main/res/values/strings.xml)"
+            grep -o 'name="expo_updates[^"]*"' android/app/src/main/res/values/strings.xml | tee -a "$OUT"
+          else
+            say "still no strings.xml"; tail -8 /tmp/pb2.log | tee -a "$OUT"
+          fi
       - name: publish the findings to a branch
         if: always()
         run: |
