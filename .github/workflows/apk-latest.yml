@@ -1,0 +1,59 @@
+name: apk-latest
+# لينك التحميل الثابت: تاج `apk-latest` في المستودع ده بيتحدّث على آخر نسخة
+# منشورة، فالرابط دايمًا:
+#   https://github.com/abdallah5555/zewoo-build/releases/download/apk-latest/zewoo.apk
+#
+# ليه مش `releases/latest`: ده بيتعلق بأي إصدار، وممكن يفضل شهور على نسخة قديمة
+# (حصل فعلًا: كان بيفتح 0.4.36 وفي 0.4.37 منشور). التاج الثابت بيتحدّث بنيّة.
+#
+# مفيش بناء هنا ومفيش سر جديد: بينسخ أصول آخر إصدار موجود ويحطها على التاج
+# الثابت. البناء نفسه في android-apk.yml، وبيحدّث التاج ده كمان في آخره.
+on:
+  workflow_dispatch:
+  # زرار يدوي بدون توكن: كتابة وقت في الملف ده بتشغّل الخطوة مرة واحدة.
+  push:
+    paths:
+      - '.ci/apk-latest'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-latest
+  cancel-in-progress: false
+
+jobs:
+  point:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: أحدث إصدار منشور → apk-latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # آخر إصدار بالرقم، مش بالتاريخ: 0.4.9 قبل 0.4.10.
+          NEWEST=$(gh release list --limit 100 --json tagName \
+            --jq '[.[].tagName|select(test("^apk-[0-9]+\\.[0-9]+\\.[0-9]+$"))|sub("^apk-";"")]|sort_by(split(".")|map(tonumber))|last // ""')
+          test -n "$NEWEST" || { echo "::error::مفيش أي إصدار apk-x.y.z منشور"; exit 1; }
+          echo "أحدث إصدار: $NEWEST"
+          rm -rf dist && mkdir dist
+          gh release download "apk-${NEWEST}" --pattern 'zewoo.apk' --dir dist
+          test -s dist/zewoo.apk || { echo "::error::zewoo.apk مش موجود في apk-${NEWEST}"; exit 1; }
+          BYTES=$(wc -c < dist/zewoo.apk)
+          SHA=$(sha256sum dist/zewoo.apk | cut -d' ' -f1)
+          test "$BYTES" -gt 1000000 || { echo "::error::الملف صغير بشكل مش طبيعي (${BYTES} بايت)"; exit 1; }
+          NOTES="آخر نسخة منشورة: ${NEWEST} — ${BYTES} بايت — sha256 ${SHA:0:16}.
+          التاج ده بيتحدّث مع كل إصدار. رقم النسخة الحقيقي في اسم التاج apk-${NEWEST}."
+          if gh release view apk-latest >/dev/null 2>&1; then
+            gh release upload apk-latest dist/zewoo.apk --clobber
+            gh release edit apk-latest --notes "$NOTES"
+          else
+            # مش بنعلّمها latest: هي مؤشر متحرك، وقايمة الإصدارات تفضل بالنسخ.
+            gh release create apk-latest --title "أحدث نسخة (مؤشر متحرك)" --notes "$NOTES"
+            gh release upload apk-latest dist/zewoo.apk
+          fi
+          SIZE=$(gh release view apk-latest --json assets --jq '[.assets[]|select(.name=="zewoo.apk")|.size]|first // 0')
+          echo "apk-latest → ${NEWEST} (${SIZE} بايت)"
+          test "${SIZE:-0}" -gt 1000000 || { echo "::error::apk-latest مش شايل الملف"; exit 1; }

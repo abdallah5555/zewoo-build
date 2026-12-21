@@ -260,47 +260,34 @@ jobs:
           ملف واحد، يتسطّب على طول من غير فك ضغط."
           echo "released zewoo-${VER}.apk under $TAG"
           echo "pub_private $(date -u +%s)" >> /tmp/times.txt
-      # نفس الملف بيتحط كمان على الريبو العام اللي بيخدم رابط التحميل للناس.
-      # اسم الأصل ثابت «zewoo.apk» والـrelease بيتم علّمه latest، فالرابط
-      # releases/latest/download/zewoo.apk بيفضل صح مع كل نسخة من غير تعديل.
-      # مفتاح خاص بالريبو العام، مش التوكن الافتراضي: GITHUB_TOKEN مش بيكتب
-      # على ريبو تاني.
-      - name: publish to the public download repo
-        id: pub_public
+      # لينك التحميل الثابت: تاج `apk-latest` بيتحدّث على النسخة اللي لسه
+      # اتنشرت. `releases/latest` مش مضمون — بيتعلق بأي إصدار وممكن يفضل على
+      # نسخة قديمة (حصل: كان بيفتح 0.4.36 وفي 0.4.37 منشور).
+      # النشر على ريبو تاني (zewoo-app) اتقفل بقرار main ٧:٥٣: ريبو واحد،
+      # خط إصدار واحد، ومفيش سر جديد. كان بيتخطى نفسه بهدوء لما السر مش موجود
+      # وفضل يوري نسخة من ١٦ ديسمبر.
+      - name: point the stable download link at this build
         env:
-          PUBLIC_RELEASE_TOKEN: ${{ secrets.PUBLIC_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          if [ -z "${PUBLIC_RELEASE_TOKEN:-}" ]; then
-            echo "PUBLIC_RELEASE_TOKEN is not set in this repo — skipping the copy to zewoo-app."
-            echo "الـAPK اتنشر على المستودع ده (zewoo-build) وهو مستودع عام، فالملف قابل للتنزيل من الـrelease هنا."
-            echo "النسخة على zewoo-app مش هتتحدّث لحد ما التوكن يتحط في أسرار المستودع ده."
-            echo "pub_public skipped $(date -u +%s)" >> /tmp/times.txt
-            exit 0
-          fi
-          export GH_TOKEN="$PUBLIC_RELEASE_TOKEN"
           VER=$(node -p "require('./app.json').expo.version")
-          TAG="apk-${VER}"
-          SRC=android/app/build/outputs/apk/release/zewoo.apk
-          test -f "$SRC"
-          cp "$SRC" zewoo.apk
-          # مسودة → رفع → تأكيد إن الملف موجود → بعد كده بس تنشر وتبقى latest.
-          # كده مفيش لحظة يكون فيها latest إصدار فاضي (404 على الرابط الدائم).
-          # نفس القاعدة على الريبو العام: نسخة موجودة = فشل، مش استبدال.
-          if gh release view "$TAG" -R abdallah5555/zewoo-app >/dev/null 2>&1; then
-            echo "::error::$TAG موجود بالفعل على الريبو العام — مش بنستبدل نسخة منشورة."
-            exit 1
+          test -s zewoo.apk
+          BYTES=$(wc -c < zewoo.apk)
+          SHA=$(sha256sum zewoo.apk | cut -d' ' -f1)
+          NOTES="آخر نسخة منشورة: ${VER} — ${BYTES} بايت — sha256 ${SHA:0:16}.
+          التاج ده بيتحدّث مع كل إصدار. رقم النسخة الحقيقي في اسم التاج apk-${VER}."
+          if gh release view apk-latest >/dev/null 2>&1; then
+            gh release upload apk-latest zewoo.apk --clobber
+            gh release edit apk-latest --notes "$NOTES"
+          else
+            # مش بنعلّمها latest: هي مؤشر متحرك، وقايمة الإصدارات تفضل بالنسخ.
+            gh release create apk-latest --title "أحدث نسخة (مؤشر متحرك)" --notes "$NOTES"
+            gh release upload apk-latest zewoo.apk
           fi
-          gh release create "$TAG" -R abdallah5555/zewoo-app --draft --title "زيو دليفري ${VER}" --notes "أحدث نسخة من التطبيق."
-          gh release upload "$TAG" zewoo.apk -R abdallah5555/zewoo-app
-          ASSET_SIZE=$(gh release view "$TAG" -R abdallah5555/zewoo-app --json assets --jq '[.assets[]|select(.name=="zewoo.apk")|.size]|first // 0')
-          if [ "${ASSET_SIZE:-0}" -lt 1000000 ]; then
-            echo "zewoo.apk مش موجود على $TAG (size=${ASSET_SIZE:-0}) — الإصدار هيفضل مسودة ومش هيبقى latest" >&2
-            exit 1
-          fi
-          # علّمها latest عشان releases/latest/download/zewoo.apk تشاور عليها — بعد ما الملف اتأكد.
-          gh release edit "$TAG" -R abdallah5555/zewoo-app --draft=false --latest
-          echo "published zewoo.apk (${ASSET_SIZE} bytes) to the public repo under $TAG"
+          SIZE=$(gh release view apk-latest --json assets --jq '[.assets[]|select(.name=="zewoo.apk")|.size]|first // 0')
+          echo "apk-latest → ${VER} (${SIZE} بايت)"
+          test "${SIZE:-0}" -gt 1000000 || { echo "::error::apk-latest مش شايل الملف"; exit 1; }
           echo "pub_public $(date -u +%s)" >> /tmp/times.txt
 
       # بدون الخطوة دي كل فشل في البناء بيبقى بلا سبب مقروء: الوركفلو ده مش
