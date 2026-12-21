@@ -37,7 +37,10 @@ export default function ShopScreen() {
   const [loading, setLoading] = useState(true);
   // الجلسة لازم تبقى جاهزة قبل أي قراية: الرابط اللي بيتفتح قبل ما الـauth
   // يستقر بيرجع صفر صفوف، والشاشة كانت تقول «المحل مش متاح» وهو موجود.
-  const { loading: authLoading } = useAuth();
+  // بس الجلسة، مش بيانات الحساب: `loading` بيقفل بعد ما البروفايل يوصل،
+  // والبروفايل بيتبني من نداء `home_feed` الكامل (حوالي ثانية). صفحة المحل
+  // مش محتاجة البروفايل، فبتستنى الجلسة بس وتبدأ قراية المحل على طول.
+  const { loading: authLoading, session } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [ownShop, setOwnShop] = useState(false);
   const [verified, setVerified] = useState(false);
@@ -61,7 +64,7 @@ export default function ShopScreen() {
   const load = useCallback(async () => {
     if (!id) return;
     // لسه بنجهّز الجلسة: استنى، ما تقراش وما تقولش «مش متاح».
-    if (authLoading) return;
+    if (authLoading && !session) return;
     try {
       setError(null);
       let [loadedShop, loadedProducts] = await Promise.all([getShop(id), listProducts(id)]);
@@ -126,7 +129,7 @@ export default function ShopScreen() {
     } finally {
       setLoading(false);
     }
-  }, [id, authLoading]);
+  }, [id, authLoading, session]);
 
   useFocusEffect(
     useCallback(() => {
@@ -134,7 +137,7 @@ export default function ShopScreen() {
     }, [load]),
   );
 
-  if (authLoading || loading) return <Loading />;
+  if ((authLoading && !session) || loading) return <Loading />;
   if (!shop) {
     return (
       <Screen header={<AppBar onBack={() => router.back()} />}>
