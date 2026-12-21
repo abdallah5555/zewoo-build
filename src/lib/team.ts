@@ -7,6 +7,8 @@ export type TeamItem = {
   owner: string | null;
   status: 'active' | 'waiting' | 'done';
   result: string | null;
+  /** الدليل: كوميت أو رقم نشر أو رقم مقاس. الحالة من غيره مش مقبولة. */
+  evidence: string | null;
   updated_at: string;
 };
 

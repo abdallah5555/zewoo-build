@@ -89,6 +89,11 @@ export default function AdminTeam() {
               <Text style={{ color: color.muted, marginTop: 4 }}>
                 {`${item.owner ?? 'من غير مسؤول'} · آخر تحديث ${whenLabel(item.updated_at)}`}
               </Text>
+              {/* القاعدة (٢١ ديسمبر): الحالة تتحدد من دليل مش من نية. الدليل
+                  ظاهر على الكارت نفسه، مش مستخبي جوه التفاصيل. */}
+              <Text style={{ color: color.ink, marginTop: 4, fontSize: 12, lineHeight: 18 }}>
+                {`الدليل: ${item.evidence ?? 'مفيش دليل مسجل — الحالة مش مؤكدة'}`}
+              </Text>
               {!open ? <Text style={{ color: color.primaryDark, marginTop: 6 }}>اعرض النتيجة</Text> : null}
             </Tap>
 
