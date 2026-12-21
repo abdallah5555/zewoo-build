@@ -135,6 +135,14 @@ export default function CourierBasketScreen() {
     }
   }, [id]);
 
+  // المشوار بيتقفل على الشاشة دي نفسها: لحظة التسليم الحالة بتتغيّر والقراية
+  // اللي جت مع التحميل كانت قبلها، فأرقام اليوم كانت بتفضل صفر. بنقراها تاني
+  // أول ما الحالة تبقى «اتسلّم».
+  useEffect(() => {
+    if (basket?.status !== 'delivered' || day) return;
+    courierDay().then(setDay).catch(() => undefined);
+  }, [basket?.status, day]);
+
   // The chat is the one panel the order's own refresh does not cover, so it gets
   // its own subscription: a message from the customer shows up without a reload.
   useEffect(() => {
