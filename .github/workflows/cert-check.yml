@@ -1,14 +1,16 @@
 name: cert-check
 # تشخيص واحد: الشهادة بتوصل لـprebuild ولا لأ؟
 #
-# البناء الأخير (0.4.38) نجح وفيه `expo_runtime_version` في resources.arsc،
-# بس مفيهوش `expo_updates_code_signing_certificate`، و`assets/app.config` جوه
+# البناء الأخير (0.4.38) نجح وفيه `expo_runtime_version` في resources.arsc، بس
+# مفيهوش `expo_updates_code_signing_certificate`، و`assets/app.config` جوه
 # الـAPK مفيهوش `codeSigningCertificate` خالص. يعني الإعداد راح لـprebuild من
 # غير الشهادة، والشرط `test -s certs/certificate.pem` في خطوة الأسرار بيعدي.
-# الوركفلو ده بيعيد نفس الخطوات من غير gradle (دقيقة بدل ٢٤) وبيطبع الحقيقة.
 #
-# الشهادة عامة بطبيعتها — مكانها الطبيعي جوه الـAPK — فطباعة أول سطر منها
-# (العنوان بس) مش كشف لسر. المفتاح الخاص مش بيتمس هنا خالص.
+# من غير توكن GitHub مفيش وصول للوج، فالمخرج بيتكتب على فرع `cert-check-status`
+# زي ما البناء بيعمل في `build-status`.
+#
+# الشهادة عامة بطبيعتها — مكانها الطبيعي جوه الـAPK — فطباعة أول وآخر سطر منها
+# (العنوانين بس) مش كشف لسر. المفتاح الخاص مش بيتمس هنا خالص.
 on:
   workflow_dispatch:
   push:
@@ -18,6 +20,8 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,33 +30,50 @@ jobs:
           cache: npm
       - name: install
         run: npm ci --no-audit --no-fund
-      - name: materialise the certificate exactly like the apk build
+      - name: diagnose
         env:
           CERTIFICATE_PEM_B64: ${{ secrets.CERTIFICATE_PEM_B64 }}
         run: |
-          set -euo pipefail
-          test -n "${CERTIFICATE_PEM_B64:-}" || { echo "::error::CERTIFICATE_PEM_B64 is missing"; exit 1; }
+          set +e
+          OUT=/tmp/out.txt
+          : > "$OUT"
+          say() { echo "$@" | tee -a "$OUT"; }
+          say "sha=${GITHUB_SHA}"
+          say "at=$(date -u +%FT%TZ)"
+          say "--- CERTIFICATE_PEM_B64 present: $([ -n "${CERTIFICATE_PEM_B64:-}" ] && echo yes || echo no)"
           mkdir -p certs
-          printf '%s' "$CERTIFICATE_PEM_B64" | base64 -d > certs/certificate.pem
-          echo "--- ls -l certs/"; ls -l certs/
-          echo "--- first line of the pem:"; head -1 certs/certificate.pem
-          echo "--- last line of the pem:"; tail -1 certs/certificate.pem
-          echo "--- byte size:"; wc -c < certs/certificate.pem
-      - name: what does app.config.js return
+          printf '%s' "${CERTIFICATE_PEM_B64:-}" | base64 -d > certs/certificate.pem
+          say "--- ls -l certs/"; ls -l certs/ 2>&1 | tee -a "$OUT"
+          say "--- pem first line: $(head -1 certs/certificate.pem 2>&1)"
+          say "--- pem last line: $(tail -1 certs/certificate.pem 2>&1)"
+          say "--- pem bytes: $(wc -c < certs/certificate.pem 2>&1)"
+          say "--- node can see it: $(node -e 'console.log(require("fs").existsSync("certs/certificate.pem"), require("fs").readFileSync("certs/certificate.pem","utf8").includes("BEGIN CERTIFICATE"))' 2>&1)"
+          say "--- expo config --type prebuild:"
+          npx expo config --type prebuild --json > /tmp/cfg.json 2>/tmp/cfg.err
+          say "exit=$?"
+          say "stderr: $(tail -5 /tmp/cfg.err 2>&1)"
+          node -e 'const c=require("/tmp/cfg.json"); const u=c.updates||{}; console.log(JSON.stringify({keys:Object.keys(u), codeSigningCertificate:u.codeSigningCertificate, codeSigningMetadata:u.codeSigningMetadata, enabled:u.enabled, runtimeVersion:c.runtimeVersion}, null, 1));' 2>&1 | tee -a "$OUT"
+          say "--- prebuild:"
+          npx expo prebuild --platform android --no-install > /tmp/pb.log 2>&1
+          say "prebuild exit=$?"
+          tail -15 /tmp/pb.log | tee -a "$OUT"
+          say "--- strings.xml:"
+          if [ -f android/app/src/main/res/values/strings.xml ]; then
+            say "cert resource count: $(grep -c expo_updates_code_signing_certificate android/app/src/main/res/values/strings.xml)"
+            grep -o 'name="expo_updates[^"]*"' android/app/src/main/res/values/strings.xml | tee -a "$OUT"
+          else
+            say "no strings.xml generated"
+            find android -name "strings.xml" 2>/dev/null | head -5 | tee -a "$OUT"
+          fi
+          say "--- certs/ after prebuild:"; ls -l certs/ 2>&1 | tee -a "$OUT"
+      - name: publish the findings to a branch
+        if: always()
         run: |
           set -euo pipefail
-          echo "--- updates block as Expo resolves it:"
-          npx expo config --type prebuild --json > /tmp/cfg.json
-          node -e 'const c=require("/tmp/cfg.json"); const u=c.updates||{}; console.log(JSON.stringify({keys:Object.keys(u), codeSigningCertificate:u.codeSigningCertificate, codeSigningMetadata:u.codeSigningMetadata, enabled:u.enabled, url:u.url, runtimeVersion:c.runtimeVersion}, null, 1));'
-      - name: prebuild and look inside the generated strings
-        run: |
-          set -o pipefail
-          npx expo prebuild --platform android --no-install 2>&1 | tail -20
-          echo "--- strings.xml that carries the code-signing certificate:"
-          if [ -f android/app/src/main/res/values/strings.xml ]; then
-            grep -c "expo_updates_code_signing_certificate" android/app/src/main/res/values/strings.xml || true
-            grep -o 'name="expo_updates[^"]*"' android/app/src/main/res/values/strings.xml | head -10
-          else
-            echo "no strings.xml generated"
-          fi
-          echo "--- certs/ still there after prebuild?"; ls -l certs/ || true
+          git config user.name zewoo
+          git config user.email zewoo@local
+          git checkout -q -B cert-check-status
+          cp /tmp/out.txt .
+          git add out.txt
+          git commit -q -m "cert-check ${GITHUB_SHA}" || true
+          git push -q -f origin cert-check-status
