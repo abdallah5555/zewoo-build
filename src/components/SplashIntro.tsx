@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Image, Platform, StyleSheet, View } from 'react-native';
 
 import { color } from '../design/tokens';
 import { reportSplashBoot } from '../lib/errorReport';
@@ -22,7 +22,16 @@ import { Text } from './Text';
  *   مُقدَّر لو رجع تاني.
  */
 
-const TOTAL_MS = 2400;
+/**
+ * على الويب السبلايش بيتشال أول ما الإطار يترسم.
+ *
+ * السبب: قياس من متصفح نضيف على ٣٩٠ طلّع السبلايش بيقعد ٣.٢–٥.٩ ثانية، وده أول
+ * انطباع عن التطبيق. جزء كبير منه كان الـ٢.٤ ثانية الثابتة دي (أنيميشن + صوت)،
+ * وموقع مش محتاج يتفرّج على أنيميشن كل مرة يفتح فيها اللينك. الموبايل بيفضل
+ * زي ما هو.
+ */
+const IS_WEB = Platform.OS === 'web';
+const TOTAL_MS = IS_WEB ? 350 : 2400;
 const SOUND_MS = 1455;
 const RELEASE_MS = SOUND_MS + 400;
 
@@ -71,7 +80,8 @@ export function SplashIntro({ onDone }: { onDone: () => void }) {
     };
 
     // الصوت: مرة واحدة في التشغيلة، في try/catch ومش بنستنى نتيجته.
-    if (!soundStarted) {
+    // على الويب مفيش صوت: المتصفح بيمنعه قبل أي تفاعل، ومحاولته بتأخّر الفتح.
+    if (!IS_WEB && !soundStarted) {
       soundStarted = true;
       (async () => {
         try {
