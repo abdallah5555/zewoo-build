@@ -30,7 +30,7 @@ import { homeEmptyState } from '../../src/lib/customerState';
 import { color, radius, shadow, space, type as T } from '../../src/design/tokens';
 import { Text } from '../../src/components/Text';
 import type { Product, Shop, Zone } from '../../src/lib/shops';
-import { homeFeed } from '../../src/lib/homeFeed';
+import { cachedHomeFeed, homeFeed } from '../../src/lib/homeFeed';
 
 export default function CustomerHome() {
   const { session, profile, signOut } = useAuth();
@@ -74,7 +74,10 @@ export default function CustomerHome() {
   const load = useCallback(async () => {
     try {
       setError(null);
-      const feed = await homeFeed();
+      // البوابة (auth) بقت بتطلب نفس النداء ده وبتسيب البروفايل منه، فالرد
+      // الطازة موجود في الكاش: الشاشة بترسم من غير رحلة تانية. لو الكاش قديم
+      // أو مش موجود، بنطلب عادي.
+      const feed = cachedHomeFeed(session?.user?.id ?? null) ?? (await homeFeed());
       setZone(feed.zone);
       setShops(feed.shops);
       setProducts(feed.products);
@@ -97,7 +100,7 @@ export default function CustomerHome() {
     } finally {
       setLoading(false);
     }
-  }, [setAddress]);
+  }, [setAddress, session?.user?.id]);
 
   useFocusEffect(
     useCallback(() => {

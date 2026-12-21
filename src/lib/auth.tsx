@@ -16,6 +16,7 @@ import { getRemember, setRemember } from './remember';
 import type { RoleId, SignupRole } from './roles';
 import { clearStoredBasket } from './basket';
 import { supabase } from './supabase';
+import { homeFeed } from './homeFeed';
 
 export type Profile = {
   id: string;
@@ -118,6 +119,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // وكل واحدة كانت رحلة شبكة كاملة لنفس الصف. بنشارك النداء وهو طاير.
     const next = await shared(`profile:${userId}`, () =>
       firstReadWithRetry(async () => {
+        // البوابة والشاشة الرئيسية كانوا رحلتين متسلسلتين: البروفايل الأول،
+        // وبعده بيانات الصفحة. النداء `home_feed` بقى بيرجّع البروفايل كمان،
+        // فبنقراه من هناك وبنسيب الشاشة تاخد الباقي من نفس الرد (0390).
+        // أي فشل هنا بيرجع للقراية القديمة — البوابة ما تتقفلش على حد.
+        try {
+          const feed = await homeFeed();
+          if (feed.profile && feed.profile.id === userId) return feed.profile as unknown as Profile;
+        } catch {
+          // بيكمّل على القراية العادية تحت.
+        }
         const { data, error } = await supabase
           .from('profiles')
           .select(PROFILE_COLUMNS)

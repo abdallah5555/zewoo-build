@@ -5,7 +5,22 @@ import type { SavedAddress } from './addresses';
 /** الأوردر الشغال: أقل حاجة الشاشة الرئيسية بتعرضها. */
 export type LiveOrder = { id: string; code: string | null; status: string };
 
+/**
+ * صف البروفايل زي ما البوابة بتقراه (`PROFILE_COLUMNS` في auth.tsx).
+ * مكتوب هنا بالشكل بس، عشان ما يبقاش فيه استيراد دائري بين الملفين.
+ */
+export type FeedProfile = {
+  id: string;
+  role: string;
+  full_name: string | null;
+  phone: string | null;
+  number_confirmed: boolean;
+  also_customer: boolean;
+  distributor_id?: string | null;
+};
+
 export type HomeFeed = {
+  profile: FeedProfile | null;
   zone: Zone | null;
   shops: Shop[];
   products: Product[];
@@ -17,6 +32,7 @@ export type HomeFeed = {
 };
 
 type RawFeed = {
+  profile?: FeedProfile | null;
   zone?: Zone | null;
   shops?: Shop[] | null;
   products?: Product[] | null;
@@ -50,7 +66,8 @@ export async function homeFeed(options: { products?: boolean } = {}): Promise<Ho
     // القيمة `null` معناها «مش عارف» مش «مقفول» — بتتشال زي ما الدالة القديمة بتعمل.
     .filter(([, value]) => value === true || value === false)
     .map(([id, value]) => [id, value === true]);
-  return {
+  const feed: HomeFeed = {
+    profile: raw.profile ?? null,
     zone: raw.zone ?? null,
     shops: raw.shops ?? [],
     products: raw.products ?? [],
@@ -60,4 +77,25 @@ export async function homeFeed(options: { products?: boolean } = {}): Promise<Ho
     addresses: raw.addresses ?? [],
     live_order: raw.live_order ?? null,
   };
+  // البوابة بتقرا البروفايل من النداء ده، والشاشة الرئيسية بتقرا الباقي من
+  // نفس الرد. الكاش قصير (ثواني) وبمستخدم محدّد: لو حساب تاني دخل، ما ياخدش
+  // بيانات حساب قبله.
+  cache = { at: Date.now(), userId: feed.profile?.id ?? null, feed };
+  return feed;
+}
+
+let cache: { at: number; userId: string | null; feed: HomeFeed } | null = null;
+
+/**
+ * آخر رد من `home_feed` لو لسه طازة، لنفس المستخدم.
+ *
+ * الهدف: البوابة تطلب النداء مرة واحدة، والشاشة الرئيسية ترسم من نفس الرد
+ * بدل رحلة تانية. لو الرد قديم أو لحساب تاني، بنرجّع null واللي بيطلب
+ * بينادي من جديد — يعني ما فيش بيانات قديمة بتتعرض.
+ */
+export function cachedHomeFeed(userId: string | null, maxAgeMs = 15000): HomeFeed | null {
+  if (!cache) return null;
+  if (Date.now() - cache.at > maxAgeMs) return null;
+  if ((cache.userId ?? null) !== (userId ?? null)) return null;
+  return cache.feed;
 }
