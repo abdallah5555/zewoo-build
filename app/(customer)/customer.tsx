@@ -367,7 +367,12 @@ export default function CustomerHome() {
 
       <HelpLink slug="customer-how-order" text="مش عارف تطلب إزاي؟" />
 
+      {/* الصفين دول كانوا تحت بعض من غير عنوان، و«الكل» و«أكل بيتي» متكررين
+          فيهم، فكانوا بيبانوا قايمة واحدة بايظة. لكل صف عنوان بيقول هو بيفلتر
+          إيه: الأقسام (قايمة المحلات) ولا «من البيت» (المطابخ والحاجات). */}
       {categories.length > 0 ? (
+        <>
+        <Text style={[T.small, text, { color: color.muted, fontWeight: '700' }]}>الأقسام</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.chips, row]}>
           <Chip label="الكل" active={category === null} onPress={() => setCategory(null)} />
           {categories.map((name) => (
@@ -379,6 +384,7 @@ export default function CustomerHome() {
             />
           ))}
         </ScrollView>
+        </>
       ) : null}
 
       {error ? <Note tone="danger">{error}</Note> : null}
@@ -386,11 +392,14 @@ export default function CustomerHome() {
       <NudgeCard role="customer" />
 
       {homeKitchens.length > 0 || homeGoods.length > 0 ? (
+        <>
+        <Text style={[T.small, text, { color: color.muted, fontWeight: '700' }]}>من البيت</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingVertical: 2 }}>
           <Chip label="الكل" active={homeFilter === 'all'} onPress={() => setHomeFilter('all')} />
           <Chip label="أكل بيتي" active={homeFilter === 'home_kitchen'} onPress={() => setHomeFilter('home_kitchen')} />
           <Chip label="حاجات من البيت" active={homeFilter === 'home_goods'} onPress={() => setHomeFilter('home_goods')} />
         </ScrollView>
+        </>
       ) : null}
 
       {homeFilter !== 'home_goods' && homeKitchens.length > 0 ? (
