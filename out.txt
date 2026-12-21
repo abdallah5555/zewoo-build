@@ -1,0 +1,65 @@
+sha=1a2acd0d6bd5b68d6a15eb71c20ce0901bada7f9
+at=2026-12-21T10:14:46Z
+--- CERTIFICATE_PEM_B64 present: yes
+--- ls -l certs/
+total 4
+-rw-r--r-- 1 runner runner 1212 Dec 21 10:14 certificate.pem
+--- pem first line: -----BEGIN CERTIFICATE-----
+--- pem last line: -----END CERTIFICATE-----
+--- pem bytes: 1212
+--- node can see it: true true
+--- expo config --type prebuild:
+exit=0
+stderr: Node.js (v20.20.2) is outdated and unsupported. Please update to a newer Node.js LTS version (required: >=22.13.0)
+Go to: https://nodejs.org/en/download
+{
+ "keys": [
+  "url",
+  "enabled",
+  "checkAutomatically",
+  "fallbackToCacheTimeout",
+  "codeSigningCertificate",
+  "codeSigningMetadata"
+ ],
+ "codeSigningCertificate": "./certs/certificate.pem",
+ "codeSigningMetadata": {
+  "alg": "rsa-v1_5-sha256",
+  "keyid": "main"
+ },
+ "enabled": true,
+ "runtimeVersion": "1"
+}
+--- prebuild:
+prebuild exit=0
+Node.js (v20.20.2) is outdated and unsupported. Please update to a newer Node.js LTS version (required: >=22.13.0)
+Go to: https://nodejs.org/en/download
+
+- Creating native directory (./android)
+✔ Created native directory
+- Updating package.json
+✔ Updated package.json
+- Running prebuild
+» android: userInterfaceStyle: Install expo-system-ui in your project to enable this feature.
+- Running prebuild
+✔ Finished prebuild
+--- strings.xml:
+cert resource count: 0
+--- certs/ after prebuild:
+total 4
+-rw-r--r-- 1 runner runner 1212 Dec 21 10:14 certificate.pem
+--- how does expo-updates 58 embed the certificate:
+node_modules/expo-updates/ios/EXUpdates/CodeSigning/CertificateChain.swift
+node_modules/expo-updates/ios/EXUpdates/CodeSigning/CodeSigningConfiguration.swift
+node_modules/expo-updates/ios/EXUpdates/UpdatesConfig.swift
+node_modules/expo-updates/cli/build/configureCodeSigningAsync.js.map
+node_modules/expo-updates/cli/build/configureCodeSigningAsync.js
+node_modules/expo-updates/cli/src/configureCodeSigningAsync.ts
+node_modules/expo-updates/android/src/main/java/expo/modules/updates/codesigning/CodeSigningConfiguration.kt
+node_modules/expo-updates/android/src/main/java/expo/modules/updates/codesigning/CertificateChain.kt
+node_modules/expo-updates/android/src/main/java/expo/modules/updates/UpdatesConfiguration.kt
+--- strings.xml content (expo entries):
+name="expo_runtime_version"
+name="expo_splash_screen_resize_mode"
+--- second prebuild with expo-updates in plugins:
+second prebuild exit=0
+cert resource count after adding the plugin: 0
