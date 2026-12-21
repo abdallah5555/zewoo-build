@@ -7,7 +7,18 @@ import { Text } from '../../src/components/Text';
 import { color } from '../../src/design/tokens';
 import { egp } from '../../src/lib/format';
 import { readableDbError } from '../../src/lib/messages';
-import { distributorAddAssistant, distributorMyPanel, distributorTeamList, joinInviteText, joinLink, type DistributorPanel, type TeamMember } from '../../src/lib/distributors';
+import { distributorAddAssistant, distributorMyPanel, distributorRemoveAssistant, distributorTeamList, distributorUpdateAssistant, joinInviteText, joinLink, type DistributorPanel, type TeamMember } from '../../src/lib/distributors';
+
+/** نفس ترتيب الصلاحيات في الإضافة والتعديل، عشان الاتنين ما يختلفوش. */
+const FLAG_BUTTONS = [
+  ['orders', 'الأوردرات'],
+  ['shops', 'المحلات'],
+  ['approveShops', 'موافقة المحلات'],
+  ['couriers', 'المندوبين'],
+  ['money', 'الفلوس'],
+] as const;
+
+type Flags = { orders: boolean; shops: boolean; approveShops: boolean; couriers: boolean; money: boolean };
 
 /**
  * لوحة الموزّع: ناسه بالاسم، وأوردراتهم، ومستحقه من نصيبنا — مش من إجمالي
@@ -22,7 +33,14 @@ export default function DistributorPanelScreen() {
   const [assistantNote, setAssistantNote] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
-  const [flags, setFlags] = useState({ orders: true, shops: false, approveShops: false, couriers: false, money: false });
+  const [flags, setFlags] = useState<Flags>({ orders: true, shops: false, approveShops: false, couriers: false, money: false });
+  // تعديل مساعد موجود: بنفتح صفه، نغيّر الصلاحيات، ونحفظ.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editFlags, setEditFlags] = useState<Flags>({ orders: true, shops: false, approveShops: false, couriers: false, money: false });
+  const [editSaving, setEditSaving] = useState(false);
+  const [editNote, setEditNote] = useState<string | null>(null);
+  // الحذف بياخد تأكيد قبل ما يحصل.
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -56,6 +74,48 @@ export default function DistributorPanelScreen() {
       setAssistantNote(readableDbError((caught as Error).message));
     } finally {
       setSaving(false);
+    }
+  }
+
+  function openEditor(member: TeamMember) {
+    setEditingId(member.profile_id);
+    setEditNote(null);
+    setConfirmRemoveId(null);
+    setEditFlags({
+      orders: member.can_view_orders,
+      shops: member.can_view_shops,
+      approveShops: member.can_approve_shops,
+      couriers: member.can_view_couriers,
+      money: member.can_view_money,
+    });
+  }
+
+  async function saveEdit(profileId: string) {
+    setEditSaving(true);
+    setEditNote(null);
+    try {
+      await distributorUpdateAssistant(profileId, editFlags);
+      setEditNote('الصلاحيات اتحدثت.');
+      await load();
+    } catch (caught) {
+      setEditNote(readableDbError((caught as Error).message));
+    } finally {
+      setEditSaving(false);
+    }
+  }
+
+  async function removeAssistant(profileId: string) {
+    setEditSaving(true);
+    setEditNote(null);
+    try {
+      await distributorRemoveAssistant(profileId);
+      setEditingId(null);
+      setConfirmRemoveId(null);
+      await load();
+    } catch (caught) {
+      setEditNote(readableDbError((caught as Error).message));
+    } finally {
+      setEditSaving(false);
     }
   }
 
@@ -215,24 +275,87 @@ export default function DistributorPanelScreen() {
             <>
               <H2>مساعدينك</H2>
               <Card>
-                {team.map((member) => (
-                  <View key={member.profile_id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <View style={{ flex: 1, gap: 1 }}>
-                      <Text style={{ fontSize: 13.5, fontWeight: '700', color: color.ink }} numberOfLines={1}>
-                        {member.name?.trim() || member.phone || 'مساعد'}
-                      </Text>
-                      <Text style={{ fontSize: 11.5, fontWeight: '600', color: color.muted }}>
-                        {[
-                          member.can_view_orders ? 'أوردرات' : null,
-                          member.can_view_shops ? 'محلات' : null,
-                          member.can_view_couriers ? 'مناديب' : null,
-                          member.can_view_money ? 'فلوس' : null,
-                        ].filter(Boolean).join(' · ') || 'مفيش صلاحيات'}
-                      </Text>
+                {team.map((member, index) => {
+                  const editing = editingId === member.profile_id;
+                  return (
+                    <View
+                      key={member.profile_id}
+                      style={{
+                        gap: 8,
+                        paddingVertical: 10,
+                        borderTopWidth: index === 0 ? 0 : 1,
+                        borderTopColor: color.line,
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <View style={{ flex: 1, gap: 1 }}>
+                          <Text style={{ fontSize: 13.5, fontWeight: '700', color: color.ink }} numberOfLines={1}>
+                            {member.name?.trim() || member.phone || 'مساعد'}
+                          </Text>
+                          <Text style={{ fontSize: 11.5, fontWeight: '600', color: color.muted }}>
+                            {[
+                              member.can_view_orders ? 'أوردرات' : null,
+                              member.can_view_shops ? 'محلات' : null,
+                              member.can_approve_shops ? 'موافقة محلات' : null,
+                              member.can_view_couriers ? 'مندوبين' : null,
+                              member.can_view_money ? 'فلوس' : null,
+                            ].filter(Boolean).join(' · ') || 'مفيش صلاحيات'}
+                          </Text>
+                        </View>
+                        <Badge label={member.is_assistant ? 'مساعد' : 'موزّع'} tone="ok" />
+                        <Btn
+                          label={editing ? 'إغلاق' : 'تعديل'}
+                          small
+                          kind="secondary"
+                          onPress={() => {
+                            if (editing) {
+                              setEditingId(null);
+                              setConfirmRemoveId(null);
+                              setEditNote(null);
+                            } else {
+                              openEditor(member);
+                            }
+                          }}
+                        />
+                      </View>
+
+                      {editing ? (
+                        <View style={{ gap: 8 }}>
+                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                            {FLAG_BUTTONS.map(([key, label]) => (
+                              <Btn
+                                key={key}
+                                label={label}
+                                small
+                                kind={editFlags[key] ? 'primary' : 'secondary'}
+                                onPress={() => setEditFlags((f) => ({ ...f, [key]: !f[key] }))}
+                              />
+                            ))}
+                          </View>
+                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                            <Btn label="حفظ الصلاحيات" small busy={editSaving} onPress={() => saveEdit(member.profile_id)} />
+                            {confirmRemoveId === member.profile_id ? (
+                              <>
+                                <Btn label="أيوة، شيله" small kind="danger" busy={editSaving} onPress={() => removeAssistant(member.profile_id)} />
+                                <Btn label="لا، سيبه" small kind="secondary" onPress={() => setConfirmRemoveId(null)} />
+                              </>
+                            ) : (
+                              <Btn label="شيله من الفريق" small kind="danger" onPress={() => setConfirmRemoveId(member.profile_id)} />
+                            )}
+                          </View>
+                          {confirmRemoveId === member.profile_id ? (
+                            <Text style={{ fontSize: 12, fontWeight: '700', color: color.danger }}>
+                              هيتشال من فريقك، وحسابه بيفضل موجود. متأكد؟
+                            </Text>
+                          ) : null}
+                          {editNote ? (
+                            <Text style={{ fontSize: 12, fontWeight: '700', color: color.muted }}>{editNote}</Text>
+                          ) : null}
+                        </View>
+                      ) : null}
                     </View>
-                    <Badge label={member.is_assistant ? 'مساعد' : 'موزّع'} tone="ok" />
-                  </View>
-                ))}
+                  );
+                })}
               </Card>
             </>
           ) : null}
@@ -241,13 +364,7 @@ export default function DistributorPanelScreen() {
           <Card>
             <Field label="رقم موبايل المساعد" value={assistantPhone} onChangeText={setAssistantPhone} keyboardType="phone-pad" placeholder="01xxxxxxxxx" />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {([
-                ['orders', 'الأوردرات'],
-                ['shops', 'المحلات'],
-                ['approveShops', 'موافقة المحلات'],
-                ['couriers', 'المندوبين'],
-                ['money', 'الفلوس'],
-              ] as const).map(([key, label]) => (
+              {FLAG_BUTTONS.map(([key, label]) => (
                 <Btn
                   key={key}
                   label={label}

@@ -172,6 +172,28 @@ export async function distributorAddAssistant(
   if (error) throw new Error(error.message);
 }
 
+/** تعديل صلاحيات مساعد موجود من غير ما نضيفه من جديد. */
+export async function distributorUpdateAssistant(
+  profileId: string,
+  flags: { orders?: boolean; shops?: boolean; approveShops?: boolean; couriers?: boolean; money?: boolean },
+): Promise<void> {
+  const { error } = await supabase.rpc('distributor_update_assistant', {
+    p_profile_id: profileId,
+    p_can_view_orders: flags.orders ?? false,
+    p_can_view_shops: flags.shops ?? false,
+    p_can_approve_shops: flags.approveShops ?? false,
+    p_can_view_couriers: flags.couriers ?? false,
+    p_can_view_money: flags.money ?? false,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** شيل المساعد من فريقك. حسابه بيفضل موجود، بس بيخرج من فريقك انت بس. */
+export async function distributorRemoveAssistant(profileId: string): Promise<void> {
+  const { error } = await supabase.rpc('distributor_remove_assistant', { p_profile_id: profileId });
+  if (error) throw new Error(error.message);
+}
+
 export type MyFlags = {
   is_assistant: boolean;
   can_view_shops: boolean;
