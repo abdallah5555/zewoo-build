@@ -66,6 +66,10 @@ jobs:
             find android -name "strings.xml" 2>/dev/null | head -5 | tee -a "$OUT"
           fi
           say "--- certs/ after prebuild:"; ls -l certs/ 2>&1 | tee -a "$OUT"
+          say "--- how does expo-updates 58 embed the certificate:"
+          grep -rln "code_signing\|codeSigningCertificate" node_modules/expo-updates/ 2>/dev/null | head -12 | tee -a "$OUT"
+          say "--- strings.xml content (expo entries):"
+          grep -o 'name="expo[^"]*"' android/app/src/main/res/values/strings.xml 2>/dev/null | head -20 | tee -a "$OUT"
           # التجربة الحقيقية: هل غياب السطر سببه إن بلجن expo-updates مش في
           # `plugins`؟ نضيفه ونعيد prebuild من نضيف ونشوف strings.xml.
           say "--- second prebuild with expo-updates in plugins:"
