@@ -114,6 +114,11 @@
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 3000
     },
-    "runtimeVersion": "1"
+    "runtimeVersion": "1",
+    "router": {
+      "asyncRoutes": {
+        "web": true
+      }
+    }
   }
 }
