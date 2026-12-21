@@ -87,13 +87,28 @@ export async function homeFeed(options: { products?: boolean } = {}): Promise<Ho
 let cache: { at: number; userId: string | null; feed: HomeFeed } | null = null;
 
 /**
+ * عمر الكاش. كان ١٥ ثانية، وكل رجوع للرئيسية بعدها كان بينزّل الرد كامل
+ * (٧٠ كيلو مع ٤٩ محل) — وده كان أكبر مصدر إيجرس في المشروع.
+ *
+ * ٩٠ ثانية: الرقم اللي بيقلّل النداءات ٦ مرات تقريبًا من غير ما الشاشة تبان
+ * قديمة، لأن اللي بيتغيّر فعلًا (فتح/قفل محل، أوردر جديد) بيوصل بالريلتايم
+ * وبيبطّل الكاش فورًا — مش مستني المدة تخلص.
+ */
+export const HOME_FEED_TTL_MS = 90000;
+
+/** تغيير حقيقي في الداتا: الكاش بيتشال، واللي جاي بيقرا من جديد. */
+export function invalidateHomeFeed(): void {
+  cache = null;
+}
+
+/**
  * آخر رد من `home_feed` لو لسه طازة، لنفس المستخدم.
  *
  * الهدف: البوابة تطلب النداء مرة واحدة، والشاشة الرئيسية ترسم من نفس الرد
  * بدل رحلة تانية. لو الرد قديم أو لحساب تاني، بنرجّع null واللي بيطلب
  * بينادي من جديد — يعني ما فيش بيانات قديمة بتتعرض.
  */
-export function cachedHomeFeed(userId: string | null, maxAgeMs = 15000): HomeFeed | null {
+export function cachedHomeFeed(userId: string | null, maxAgeMs = HOME_FEED_TTL_MS): HomeFeed | null {
   if (!cache) return null;
   if (Date.now() - cache.at > maxAgeMs) return null;
   if ((cache.userId ?? null) !== (userId ?? null)) return null;

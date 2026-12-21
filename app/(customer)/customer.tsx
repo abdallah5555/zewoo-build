@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BiometricSetting } from '../../src/components/BiometricSetting';
 import { VersionFoot } from '../../src/components/VersionFoot';
 import { APK_URL } from '../../src/components/DownloadPage';
@@ -30,7 +30,8 @@ import { homeEmptyState } from '../../src/lib/customerState';
 import { color, radius, shadow, space, type as T } from '../../src/design/tokens';
 import { Text } from '../../src/components/Text';
 import type { Product, Shop, Zone } from '../../src/lib/shops';
-import { cachedHomeFeed, homeFeed } from '../../src/lib/homeFeed';
+import { cachedHomeFeed, homeFeed, invalidateHomeFeed } from '../../src/lib/homeFeed';
+import { watchChanges } from '../../src/lib/realtime';
 import { shopDeliveryFees } from '../../src/lib/deliveryFee';
 import { priceText } from '../../src/lib/price';
 
@@ -128,6 +129,23 @@ export default function CustomerHome() {
       load();
     }, [load]),
   );
+
+  // الكاش ٩٠ ثانية، فلازم حاجة تبطّله لما الداتا تتغيّر فعلًا: محل قفل أو فتح،
+  // أو حالة أوردر. الاشتراك بيرجّع الكاش لصفر وبينادي تحميل جديد — يعني
+  // الشاشة بتفضل طازة والنداء مش بيتكرر من غير سبب.
+  useEffect(() => {
+    return watchChanges(
+      'customer-home',
+      // المحلات بس: قفل/فتح محل حدث نادر، والاشتراك عليه رخيص. اشتراك على
+      // جدول الطلبات كان هيبعت رسالة لكل أوردر في النظام — إيجرس أكتر من
+      // اللي بنوفّره.
+      [{ table: 'shops' }],
+      () => {
+        invalidateHomeFeed();
+        load();
+      },
+    );
+  }, [load]);
 
   if (loading) return <Loading />;
 
