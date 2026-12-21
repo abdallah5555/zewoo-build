@@ -46,7 +46,7 @@ export function readableAuthError(error: unknown): string {
   if (message.includes('invalid login credentials')) {
     return say(
       `That number is not registered, or the password is wrong. If you had an account and deleted it, contact us on ${SUPPORT_NUMBER}.`,
-      `الرقم ده مش مسجل عندنا أو كلمة المرور غلط. لو انت كنت مسجل قبل كده ومسحت حسابك، كلّمنا على ${SUPPORT_NUMBER}.`,
+      `الرقم ده مش مسجل عندنا أو كلمة المرور غلط. لو إنت كنت مسجل قبل كده ومسحت حسابك، كلّمنا على ${SUPPORT_NUMBER}.`,
     );
   }
   if (message.includes('email not confirmed')) return say('This email is not confirmed yet.', 'الإيميل ده لسه ما اتأكدش. افتح اللينك اللي بعتناه.');

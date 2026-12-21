@@ -461,7 +461,7 @@ export default function SignUp() {
         <Btn label={busy ? t('creating') : t('signUp')} busy={busy} disabled={busy} onPress={onSubmit} />
 
         <View style={[styles.footer, row]}>
-          <Text style={styles.footerText}>بالاستمرار انت موافق على</Text>
+          <Text style={styles.footerText}>بالاستمرار إنت موافق على</Text>
           <Link href="/terms" style={styles.link}>
             الشروط والأحكام
           </Link>

@@ -125,7 +125,7 @@ export function FirstRunPermissions({ onDone }: { onDone: () => void }) {
 
         <Note tone="warn">
           {ar
-            ? 'لو انت مندوب أو صاحب محل: خطوة «الموقع دايمًا» واستثناء البطارية والتشغيل التلقائي مش هنا. بنطلبها في وقتها — أول ما تشغّل الاستلام كمندوب، أو أول ما تفتح لوحة طلبات المحل — لأن أندرويد بيرفض يطلبها قبل كده، ولأنها مالهاش معنى قبل ما تشوف الشغل نفسه. الشاشة اللي بتطلبها فيها شرحها وزرار لكل واحدة.'
+            ? 'لو إنت مندوب أو صاحب محل: خطوة «الموقع دايمًا» واستثناء البطارية والتشغيل التلقائي مش هنا. بنطلبها في وقتها — أول ما تشغّل الاستلام كمندوب، أو أول ما تفتح لوحة طلبات المحل — لأن أندرويد بيرفض يطلبها قبل كده، ولأنها مالهاش معنى قبل ما تشوف الشغل نفسه. الشاشة اللي بتطلبها فيها شرحها وزرار لكل واحدة.'
             : 'If you are a courier or a shop: the "all the time" location step, the battery exemption and autostart are not here. We ask for them in context — the moment you turn availability on as a courier, or open a shop orders board — because Android refuses them earlier and they mean nothing before you have seen the work. That screen explains each one and has a button for each.'}
         </Note>
         <Divider />

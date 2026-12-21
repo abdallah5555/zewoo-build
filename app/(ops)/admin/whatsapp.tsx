@@ -85,7 +85,7 @@ export default function AdminWhatsApp() {
             البوت وعد {handoffs.length} عميل إن حد هيكلمه. مفيش مكالمة بتحصل لوحدها، لازم حد يفتح ويبعت.
           </Note>
 
-          <Text style={{ fontSize: 12.5, fontWeight: '600', color: color.muted }}>مجممّعين بالسبب: افتح اللي انت مسؤوله.</Text>
+          <Text style={{ fontSize: 12.5, fontWeight: '600', color: color.muted }}>مجممّعين بالسبب: افتح اللي إنت مسؤوله.</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {[{ key: '', label: 'الكل', count: handoffs.length }]
               .concat(handoffGroups.map((g) => ({ key: g.key, label: g.label, count: g.count })))

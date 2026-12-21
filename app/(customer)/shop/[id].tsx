@@ -307,7 +307,7 @@ export default function ShopScreen() {
       ) : null}
       {full ? <Note>{t('basketFullNote')}</Note> : null}
       {error ? <Note tone="danger">{error}</Note> : null}
-      {ownShop ? <Note tone="warn">ده محلك انت. مينفعش تطلب منه، بس تقدر تطلب من أي محل تاني.</Note> : null}
+      {ownShop ? <Note tone="warn">ده محلك إنت. مينفعش تطلب منه، بس تقدر تطلب من أي محل تاني.</Note> : null}
 
       {products.filter((product) => product.is_available).length === 0 ? (
         <P muted style={text}>

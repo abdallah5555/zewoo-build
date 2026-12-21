@@ -45,7 +45,7 @@ export function SideBar() {
   const dual = (isCustomerRole && Boolean(myShop)) || (isShopRole && profile?.also_customer === true);
   if (!dual) return null;
 
-  const label = inShopSide ? `انت في جانب المحل · ${myShop.name}` : 'انت في جانب العميل';
+  const label = inShopSide ? `إنت في جانب المحل · ${myShop.name}` : 'إنت في جانب العميل';
   const action = inShopSide ? 'ارجع لجانب العميل' : 'ادخل جانب المحل';
   const target = inShopSide ? '/customer' : '/orders';
 

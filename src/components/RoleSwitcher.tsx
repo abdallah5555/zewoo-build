@@ -66,7 +66,7 @@ export function RoleSwitcher() {
           : 'Gives you the real category, not a lookalike: the courier row, the shop membership, and back to ops. No sign out.'}
       </P>
       <P muted style={text}>
-        {ar ? `انت دلوقتي: ${ROLE_LABELS[(profile?.role as SwitchableRole) ?? 'customer'].ar}` : `You are: ${ROLE_LABELS[(profile?.role as SwitchableRole) ?? 'customer'].en}`}
+        {ar ? `إنت دلوقتي: ${ROLE_LABELS[(profile?.role as SwitchableRole) ?? 'customer'].ar}` : `You are: ${ROLE_LABELS[(profile?.role as SwitchableRole) ?? 'customer'].en}`}
         {testRole ? (ar ? ` · وضع التجربة شغال (${ROLE_LABELS[testRole].ar})` : ` · test mode (${ROLE_LABELS[testRole].en})`) : ''}
       </P>
       <Divider />

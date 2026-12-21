@@ -145,8 +145,8 @@ export default function ShopStaff() {
       <H1 style={text}>الناس اللي بتشتغل في المحل</H1>
       <HelpLink slug="shop-staff" text="الصلاحيات دي معناها إيه؟" />
       <P muted style={text}>
-        {shop ? shop.name : 'المحل'} · انت اللي بتحدد كل شخص يقدر يعمل إيه. التكلفة والمكسب مقفولين في الأول،
-        وتقدر تفتحهم لو انت عايز.
+        {shop ? shop.name : 'المحل'} · إنت اللي بتحدد كل شخص يقدر يعمل إيه. التكلفة والمكسب مقفولين في الأول،
+        وتقدر تفتحهم لو إنت عايز.
       </P>
 
       {note ? <Note tone="ok">{note}</Note> : null}

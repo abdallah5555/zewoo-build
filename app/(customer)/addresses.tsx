@@ -203,7 +203,7 @@ export default function CustomerAddresses() {
         <P muted style={text}>
           {pin
             ? `الدبوس على \u2066${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}\u2069 — حرّكه أو دوس على الخريطة.`
-            : 'حرّك الخريطة أو دوس على المكان اللي انت فيه، أو استخدم موقعك.'}
+            : 'حرّك الخريطة أو دوس على المكان اللي إنت فيه، أو استخدم موقعك.'}
         </P>
         {pin ? (
           <MapPin lat={pin.lat} lon={pin.lng} onPick={(nextLat, nextLng) => setPin({ lat: nextLat, lng: nextLng })} />

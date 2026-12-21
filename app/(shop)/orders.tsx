@@ -518,7 +518,7 @@ export default function ShopOrders() {
 
           <Divider />
           {row.orders?.customer_id && meId && row.orders.customer_id === meId ? (
-            <Note tone="warn">ده أوردرك انت كعميل. مفيش أزرار للمحل على أوردر انت طالبه.</Note>
+            <Note tone="warn">ده أوردرك إنت كعميل. مفيش أزرار للمحل على أوردر إنت طالبه.</Note>
           ) : row.status === 'pending' ? (
             rejecting === row.id ? (
               <View style={{ gap: 10 }}>

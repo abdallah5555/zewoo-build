@@ -500,7 +500,7 @@ export default function BasketScreen() {
           zoneCenter ? (
             <>
               <P muted style={text}>
-                مش لاقيين موقعك؟ حرّك الخريطة أو دوس على المكان اللي انت فيه، والدبوس هيثبت هناك.
+                مش لاقيين موقعك؟ حرّك الخريطة أو دوس على المكان اللي إنت فيه، والدبوس هيثبت هناك.
               </P>
               <MapPin
                 lat={zoneCenter.lat}

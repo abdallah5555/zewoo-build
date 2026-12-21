@@ -224,7 +224,7 @@ export default function JoinCourierScreen() {
 
       {app?.is_courier ? (
         <Card>
-          <H2>انت مندوب معانا</H2>
+          <H2>إنت مندوب معانا</H2>
           <P muted>حسابك فيه الواجهتين: العميل زي ما هو، والمندوب جاهز يستلم أوردرات.</P>
           <Btn label="روح لواجهة المندوب" onPress={() => router.replace('/courier' as any)} />
           <Btn label="روح لواجهة العميل" kind="ghost" onPress={() => router.replace('/customer' as any)} />

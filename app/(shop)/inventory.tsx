@@ -142,7 +142,7 @@ export default function ShopInventory() {
       <H1 style={text}>المخزن</H1>
       <P muted style={text}>
         {shop ? shop.name : 'المخزن'} · العدد اللي فاضي، والتكلفة، وبيعة الكاشير.
-        {owner ? ' التكلفة والمكسب بيظهروا لك انت بس.' : ''}
+        {owner ? ' التكلفة والمكسب بيظهروا لك إنت بس.' : ''}
       </P>
 
       {day ? (

@@ -113,7 +113,7 @@ export default function DistributorPanelScreen() {
 
       {!panel ? (
         <Card>
-          <P>الشاشة دي للموزّعين بس. لو انت موزّع ووصلت هنا، كلّم الدعم.</P>
+          <P>الشاشة دي للموزّعين بس. لو إنت موزّع ووصلت هنا، كلّم الدعم.</P>
           <Btn label="رجوع" kind="secondary" onPress={() => router.back()} />
         </Card>
       ) : (
@@ -144,7 +144,7 @@ export default function DistributorPanelScreen() {
               {joinLink(panel.code)}
             </Text>
             <Text style={{ fontSize: 11.5, fontWeight: '600', color: color.faint, lineHeight: 19 }}>
-              أي حد يفتح اللينك ده ويسجل بالكود {panel.code} يتحسب لك انت — مش محتاج يعدي على حد.
+              أي حد يفتح اللينك ده ويسجل بالكود {panel.code} يتحسب لك إنت — مش محتاج يعدي على حد.
             </Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {canCopy ? (
@@ -161,7 +161,7 @@ export default function DistributorPanelScreen() {
               <Text style={{ fontSize: 14, fontWeight: '800', color: color.ink }}>{egp(earnings?.platform_share_cents ?? 0)}</Text>
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ fontSize: 13, fontWeight: '700', color: color.muted }}>نصيبك انت</Text>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: color.muted }}>نصيبك إنت</Text>
               <Text style={{ fontSize: 14, fontWeight: '800', color: color.ink }}>{egp(earnings?.earned_cents ?? 0)}</Text>
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

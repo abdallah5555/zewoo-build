@@ -259,7 +259,7 @@ export default function CustomerHome() {
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[text, { fontWeight: '800', fontSize: 15 }]}>{`محلي · ${myShop.name}`}</Text>
-              <Text style={[text, { color: color.muted, fontSize: 12 }]}>انت شغال في المحل ده كمان. ادخل على جانب المحل من هنا.</Text>
+              <Text style={[text, { color: color.muted, fontSize: 12 }]}>إنت شغال في المحل ده كمان. ادخل على جانب المحل من هنا.</Text>
             </View>
             <Icon name="chevron" size={16} color={color.faint} />
           </View>

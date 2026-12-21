@@ -47,7 +47,7 @@ export default function DistributorTeamScreen() {
 
       {!flags?.is_assistant ? (
         <Card>
-          <P>انت مش مساعد عند موزّع. الصلاحيات دي الموزّع اللي بيحددها.</P>
+          <P>إنت مش مساعد عند موزّع. الصلاحيات دي الموزّع اللي بيحددها.</P>
           <Btn label="رجوع" kind="secondary" onPress={() => router.back()} />
         </Card>
       ) : (
