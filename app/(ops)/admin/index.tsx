@@ -131,6 +131,7 @@ export default function AdminHome() {
 
       <Text style={styles.groupTitle}>الناس</Text>
       <View style={styles.grid}>
+      <Tile cardW={halfW} icon="sparkle" title="الفريق" sub="كل شغلة، مين عليها، وحالتها" href="/admin/team" />
       <Tile cardW={halfW} icon="user" title="العملاء" sub="أوردراتهم ومبيعاتهم" href="/admin/customers" />
       <Tile cardW={halfW} icon="sparkle" title="التقييمات" sub="المناديب والمحلات والعملاء" href="/admin/ratings" />
       </View>

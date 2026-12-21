@@ -52,6 +52,14 @@ export function SplashIntro({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     mountCount += 1;
+    // التطبيق فتح فعلًا: الحارس اللي في pwa-head.html بيقفل بعلامة دي، وبيمسح
+    // عدّاد إعادة المحاولة عشان فشل تاني بعد كده (نشر جديد مثلاً) يبقى ليه محاولة.
+    (globalThis as { __ZEWOO_MOUNTED?: boolean }).__ZEWOO_MOUNTED = true;
+    try {
+      sessionStorage.removeItem('zewoo-boot-reload');
+    } catch {
+      // متصفح منع الـstorage: مفيش حاجة تتعمل، الحارس بيشتغل من غير العدّاد.
+    }
     let finished = false;
     let releaseTimer: ReturnType<typeof setTimeout> | null = null;
 

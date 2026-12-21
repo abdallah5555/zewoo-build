@@ -83,3 +83,86 @@
     }
   })();
 </script>
+
+<!--
+  حارس النشر: نشر جديد بيغيّر أسماء ملفات البناء، وعميل فاتح الصفحة وقت النشر
+  بيطلب ملف قديم مش موجود، فالتطبيق يفضل على السبلايش أو ما يفتحش خالص.
+  المحاولة هنا واحدة بس: إعادة تحميل بهوية جديدة عشان الصفحة والملفات يبقوا من
+  نفس النسخة. لو فشلت كمان، زرار «إعادة المحاولة» بدل شاشة واقفة للأبد.
+-->
+<script>
+  (function () {
+    var KEY = 'zewoo-boot-reload';
+    var reloading = false;
+
+    function alreadyTried() {
+      try { return sessionStorage.getItem(KEY) === '1'; } catch (e) { return true; }
+    }
+    function markTried() {
+      try { sessionStorage.setItem(KEY, '1'); } catch (e) { /* مفيش storage */ }
+    }
+    function freshUrl() {
+      var u = new URL(location.href);
+      u.searchParams.set('r', String(Date.now()));
+      return u.toString();
+    }
+
+    function showRetry() {
+      if (document.getElementById('zewoo-boot-retry')) return;
+      var box = document.createElement('div');
+      box.id = 'zewoo-boot-retry';
+      box.setAttribute('role', 'alert');
+      box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fff;font-family:system-ui,-apple-system,sans-serif;padding:24px;text-align:center';
+      var t = document.createElement('div');
+      t.textContent = 'التطبيق ما فتحش';
+      t.style.cssText = 'font-size:18px;font-weight:700;color:#1f3754';
+      var s = document.createElement('div');
+      s.textContent = 'اقفل الصفحة وافتحها تاني، أو دوس الزرار.';
+      s.style.cssText = 'font-size:14px;color:#5b6b7c';
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = 'إعادة المحاولة';
+      b.style.cssText = 'padding:12px 22px;border-radius:12px;border:0;background:#1f3754;color:#fff;font-size:15px;font-weight:600';
+      b.addEventListener('click', function () {
+        try { sessionStorage.removeItem(KEY); } catch (e) { /* مفيش storage */ }
+        location.replace(freshUrl());
+      });
+      box.appendChild(t);
+      box.appendChild(s);
+      box.appendChild(b);
+      document.body.appendChild(box);
+    }
+
+    function retry() {
+      if (reloading) return;
+      reloading = true;
+      if (alreadyTried()) { showRetry(); return; }
+      markTried();
+      location.replace(freshUrl());
+    }
+
+    function isChunkFailure(msg) {
+      return /dynamically imported module|Importing a module script failed|Loading chunk|error loading dynamically/i.test(msg || '');
+    }
+
+    window.addEventListener('error', function (e) {
+      var t = e && e.target;
+      if (t && t.tagName === 'SCRIPT' && t.src) { retry(); return; }
+      if (isChunkFailure(e && e.message)) retry();
+    }, true);
+
+    window.addEventListener('unhandledrejection', function (e) {
+      var r = e && e.reason;
+      if (isChunkFailure((r && r.message) || r)) retry();
+    });
+
+    // شبكة سايبة أو طلب متعلّق: مفيش خطأ بيوصل، بس مفيش تطبيق. بعد ٢٠ ثانية
+    // (أطول من أبطأ فتح مقاس: ١٤.٢ ثانية على لينك ٣٩ كيلو) بنعمل نفس المحاولة
+    // الواحدة بدل ما الشاشة تفضل واقفة.
+    setTimeout(function () {
+      if (window.__ZEWOO_MOUNTED) return;
+      if (document.visibilityState !== 'visible') return;
+      retry();
+    }, 20000);
+  })();
+</script>

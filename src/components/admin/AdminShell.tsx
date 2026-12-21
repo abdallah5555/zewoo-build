@@ -20,6 +20,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { href: '/admin', label: 'الرئيسية', icon: 'grid' },
       { href: '/admin/reports', label: 'التقارير', icon: 'chart' },
+      { href: '/admin/team', label: 'الفريق', icon: 'sparkle' },
     ],
   },
   {

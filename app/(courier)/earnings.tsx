@@ -107,6 +107,22 @@ export default function CourierEarnings() {
         </Card>
       </View>
 
+      {/* قرار عبدالله (٢١ ديسمبر ٨:٤١): المندوب يشوف أجره ونصيب القائد
+          والصافي اللي في إيده، كل بند في سطر — مش رقم واحد مدغوط. */}
+      {(() => {
+        const today = new Date();
+        const cutsToday = cuts.filter((c) => sameLocalDay(new Date(c.at), today));
+        const cutTotal = cutsToday.reduce((sum, c) => sum + Math.abs(c.amount_cents), 0);
+        const gross = day?.earning_cents ?? 0;
+        return (
+          <Card>
+            <Row label="أجر النهاردة" value={egp(gross)} />
+            <Row label="نصيب القائد" value={cutTotal > 0 ? `- ${egp(cutTotal)}` : egp(0)} />
+            <Row label="الصافي" value={egp(Math.max(0, gross - cutTotal))} />
+          </Card>
+        );
+      })()}
+
       {lost ? (
         lost.earningCents > 0 ? (
           // الأوردر اتلغى بعد ما المندوب خده: المنصة بتدفعله أجرة المشوار،
@@ -191,5 +207,12 @@ export default function CourierEarnings() {
         )}
       </Card>
     </Screen>
+  );
+}
+
+/** نفس اليوم بتوقيت الجهاز: الخصم بيتحسب في يوم المشوار اللي اتعمل فيه. */
+function sameLocalDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
   );
 }
