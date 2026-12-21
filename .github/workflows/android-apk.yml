@@ -310,6 +310,8 @@ jobs:
             tail -c 3000 /tmp/tsc.log 2>/dev/null || echo "(no tsc.log)"
             echo "--- guard.log (tail) ---"
             tail -c 2000 /tmp/guard.log 2>/dev/null || echo "(no guard.log)"
+            echo "--- prebuild.log (tail) ---"
+            tail -c 6000 /tmp/prebuild.log 2>/dev/null || echo "(no prebuild.log)"
             echo "--- step seconds ---"
             python3 - <<'PYT'
           import os
