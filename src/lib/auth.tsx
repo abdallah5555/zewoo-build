@@ -16,7 +16,6 @@ import { getRemember, setRemember } from './remember';
 import type { RoleId, SignupRole } from './roles';
 import { clearStoredBasket } from './basket';
 import { supabase } from './supabase';
-import { homeFeed } from './homeFeed';
 
 export type Profile = {
   id: string;
@@ -121,18 +120,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // وكل واحدة كانت رحلة شبكة كاملة لنفس الصف. بنشارك النداء وهو طاير.
     const next = await shared(`profile:${userId}`, () =>
       firstReadWithRetry(async () => {
-        // البوابة والشاشة الرئيسية كانوا رحلتين متسلسلتين: البروفايل الأول،
-        // وبعده بيانات الصفحة. النداء `home_feed` بقى بيرجّع البروفايل كمان،
-        // فبنقراه من هناك وبنسيب الشاشة تاخد الباقي من نفس الرد (0390).
-        // أي فشل هنا بيرجع للقراية القديمة — البوابة ما تتقفلش على حد.
-        try {
-          // البروفايل بس هو المطلوب هنا، مش المنيو. `products: false` بيقص
-          // الرد من ٥٦ كيلوبايت لـ١٤، والنداء ده بيحصل على كل فتح صفحة.
-          const feed = await homeFeed({ products: false });
-          if (feed.profile && feed.profile.id === userId) return feed.profile as unknown as Profile;
-        } catch {
-          // بيكمّل على القراية العادية تحت.
-        }
+        // البوابة عايزة صف البروفايل بس. كانت بتقراه من `home_feed` الكامل
+        // (كل المحلات والمنيو والعناوين) وترمي الباقي — نداء بياخد ٠.٨–١.١
+        // ثانية على كل فتح صفحة، والشاشة اللي جاية بتعمل نداءها لوحده أصلًا
+        // (homeFeed مش متخزّن)، فالمكسب كان صفر والتكلفة ثانية كاملة.
+        // قراية الصف الواحد دي بتخلّي صفحة المحل تبدأ قرايتها بدري.
         const { data, error } = await supabase
           .from('profiles')
           .select(PROFILE_COLUMNS)
