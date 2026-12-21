@@ -468,6 +468,17 @@ export default function ShopOrders() {
                     setError(null);
                     try {
                       await confirmBookingTransfer(row.order_id);
+                      // الشاشة كانت بتفضل تقول «العميل بيقول إنه حوّل» بعد
+                      // الدوس لحد ما الصفحة تتحدث لوحدها، فالمطبخ يدوس تاني
+                      // ويتخض. بنقلب الحالة في اللي معروض فورًا، وبعدها
+                      // بنقرا من السيرفر زي العادة.
+                      setRows((prev) =>
+                        prev.map((r) =>
+                          r.order_id === row.order_id && r.orders
+                            ? { ...r, orders: { ...r.orders, transfer_state: 'confirmed' as const } }
+                            : r,
+                        ),
+                      );
                       await load();
                     } catch (caught) {
                       reportHandled('shop booking transfer confirm', caught);
