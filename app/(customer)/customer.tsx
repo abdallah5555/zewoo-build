@@ -634,13 +634,11 @@ export default function CustomerHome() {
                       ? 'حاجات من البيت'
                       : t('prepMinutes', { n: shop.prep_minutes })}
                 </Text>
+                {/* رقم واحد من مسافة العميل الحقيقية، وعليه «تقريبي»: لو الطريق
+                    اختلف في السلة العميل ما يتفاجئش. مفيش مدى ومفيش رقم ثابت. */}
                 {fees.has(shop.id) ? (
                   <Text style={[styles.shopMeta, text, { color: color.primaryDark }]}>
-                    {`التوصيل ${egp(fees.get(shop.id) ?? 0)}`}
-                  </Text>
-                ) : feeRange ? (
-                  <Text style={[styles.shopMeta, text, { color: color.muted }]}>
-                    {`التوصيل من ${egp(feeRange.min)} لـ${egp(feeRange.max)} · تقديري`}
+                    {`التوصيل ${egp(fees.get(shop.id) ?? 0)} · تقريبي`}
                   </Text>
                 ) : null}
               </View>
