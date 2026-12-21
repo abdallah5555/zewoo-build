@@ -75,39 +75,51 @@ export default function ShopScreen() {
       }
       setShop(loadedShop);
       setProducts(loadedProducts);
+      // الشاشة تترسم دلوقتي خلاص: المحل والمنيو هما اللي العميل مستنيهم. باقي
+      // الحاجات (شهادة، توثيق، حالة الفتح، مبيع، أيام، منطقة) بتيجي بعد كده
+      // بالتوازي وكل واحدة بتحط نتيجتها لوحدها.
+      //
+      // قبل كده كانت خمس لفات متسلسلة ورا بعض (توثيق ← فتح ← مبيع ← أيام ←
+      // منطقة)، وكل لفة بتستنى اللي قبلها: ٣.٦ ثانية على شبكة سريعة و٩.٤ على
+      // شبكة موبايل، والمحتوى كله مستخبي ورا آخر لفة. الرقم ده اتقاس على ٣٩٠.
+      setLoading(false);
+      const shopId = loadedShop?.id ?? null;
+      const shopZone = loadedShop?.zone_id ?? null;
       // حالة الشهادة الصحية: قراية منفصلة ومسامحة — فشلها = مفيش لافتة.
-      if (loadedShop) {
-        void shopHealthBlocks(loadedShop.id).then(setHealthBlocks);
+      if (shopId) {
+        void shopHealthBlocks(shopId).then(setHealthBlocks);
       }
       // شارة «موثّق»: قراية منفصلة ومسامحة — لو فشلت الشارة تغيب وخلاص.
-      setVerified(loadedShop ? (await verifiedShops([loadedShop.id]).catch(() => new Set<string>())).has(loadedShop.id) : false);
+      if (shopId) {
+        void verifiedShops([shopId])
+          .then((set) => setVerified(set.has(shopId)))
+          .catch(() => undefined);
+      }
       // «مش عارف» (الدالة رجعت null أو وقعت) تفضل «مش عارف»: الشاشة ما تقولش
       // «مقفول» والزرار ما يتقفلش. السبب إن عطل واحد في الدالة كان بيقفل كل
       // المحلات في نفس اللحظة. بنسجّلها كاقتراح (مش «مشكلة») عشان نعرف إن الفحص
       // واقع من غير ما نضرب تنبيهات الأوبس في تليجرام على كل فتح صفحة.
-      let openState: boolean | null = null;
-      if (loadedShop) {
-        try {
-          openState = await shopOpenNow(loadedShop.id);
-        } catch {
-          openState = null;
-        }
-        if (openState === null) {
-          void reportError({
-            message: 'shop open state unknown',
-            note: `shop=${loadedShop.id}`,
-            source: 'auto',
-            type: 'suggestion',
-          }).catch(() => undefined);
-        }
+      if (shopId) {
+        void shopOpenNow(shopId)
+          .then((state) => {
+            setOpenNow(state);
+            if (state === null) {
+              void reportError({
+                message: 'shop open state unknown',
+                note: `shop=${shopId}`,
+                source: 'auto',
+                type: 'suggestion',
+              }).catch(() => undefined);
+            }
+          })
+          .catch(() => setOpenNow(null));
       }
-      setOpenNow(openState);
-      setSold(await shopProductSold(id).catch(() => ({})));
+      void shopProductSold(id).then(setSold).catch(() => undefined);
       if (loadedShop?.seller_kind === 'home_kitchen') {
-        setDayRows(await todayRows(loadedProducts.map((product) => product.id)));
+        void todayRows(loadedProducts.map((product) => product.id)).then(setDayRows).catch(() => undefined);
         // عنوان البيت ما بيتطبعش لعميل: المنطقة بس. العنوان الكامل بيروح
         // للمندوب اللي شايل الأوردر، والحل الدائم في ملف الشروط (الجدول الخاص).
-        setAreaName(await zoneName(loadedShop.zone_id));
+        if (shopZone) void zoneName(shopZone).then(setAreaName).catch(() => undefined);
       }
     } catch (caught) {
       setError(readableDbError((caught as Error).message));
