@@ -87,10 +87,15 @@ export function SummaryCard({
       {/* مش رقم KPI: ده مفتاح عرض. شكل شيب صغير بعين مفتوحة/مقفولة، عشان
           اللي بيبص يعرف إنه بيتدوس، وميتلخبطش مع الأرقام اللي جنبه. */}
       {hiddenTest > 0 ? (
-        <Tap onPress={onToggleTest} style={styles.testChip} accessibilityLabel="إظهار أو إخفاء أوردرات التجربة">
-          <Icon name={showTest ? 'eye' : 'eyeOff'} size={15} color={color.muted} />
-          <Text style={styles.testChipText} numberOfLines={1}>{showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'}</Text>
-          <Text style={styles.testChipValue}>{hiddenTest}</Text>
+        <Tap onPress={onToggleTest} style={styles.testChipSlot} accessibilityLabel="إظهار أو إخفاء أوردرات التجربة">
+          {/* `Tap` بيلفّ اللي جواه في Animated.View اتجاهه عمودي، فالصف لازم
+              يتحط في View جوه، مش على ستايل الـTap. قبل كده الأيقونة والنص
+              والرقم قعدوا فوق بعض في دايرة ٧٨ بكسل — لقطة ٢١ ديسمبر ٣٩٠. */}
+          <View style={styles.testChip}>
+            <Icon name={showTest ? 'eye' : 'eyeOff'} size={15} color={color.muted} />
+            <Text style={styles.testChipText} numberOfLines={1}>{showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'}</Text>
+            <Text style={styles.testChipValue}>{hiddenTest}</Text>
+          </View>
         </Tap>
       ) : null}
           {/* أرقام لسه ما اتأكدتش: مش شرط على العميل (قراره ٧٣)، بس الإدارة
@@ -121,6 +126,9 @@ export function SummaryCard({
 
 const styles = {
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8, marginBottom: 4 },
+  // نفس مقاس الشرايط اللي جنبه (٤٧٪) عشان يقعد في نفس الشبكة بدل ما ينهار
+  // على قد نصه ويبقى دايرة صغيرة وسط مستطيلات.
+  testChipSlot: { flexBasis: '47%' as const },
   testChip: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
@@ -130,11 +138,7 @@ const styles = {
     borderWidth: 1,
     borderColor: color.line,
     paddingHorizontal: 10,
-    paddingVertical: 10,
-    // نفس مقاس الشرايط اللي جنبه (٤٧٪). قبل كده كان `alignSelf: flex-start`،
-    // فالعرض انهار على قد النص، والشريحة طلعت دايرة صغيرة فوق جيرانها
-    // والنص اتكسر حرف ورا حرف — باين في لقطة ٢١ ديسمبر على ٣٩٠.
-    flexBasis: '47%' as const,
+    paddingVertical: 12,
   },
   testChipText: { fontSize: 11.5, fontWeight: '700' as const, color: color.muted },
   testChipValue: { fontSize: 11.5, fontWeight: '800' as const, color: color.ink },
