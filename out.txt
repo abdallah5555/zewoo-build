@@ -1,0 +1,66 @@
+job=failure
+sha=9ae0ed1ddb7af447a4325167196c3e88189ff469
+at=2026-12-21T11:48:55Z
+--- build.log tail:
+
+> delivery@0.4.130 build:web
+> expo export --platform web && node scripts/pwa-postbuild.mjs
+
+Node.js (v20.20.2) is outdated and unsupported. Please update to a newer Node.js LTS version (required: >=22.13.0)
+Go to: https://nodejs.org/en/download
+
+Starting Metro Bundler
+
+Static rendering is enabled. Learn more: https://docs.expo.dev/router/web/static-rendering/
+λ Bundled 32143ms node_modules/expo/node_modules/@expo/cli/node_modules/@expo/router-server/node/render.js (1412 modules)
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+ReferenceError: window is not defined
+    at getValue (/home/runner/work/zewoo-build/zewoo-build/node_modules/@react-native-async-storage/async-storage/lib/commonjs/AsyncStorage.js:63:52)
+    at /home/runner/work/zewoo-build/zewoo-build/node_modules/@react-native-async-storage/async-storage/lib/commonjs/AsyncStorage.js:39:21
+    at new Promise (<anonymous>)
+    at createPromise (/home/runner/work/zewoo-build/zewoo-build/node_modules/@react-native-async-storage/async-storage/lib/commonjs/AsyncStorage.js:37:10)
+    at Object.getItem (/home/runner/work/zewoo-build/zewoo-build/node_modules/@react-native-async-storage/async-storage/lib/commonjs/AsyncStorage.js:63:12)
+    at getItemAsync (/home/runner/work/zewoo-build/zewoo-build/node_modules/@supabase/auth-js/dist/main/lib/helpers.js:137:33)
+    at M._recoverAndRefresh (/home/runner/work/zewoo-build/zewoo-build/node_modules/@supabase/auth-js/dist/main/GoTrueClient.js:4152:57)
+    at M._initialize (/home/runner/work/zewoo-build/zewoo-build/node_modules/@supabase/auth-js/dist/main/GoTrueClient.js:436:24)
+    at /home/runner/work/zewoo-build/zewoo-build/node_modules/@supabase/auth-js/dist/main/GoTrueClient.js:368:31
+    at M.initialize (/home/runner/work/zewoo-build/zewoo-build/node_modules/@supabase/auth-js/dist/main/GoTrueClient.js:361:34)
+Auto refresh tick failed with error. This is likely a transient error. ReferenceError: window is not defined
+    at getValue (/home/runner/work/zewoo-build/zewoo-build/node_modules/@react-native-async-storage/async-storage/lib/commonjs/AsyncStorage.js:63:52)
+    at /home/runner/work/zewoo-build/zewoo-build/node_modules/@react-native-async-storage/async-storage/lib/commonjs/AsyncStorage.js:39:21
+    at new Promise (<anonymous>)
+    at createPromise (/home/runner/work/zewoo-build/zewoo-build/node_modules/@react-native-async-storage/async-storage/lib/commonjs/AsyncStorage.js:37:10)
+    at Object.getItem (/home/runner/work/zewoo-build/zewoo-build/node_modules/@react-native-async-storage/async-storage/lib/commonjs/AsyncStorage.js:63:12)
+    at getItemAsync (/home/runner/work/zewoo-build/zewoo-build/node_modules/@supabase/auth-js/dist/main/lib/helpers.js:137:33)
+    at M.__loadSession (/home/runner/work/zewoo-build/zewoo-build/node_modules/@supabase/auth-js/dist/main/GoTrueClient.js:2521:54)
+    at M._useSession (/home/runner/work/zewoo-build/zewoo-build/node_modules/@supabase/auth-js/dist/main/GoTrueClient.js:2501:39)
+    at M._autoRefreshTokenTick (/home/runner/work/zewoo-build/zewoo-build/node_modules/@supabase/auth-js/dist/main/GoTrueClient.js:4758:28)
+    at Timeout._onTimeout (/home/runner/work/zewoo-build/zewoo-build/node_modules/@supabase/auth-js/dist/main/GoTrueClient.js:4552:24)
+
+Metro error: Cannot read properties of undefined (reading 'generateStaticParams')
+
+  TypeError: Cannot read properties of undefined (reading 'generateStaticParams')
+    at children (/home/runner/work/zewoo-build/zewoo-build/node_modules/expo/node_modules/@expo/cli/node_modules/@expo/router-server/build/loadStaticParamsAsync.js:56:75)
+    at children (/home/runner/work/zewoo-build/zewoo-build/node_modules/expo/node_modules/@expo/cli/node_modules/@expo/router-server/build/loadStaticParamsAsync.js:60:19)
+    at o (/home/runner/work/zewoo-build/zewoo-build/node_modules/expo/node_modules/@expo/cli/node_modules/@expo/router-server/build/loadStaticParamsAsync.js:72:15)
+    at async Promise.all (index 7)
+    at skipStaticParams (/home/runner/work/zewoo-build/zewoo-build/node_modules/expo/node_modules/@expo/cli/node_modules/@expo/router-server/build/loadStaticParamsAsync.js:28:11)
+    at s (/home/runner/work/zewoo-build/zewoo-build/node_modules/expo/node_modules/@expo/cli/node_modules/@expo/router-server/build/static/getServerManifest.js:50:31)
+    at async acc.<computed> (/home/runner/work/zewoo-build/zewoo-build/node_modules/expo/node_modules/@expo/cli/build/src/start/server/getStaticRenderFunctions.js:147:24)
+    at async MetroBundlerDevServer.getStaticRenderFunctionAsync (/home/runner/work/zewoo-build/zewoo-build/node_modules/expo/node_modules/@expo/cli/build/src/start/server/metro/MetroBundlerDevServer.js:371:32)
+    at async Promise.all (index 1)
+    at async exportFromServerAsync (/home/runner/work/zewoo-build/zewoo-build/node_modules/expo/node_modules/@expo/cli/build/src/export/exportStaticAsync.js:223:88)
+TypeError: Cannot read properties of undefined (reading 'generateStaticParams')
+TypeError: Cannot read properties of undefined (reading 'generateStaticParams')
+    at children (/home/runner/work/zewoo-build/zewoo-build/node_modules/expo/node_modules/@expo/cli/node_modules/@expo/router-server/build/loadStaticParamsAsync.js:56:75)
+    at children (/home/runner/work/zewoo-build/zewoo-build/node_modules/expo/node_modules/@expo/cli/node_modules/@expo/router-server/build/loadStaticParamsAsync.js:60:19)
+    at o (/home/runner/work/zewoo-build/zewoo-build/node_modules/expo/node_modules/@expo/cli/node_modules/@expo/router-server/build/loadStaticParamsAsync.js:72:15)
+    at async Promise.all (index 7)
+    at skipStaticParams (/home/runner/work/zewoo-build/zewoo-build/node_modules/expo/node_modules/@expo/cli/node_modules/@expo/router-server/build/loadStaticParamsAsync.js:28:11)
+    at s (/home/runner/work/zewoo-build/zewoo-build/node_modules/expo/node_modules/@expo/cli/node_modules/@expo/router-server/build/static/getServerManifest.js:50:31)
+    at async acc.<computed> (/home/runner/work/zewoo-build/zewoo-build/node_modules/expo/node_modules/@expo/cli/build/src/start/server/getStaticRenderFunctions.js:147:24)
+    at async MetroBundlerDevServer.getStaticRenderFunctionAsync (/home/runner/work/zewoo-build/zewoo-build/node_modules/expo/node_modules/@expo/cli/build/src/start/server/metro/MetroBundlerDevServer.js:371:32)
+    at async Promise.all (index 1)
+    at async exportFromServerAsync (/home/runner/work/zewoo-build/zewoo-build/node_modules/expo/node_modules/@expo/cli/build/src/export/exportStaticAsync.js:223:88)
+--- typecheck.log tail:
+--- preview.log tail:
