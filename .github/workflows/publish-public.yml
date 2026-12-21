@@ -1,0 +1,121 @@
+name: publish-public
+# ينشر APK مبني بالفعل على الريبو العام، من غير أي بناء جديد.
+# بياخد الـartifact من آخر تشغيل ناجح لـandroid-apk، ويرفعه على zewoo-app
+# باسم zewoo.apk وبيعلّمه latest — يعني الرابط الدائم بيشتغل من غير ٤٢ دقيقة.
+# وبيكتب نتيجة كل خطوة على فرع publish-status عشان تبقى مقروءة من بره.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.ci/publish-public'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PUBLIC_RELEASE_TOKEN: ${{ secrets.PUBLIC_RELEASE_TOKEN }}
+      LOG: ${{ github.workspace }}/publish-log.txt
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: secret present?
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$LOG") 2>&1
+          if [ -n "${PUBLIC_RELEASE_TOKEN:-}" ]; then echo "PUBLIC_RELEASE_TOKEN=present"; else echo "PUBLIC_RELEASE_TOKEN=absent"; fi
+
+      - name: find the newest successful apk build
+        id: run
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$LOG") 2>&1
+          ID=$(gh run list --workflow android-apk.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "newest successful android-apk run: ${ID:-none}"
+          test -n "$ID"
+          echo "run_id=$ID" >> "$GITHUB_OUTPUT"
+          gh run view "$ID" --json headSha,createdAt --jq '"sha=\(.headSha) at=\(.createdAt)"'
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${ID}/artifacts" --jq '.artifacts[] | "artifact=\(.name) bytes=\(.size_in_bytes) expired=\(.expired)"'
+
+      - name: download the apk artifact
+        env:
+          RUN_ID: ${{ steps.run.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$LOG") 2>&1
+          gh run download "$RUN_ID" -n zewoo-apk -D apk
+          ls -lR apk | head -30
+          APK=$(find apk -name '*.apk' | head -1)
+          echo "picked: $APK"
+          test -n "$APK"
+          cp "$APK" zewoo.apk
+          ls -l zewoo.apk
+
+      - name: seed the public repo if it has no commits
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$LOG") 2>&1
+          if [ -z "${PUBLIC_RELEASE_TOKEN:-}" ]; then
+            echo "token missing: not seeding"
+          elif [ -n "$(git ls-remote https://github.com/abdallah5555/zewoo-app HEAD)" ]; then
+            echo "zewoo-app already has commits"
+          else
+            echo "zewoo-app has no commits: seeding it with one README commit"
+            export GH_TOKEN="$PUBLIC_RELEASE_TOKEN"
+            # Contents API هي الطريق الوحيد اللي بيعمل أول commit على ريبو فاضي:
+            # git data API (blobs/trees/commits) بترجع 409 «Git Repository is empty».
+            BODY=$(printf '{"message":"الريبو العام: صفحة تنزيل زيو دليفري","content":"%s"}' \
+              "$(printf '# زيو دليفري\n\nصفحة تنزيل التطبيق: https://zewoo.pages.dev\n' | base64 -w0)")
+            printf '%s' "$BODY" | gh api -X PUT repos/abdallah5555/zewoo-app/contents/README.md --input - --jq '.commit.sha'
+          fi
+
+      - name: publish to the public repo
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$LOG") 2>&1
+          if [ -z "${PUBLIC_RELEASE_TOKEN:-}" ]; then
+            echo "PUBLIC_RELEASE_TOKEN is missing: nothing was published to zewoo-app." >&2
+            exit 1
+          fi
+          export GH_TOKEN="$PUBLIC_RELEASE_TOKEN"
+          VER=$(node -p "require('./app.json').expo.version")
+          TAG="apk-${VER}"
+          # الترتيب ده مقصود: الإصدار بيتعمل مسودة، والملف يترفع ويتأكد، وبعدين بس
+          # يتنشر ويبقى latest. لو عملناه latest الأول، بين اللحظتين الرابط الدائم
+          # (releases/latest/download/zewoo.apk) بيشاور على إصدار فاضي ويرجّع 404.
+          # ممنوع استبدال نسخة منشورة — نفس قاعدة android-apk. لو الـtag موجود،
+          # معناها إن الرقم ده اتنشر خلاص، والملف الجديد لازم ياخد رقم أعلى.
+          if gh release view "$TAG" -R abdallah5555/zewoo-app >/dev/null 2>&1; then
+            echo "::error::$TAG موجود بالفعل على الريبو العام — مش بنستبدل نسخة منشورة. غيّر الإصدار في app.json." >&2
+            exit 1
+          fi
+          gh release create "$TAG" -R abdallah5555/zewoo-app --draft --title "زيو دليفري ${VER}" --notes "أحدث نسخة من التطبيق."
+          gh release upload "$TAG" zewoo.apk -R abdallah5555/zewoo-app
+          ASSET_SIZE=$(gh release view "$TAG" -R abdallah5555/zewoo-app --json assets --jq '[.assets[]|select(.name=="zewoo.apk")|.size]|first // 0')
+          if [ "${ASSET_SIZE:-0}" -lt 1000000 ]; then
+            echo "zewoo.apk مش موجود على $TAG (size=${ASSET_SIZE:-0}) — الإصدار هيفضل مسودة ومش هيبقى latest" >&2
+            exit 1
+          fi
+          gh release edit "$TAG" -R abdallah5555/zewoo-app --draft=false --latest
+          echo "published zewoo.apk (${VER}, ${ASSET_SIZE} bytes) to zewoo-app under $TAG"
+
+      - name: record what happened
+        if: always()
+        run: |
+          set -uo pipefail
+          {
+            echo "job_status=${{ job.status }}"
+            echo "run_id=${{ github.run_id }}"
+            echo "sha=${{ github.sha }}"
+            echo "at=$(date -u +%FT%TZ)"
+            echo "--- log ---"
+            cat "$LOG" 2>/dev/null || echo "(no log captured)"
+          } > status.txt
+          git checkout -q -B publish-status
+          git add -f status.txt
+          git -c user.email=ci@zewoo.invalid -c user.name=zewoo-ci commit -qm "publish status"
+          git push -q -f origin publish-status
+          echo "status pushed"

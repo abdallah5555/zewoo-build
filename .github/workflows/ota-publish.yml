@@ -95,9 +95,8 @@ jobs:
 
       - name: key material from secrets
         id: keymat
-        # اختياري: من غير توقيع التطبيق بيقبل مانيفست مش موقّع (0.4.37 شال
-        # codeSigningCertificate)، والجوب مايفشلش عشان مفتاح مش محتاجينه.
-        continue-on-error: true
+        # إجباري من ٢١ ديسمبر: التطبيق بقى فيه الشهادة، فمانيفست مش موقّع
+        # هيتقفل. مفيش مفتاح = مفيش نشر، وبفشل واضح بدل ما يعدي في صمت.
         if: steps.gate.outputs.ready == 'true'
         env:
           OTA_KEY_B64: ${{ secrets.OTA_KEY_B64 }}
@@ -116,7 +115,6 @@ jobs:
 
       - name: unseal the signing key and check it
         id: unseal
-        continue-on-error: true
         if: steps.gate.outputs.ready == 'true'
         # الباسفريز بتيجي كـenv مش متحطوطة جوه نص السكربت: لو فيها $ أو " أو ` ،
         # الحقن المباشر بيفسّرها والشل بيكتب قيمة تانية — وده اللي كان بيخلّي
@@ -225,7 +223,12 @@ jobs:
           RUNTIME=$(node -p "require('./app.json').expo.runtimeVersion")
           echo "runtime=$RUNTIME" >> "$GITHUB_OUTPUT"
           KEYARG=""
-          if [ -s /tmp/delivery-keys/private-key.pem ]; then KEYARG="--key /tmp/delivery-keys/private-key.pem"; else echo "مفيش مفتاح — نشر من غير توقيع (التطبيق مش بيتحقق)."; fi
+          if [ -s /tmp/delivery-keys/private-key.pem ]; then
+            KEYARG="--key /tmp/delivery-keys/private-key.pem"
+          else
+            echo "::error::مفيش مفتاح توقيع — النشر مش هيحصل. مانيفست مش موقّع مش هينشر."
+            exit 1
+          fi
           node scripts/updates/publish.mjs --export /tmp/exp-android --channel preview $KEYARG --shipped-runtime "${{ steps.shipped.outputs.runtime }}" --shipped-source "apk-runtime.json من release الـAPK"
 
       - name: trace · sign
