@@ -31,6 +31,7 @@ import { color, radius, shadow, space, type as T } from '../../src/design/tokens
 import { Text } from '../../src/components/Text';
 import type { Product, Shop, Zone } from '../../src/lib/shops';
 import { cachedHomeFeed, homeFeed } from '../../src/lib/homeFeed';
+import { shopDeliveryFees } from '../../src/lib/deliveryFee';
 
 export default function CustomerHome() {
   const { session, profile, signOut } = useAuth();
@@ -60,6 +61,10 @@ export default function CustomerHome() {
   // مش «مفتوح». (الدالة على السيرفر بترجّع صف بقيمة null للي مش عارفينه،
   // وhomeFeed بتشيله — يعني الشارة «—» مش «مقفول».)
   const [openFlags, setOpenFlags] = useState<Map<string, boolean>>(new Map());
+  // سعر التوصيل لكل محل من مسافة العميل، ومن نفس دالة التسعير. عنوان مش
+  // معروف = مدى تقديري، ومكتوب جنبه إنه تقديري.
+  const [fees, setFees] = useState<Map<string, number>>(new Map());
+  const [feeRange, setFeeRange] = useState<{ min: number; max: number } | null>(null);
   const [tab, setTab] = useState<'shops' | 'items'>('shops');
   const [q, setQ] = useState('');
   const [category, setCategory] = useState<string | null>(null);
@@ -94,6 +99,21 @@ export default function CustomerHome() {
       } else if (current) {
         const match = feed.addresses.find((row) => row.address_text === current.text);
         if (match) setAddrLabel(match.label);
+      }
+      // التوصيل: النقطة اللي الشاشة بتوريها، وإلا العنوان الافتراضي، وإلا مدى تقديري.
+      const point = current
+        ?? (feed.addresses.find((row) => row.is_default) ?? feed.addresses[0] ?? null);
+      try {
+        const quote = await shopDeliveryFees(
+          point?.lat ?? null,
+          point?.lng ?? null,
+          feed.shops.map((shop) => shop.id),
+        );
+        setFees(quote.fees);
+        setFeeRange(quote.range);
+      } catch {
+        setFees(new Map());
+        setFeeRange(null);
       }
     } catch (caught) {
       setError(readableDbError((caught as Error).message));
@@ -614,6 +634,15 @@ export default function CustomerHome() {
                       ? 'حاجات من البيت'
                       : t('prepMinutes', { n: shop.prep_minutes })}
                 </Text>
+                {fees.has(shop.id) ? (
+                  <Text style={[styles.shopMeta, text, { color: color.primaryDark }]}>
+                    {`التوصيل ${egp(fees.get(shop.id) ?? 0)}`}
+                  </Text>
+                ) : feeRange ? (
+                  <Text style={[styles.shopMeta, text, { color: color.muted }]}>
+                    {`التوصيل من ${egp(feeRange.min)} لـ${egp(feeRange.max)} · تقديري`}
+                  </Text>
+                ) : null}
               </View>
               {(() => {
                 // الشارة من حالة السيرفر بس (`shops_open_now`). القراية من عمود
