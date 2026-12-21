@@ -21,6 +21,15 @@ type DebtRow = {
   created_at: string;
 };
 
+/** العربي مابيقولش «2 أوردر»: واحد/اتنين/٣-١٠/١١ وطالع لكل صيغة. */
+function installmentsLeft(n: number): string {
+  if (n <= 0) return 'خلص';
+  if (n === 1) return 'فاضل أوردر واحد';
+  if (n === 2) return 'فاضل أوردرين';
+  if (n <= 10) return `فاضل ${n} أوردرات`;
+  return `فاضل ${n} أوردر`;
+}
+
 /** ديون العملاء اللي مردوش: قراءة بس. مفيش أي تصفية من الشاشة. */
 export default function AdminDebts() {
   const [rows, setRows] = useState<DebtRow[]>([]);
@@ -73,7 +82,7 @@ export default function AdminDebts() {
             أوردر {row.order_code ?? '—'} · {row.customer_phone ?? ''}
           </Text>
           <Text style={{ fontSize: 13, fontWeight: '700', color: color.ink }}>
-            الباقي {egp(row.remaining_cents)} من {egp(row.original_cents)} · باقي {row.installments_left} أوردر
+            الباقي {egp(row.remaining_cents)} من {egp(row.original_cents)} · {installmentsLeft(row.installments_left)}
           </Text>
         </Card>
       ))}
