@@ -1,40 +1,42 @@
 /**
- * إعدادات البناء — بتضيف شهادة توقيع التحديثات وقت البناء بس.
+ * إعدادات البناء — بتربط شهادة توقيع التحديثات وقت البناء.
  *
- * السبب: التطبيق كان بيقبل أي مانيفست مش موقّع، لأن `codeSigningCertificate`
- * مكانش موجود في `app.json` خالص. الشهادة عامة بطبيعتها (بتبقى جوه الـAPK)،
- * بس مش في الشجرة — بتيجي من سر وقت البناء أو من `certs/certificate.pem`
- * اللي الوركفلو بيفكّه من السر قبل `expo prebuild`.
+ * `updates.codeSigningCertificate` عند Expo **مسار ملف**، مش نص الشهادة نفسه
+ * (جرّبناه كنص فالبناء وقع: "File not found at updates.codeSigningCertificate
+ * path: -----BEGIN CERTIFICATE-----"). فالملف ده بيضمن إن `certs/certificate.pem`
+ * موجود (بيكتبه من CERTIFICATE_PEM_B64 لو لسه مش مكتوب) وبيشاور عليه بالمسار.
  *
- * لو مفيش شهادة (بناء ويب مثلاً)، الإعداد بيرجع زي ما هو من غير تغيير.
+ * الشهادة عامة بطبيعتها (بتبقى جوه الـAPK)، ومكانها في الشجرة وقت البناء بس.
  */
-const { existsSync, readFileSync } = require('fs');
+const { existsSync, mkdirSync, readFileSync, writeFileSync } = require('fs');
 const { join } = require('path');
 
-function readCertificate() {
+const CERT_PATH = 'certs/certificate.pem';
+
+function ensureCertificate() {
+  const abs = join(__dirname, CERT_PATH);
+  if (existsSync(abs)) {
+    const onDisk = readFileSync(abs, 'utf8');
+    if (onDisk.includes('BEGIN CERTIFICATE')) return true;
+  }
   const b64 = process.env.CERTIFICATE_PEM_B64;
-  if (b64 && b64.trim().length > 0) {
-    const decoded = Buffer.from(b64, 'base64').toString('utf8').trim();
-    if (decoded.includes('BEGIN CERTIFICATE')) return decoded;
-  }
-  const onDisk = join(__dirname, 'certs', 'certificate.pem');
-  if (existsSync(onDisk)) {
-    const pem = readFileSync(onDisk, 'utf8').trim();
-    if (pem.includes('BEGIN CERTIFICATE')) return pem;
-  }
-  return null;
+  if (!b64) return false;
+  const decoded = Buffer.from(b64, 'base64').toString('utf8').trim();
+  if (!decoded.includes('BEGIN CERTIFICATE')) return false;
+  mkdirSync(join(__dirname, 'certs'), { recursive: true });
+  writeFileSync(abs, decoded + '\n', { mode: 0o600 });
+  return true;
 }
 
 module.exports = ({ config }) => {
-  const certificate = readCertificate();
-  if (!certificate) return config;
+  if (!ensureCertificate()) return config;
 
   return {
     ...config,
     updates: {
       ...config.updates,
-      codeSigningCertificate: certificate,
-      // نفس الـkeyid اللي `scripts/updates/publish.mjs` بيوقّع بيه.
+      // مسار، مش نص — ده اللي Expo بيتوقعه.
+      codeSigningCertificate: `./${CERT_PATH}`,
       codeSigningMetadata: { alg: 'rsa-v1_5-sha256', keyid: 'main' },
     },
   };
