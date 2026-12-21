@@ -126,7 +126,8 @@ jobs:
       - name: prebuild android
         id: prebuild
         run: |
-          npx expo prebuild --platform android --no-install
+          set -o pipefail
+          npx expo prebuild --platform android --no-install 2>&1 | tee /tmp/prebuild.log
           echo "prebuild $(date -u +%s)" >> /tmp/times.txt
 
       # كاش gradle: ٤٢ من ٤٣ دقيقة في البناء هي gradle، وأغلبها شغل بيتكرر
