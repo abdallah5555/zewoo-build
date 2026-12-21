@@ -17,3 +17,9 @@
 
 /splash/*
   Cache-Control: public, max-age=604800
+
+# أول اتصال: الـTLS مع سوبابيز بيتفتح قبل ما الجافاسكريبت يطلب أي حاجة.
+# النداء الأول للبروفايل كان بيستنى DNS + TLS كاملين بعد تحميل الحزمة؛
+# الـpreconnect بيرفعهم لبداية الصفحة. صفر تغيير في السلوك.
+/*
+  Link: <https://jgodjcugfzwrxhunvwof.supabase.co>; rel=preconnect
