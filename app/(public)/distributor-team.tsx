@@ -52,8 +52,10 @@ export default function DistributorTeamScreen() {
         </Card>
       ) : (
         <Card>
+          {/* الصفوف كانت ملزوقة في بعضها: خمس صفوف في ~١٠٠ بكسل، والفرق بين
+              «مفتوح» و«مقفول» بيتقري بالعين المجهدة. الحشو الرأسي بيفصلهم. */}
           {rows.map((item) => (
-            <View key={String(item.key)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <View key={String(item.key)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 7 }}>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 13.5, fontWeight: '700', color: color.ink }}>{item.label}</Text>
               </View>
