@@ -5,6 +5,7 @@ import { Text } from './Text';
 import { color, money } from '../design/tokens';
 import { egp } from '../lib/format';
 import type { Product } from '../lib/shops';
+import { priceIsFresh, priceText } from '../lib/price';
 
 /** الحاجات اللي بتخلي الصنف يبان عليه إنه مطلوب، كلها من أرقام حقيقية. */
 export const SOLD_FAST_UNITS = 10;
@@ -31,12 +32,19 @@ export function isSellingFast(sold: number | undefined): boolean {
 
 /** السعر: لو فيه عرض، القديم مشطوب والجديد بلون العرض. */
 export function ProductPrice({ product, size = 14 }: { product: Product; size?: number }) {
-  if (!hasOffer(product)) {
-    return <Text style={{ fontSize: size, fontWeight: '800', color: color.ink }}>{egp(product.price_cents)}</Text>;
+  // السعر يظهر بس لو المحل لمسه في آخر ١٤ يوم؛ غير كده «السعر عند المحل»
+  // (قرار عبدالله ٢١ ديسمبر). نفس المنطق في كل مكان بيوري سعر للعميل.
+  const fresh = priceIsFresh(product);
+  if (!fresh || !hasOffer(product)) {
+    return (
+      <Text style={{ fontSize: size, fontWeight: '800', color: fresh ? color.ink : color.muted }}>
+        {priceText(product)}
+      </Text>
+    );
   }
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Text style={{ fontSize: size, fontWeight: '800', color: color.primaryDark }}>{egp(product.price_cents)}</Text>
+      <Text style={{ fontSize: size, fontWeight: '800', color: color.primaryDark }}>{priceText(product)}</Text>
       <Text
         style={{
           fontSize: size - 1,

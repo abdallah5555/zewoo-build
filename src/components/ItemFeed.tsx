@@ -13,6 +13,7 @@ import { useI18n } from '../lib/i18n';
 import { SHOP_CATEGORIES } from '../lib/review';
 import { productPrepMinutes, type Product, type Shop } from '../lib/shops';
 import { Text } from './Text';
+import { priceText } from '../lib/price';
 
 /** Lower case and drop Arabic diacritics and the letter variants people mix up when typing. */
 export function normalizeSearch(value: string): string {
@@ -133,7 +134,7 @@ export function ItemFeed({
                   <P muted style={text}>
                     {t('itemFromShop', { shop: shop.name })}
                   </P>
-                  <P style={text}>{egp(product.price_cents)}</P>
+                  <P style={text}>{priceText(product)}</P>
                   {productPrepMinutes(product, shop) > 0 ? (
                     <P muted style={text}>
                       {t('prepMinutes', { n: productPrepMinutes(product, shop) })}

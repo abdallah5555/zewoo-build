@@ -67,6 +67,8 @@ export type Product = {
   low_stock_threshold?: number | null;
   /** أيام الأسبوع اللي الأكلة بتتطبخ فيها (0 = الأحد). فاضي = كل يوم. */
   cook_days?: number[] | null;
+  /** آخر مرة المحل لمس السعر (مش أي تعديل على الصنف). بيحكم عرض السعر. */
+  price_updated_at?: string | null;
 };
 
 /** The prep time that applies to an item: its own if the shop set one, else the shop's. */
@@ -192,6 +194,15 @@ export function areaLine(name: string | null | undefined): string {
   return `منطقة ${clean}`;
 }
 
+/**
+ * محلات النطاق.
+ *
+ * قرار عبدالله (٢١ ديسمبر ٠٨:٠٢): **النطاق سعر مش حد** — مفيش سقف ٧ كم يمنع
+ * الطلب من محل بعيد، والسعر بيتحسب بالمسافة فالعميل بيقرر. الفلتر اللي هنا
+ * لسه بيفلتر بالنطاق، وده مؤقت لحد ما قايمة المحلات تتحوّل لصفحات: شيلان
+ * الفلتر معناه تحميل منيو كل المحلات مرة واحدة.
+ * التوزيع على المناديب بيفضل بقاعدة الـ٢ كم اللي بتتوسع.
+ */
 export async function listZoneShops(zoneId: string): Promise<Shop[]> {
   // حساب العرض بيشوف محلات العرض، والعميل الحقيقي بيشوف المحلات الحقيقية.
   const test = await viewerIsTest();

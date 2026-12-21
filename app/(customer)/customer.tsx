@@ -32,6 +32,7 @@ import { Text } from '../../src/components/Text';
 import type { Product, Shop, Zone } from '../../src/lib/shops';
 import { cachedHomeFeed, homeFeed } from '../../src/lib/homeFeed';
 import { shopDeliveryFees } from '../../src/lib/deliveryFee';
+import { priceText } from '../../src/lib/price';
 
 export default function CustomerHome() {
   const { session, profile, signOut } = useAuth();
@@ -323,7 +324,7 @@ export default function CustomerHome() {
                     {visibleShops.find((shop) => shop.id === product.shop_id)?.name ?? ''}
                   </Text>
                 </View>
-                <Badge label={egp(product.price_cents)} tone="chip" />
+                <Badge label={priceText(product)} tone="chip" />
               </View>
             </Tap>
           ))}
@@ -513,7 +514,7 @@ export default function CustomerHome() {
                     {visibleShops.find((shop) => shop.id === product.shop_id)?.name ?? ''}
                   </Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text style={[T.small, text, { fontWeight: '700' }]}>{egp(product.price_cents)}</Text>
+                    <Text style={[T.small, text, { fontWeight: '700' }]}>{priceText(product)}</Text>
                     {before > 0 ? (
                       <Text style={[T.small, { color: color.muted, textDecorationLine: 'line-through' }]}>{egp(before)}</Text>
                     ) : null}
@@ -552,7 +553,7 @@ export default function CustomerHome() {
                 <Text style={{ fontSize: 10.5, fontWeight: '600', color: color.muted }} numberOfLines={1}>
                   {visibleShops.find((shop) => shop.id === product.shop_id)?.name ?? ''}
                 </Text>
-                <Text style={[T.small, text, { color: color.muted }]}>{egp(product.price_cents)}</Text>
+                <Text style={[T.small, text, { color: color.muted }]}>{priceText(product)}</Text>
               </View>
             </Tap>
           ))}
@@ -584,7 +585,7 @@ export default function CustomerHome() {
                 <Text style={{ fontSize: 10.5, fontWeight: '600', color: color.muted }} numberOfLines={1}>
                   {visibleShops.find((shop) => shop.id === product.shop_id)?.name ?? ''}
                 </Text>
-                <Text style={[T.small, text, { color: color.muted }]}>{egp(product.price_cents)}</Text>
+                <Text style={[T.small, text, { color: color.muted }]}>{priceText(product)}</Text>
               </View>
             </Tap>
           ))}
@@ -638,7 +639,7 @@ export default function CustomerHome() {
                     اختلف في السلة العميل ما يتفاجئش. مفيش مدى ومفيش رقم ثابت. */}
                 {fees.has(shop.id) ? (
                   <Text style={[styles.shopMeta, text, { color: color.primaryDark }]}>
-                    {`التوصيل ${egp(fees.get(shop.id) ?? 0)} · تقريبي`}
+                    {`التوصيل ${egp(fees.get(shop.id) ?? 0)}${address ? '' : ' · تقريبي'}`}
                   </Text>
                 ) : null}
               </View>
