@@ -126,7 +126,7 @@ export default function CourierHome() {
           setLost({
             id: recent.id,
             code: recent.code,
-            line: cancelReasonArabic(recent.cancel_reason, 'محدش من المناديب خد الأوردر في الوقت.') ?? 'الأوردر اتلغى.',
+            line: cancelReasonArabic(recent.cancel_reason, 'محدش من المندوبين خد الأوردر في الوقت.') ?? 'الأوردر اتلغى.',
             earningCents: Number(recent.earning_cents ?? 0),
             at: recent.updated_at ?? null,
           });
@@ -140,7 +140,7 @@ export default function CourierHome() {
               setLost({
                 id: brief.id,
                 code: brief.code,
-                line: cancelReasonArabic(brief.cancel_reason, 'محدش من المناديب خد الأوردر في الوقت.') ?? 'الأوردر اتلغى.',
+                line: cancelReasonArabic(brief.cancel_reason, 'محدش من المندوبين خد الأوردر في الوقت.') ?? 'الأوردر اتلغى.',
                 earningCents: 0,
                 at: (brief as { updated_at?: string }).updated_at ?? null,
               });

@@ -220,7 +220,7 @@ export default function OpsScreen() {
     ? review.shops.filter((shop) => shop.is_test).length + review.couriers.filter((courier) => courier.is_test).length
     : 0;
   const unverifiedShown = showTest ? unverifiedRows : unverifiedRows.filter((row) => !row.is_test);
-  // المناديب: التجريبي مخفي افتراضيًا زي كل حاجة تانية (قرار ١:٣٨ ص).
+  // المندوبين: التجريبي مخفي افتراضيًا زي كل حاجة تانية (قرار ١:٣٨ ص).
   const couriersShown = showTest ? (board?.couriers ?? []) : (board?.couriers ?? []).filter((courier) => !courier.is_test);
   const hiddenTestCouriers = (board?.couriers.length ?? 0) - couriersShown.length;
   const hiddenTestUnverified = unverifiedRows.length - unverifiedShown.length;
@@ -333,7 +333,7 @@ export default function OpsScreen() {
         }),
       );
       const couriers = await withDeadline(opsCouriers(), LOAD_DEADLINE_MS).catch(() => {
-        late.push('المناديب');
+        late.push('المندوبين');
         return [] as Awaited<ReturnType<typeof opsCouriers>>;
       });
       setPartial(late);
@@ -1476,7 +1476,7 @@ export default function OpsScreen() {
         return (
           <>
       <H2 style={[text, styles.sectionHead]}>{`${t('couriersTitle')} · ${working.length}`}</H2>
-      <P muted style={text}>المناديب اللي اتقبلوا بس. اللي لسه في المراجعة في كارت «مستني قرارك» فوق.</P>
+      <P muted style={text}>المندوبين اللي اتقبلوا بس. اللي لسه في المراجعة في كارت «مستني قرارك» فوق.</P>
       {working.length === 0 ? (
         <P muted style={text}>{t('noCourierAccount')}</P>
       ) : (

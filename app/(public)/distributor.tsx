@@ -245,7 +245,7 @@ export default function DistributorPanelScreen() {
                 ['orders', 'الأوردرات'],
                 ['shops', 'المحلات'],
                 ['approveShops', 'موافقة المحلات'],
-                ['couriers', 'المناديب'],
+                ['couriers', 'المندوبين'],
                 ['money', 'الفلوس'],
               ] as const).map(([key, label]) => (
                 <Btn

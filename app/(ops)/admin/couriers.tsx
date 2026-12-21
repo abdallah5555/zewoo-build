@@ -41,7 +41,7 @@ export default function AdminCouriers() {
           })),
       );
     } catch (e: any) {
-      setError(readableDbError(e?.message ?? 'مش قادر أحممّل المناديب'));
+      setError(readableDbError(e?.message ?? 'مش قادر أحممّل المندوبين'));
     } finally {
       setLoading(false);
     }
@@ -61,7 +61,7 @@ export default function AdminCouriers() {
   const owed = rows.reduce((sum, r) => sum + (r.earnings_open_cents ?? 0), 0);
 
   return (
-    <AdminShell title="المناديب" subtitle={`${rows.length} مندوب · ${online} متاح دلوقتي`} actions={<Btn label="تحديث" kind="secondary" small onPress={load} />}>
+    <AdminShell title="المندوبين" subtitle={`${rows.length} مندوب · ${online} متاح دلوقتي`} actions={<Btn label="تحديث" kind="secondary" small onPress={load} />}>
       {error ? <Note tone="danger">{error}</Note> : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
@@ -73,7 +73,7 @@ export default function AdminCouriers() {
 
       {pins.length > 0 ? (
         <View style={{ gap: 8 }}>
-          <Text style={{ fontSize: 15, fontWeight: '800', color: color.ink }}>المناديب على الخريطة</Text>
+          <Text style={{ fontSize: 15, fontWeight: '800', color: color.ink }}>المندوبين على الخريطة</Text>
           <CourierPins pins={pins} />
         </View>
       ) : null}

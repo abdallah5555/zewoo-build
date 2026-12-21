@@ -133,7 +133,7 @@ export default function AdminHome() {
       <View style={styles.grid}>
       <Tile cardW={halfW} icon="sparkle" title="الفريق" sub="كل شغلة، مين عليها، وحالتها" href="/admin/team" />
       <Tile cardW={halfW} icon="user" title="العملاء" sub="أوردراتهم ومبيعاتهم" href="/admin/customers" />
-      <Tile cardW={halfW} icon="sparkle" title="التقييمات" sub="المناديب والمحلات والعملاء" href="/admin/ratings" />
+      <Tile cardW={halfW} icon="sparkle" title="التقييمات" sub="المندوبين والمحلات والعملاء" href="/admin/ratings" />
       </View>
       <View style={styles.grid}>
       <Tile cardW={halfW} icon="store" title="المحلات" sub="الموافقات والحالة" href="/admin/shops" />

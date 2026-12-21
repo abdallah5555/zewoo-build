@@ -36,7 +36,7 @@ export default function DistributorTeamScreen() {
     { key: 'can_view_orders', label: 'الأوردرات' },
     { key: 'can_view_shops', label: 'المحلات' },
     { key: 'can_approve_shops', label: 'موافقة المحلات' },
-    { key: 'can_view_couriers', label: 'المناديب' },
+    { key: 'can_view_couriers', label: 'المندوبين' },
     { key: 'can_view_money', label: 'الفلوس' },
   ];
 

@@ -663,7 +663,7 @@ export default function ShopOrders() {
               {/* الأوردر اللي الساعة قفلته: المحل لازم يعرف إنه خسره لأنه مردش،
                   مش يشوف «اتلغى» وخلاص. النص بيمر على نفس فلتر الأسباب الآمنة. */}
               {!orderLive(row) && row.orders?.status !== 'delivered' ? (() => {
-                const why = cancelReasonArabic(row.orders?.cancel_reason, 'محدش من المناديب خد الأوردر في الوقت.');
+                const why = cancelReasonArabic(row.orders?.cancel_reason, 'محدش من المندوبين خد الأوردر في الوقت.');
                 return why ? <P muted style={text}>{why}</P> : null;
               })() : null}
               {row.orders?.status === 'delivered' && row.orders.customer_id && shop ? (

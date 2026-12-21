@@ -182,16 +182,16 @@ export default function AdminReports() {
             <Text style={{ fontSize: 14, fontWeight: '800', color: money.owed }}>{egp(owedShops)}</Text>
           </View>
           <View style={{ gap: 2 }}>
-            <Text style={{ fontSize: 11, fontWeight: '700', color: color.faint }}>أرباح المناديب</Text>
+            <Text style={{ fontSize: 11, fontWeight: '700', color: color.faint }}>أرباح المندوبين</Text>
             <Text style={{ fontSize: 14, fontWeight: '800', color: money.owed }}>{egp(courierEarnings)}</Text>
           </View>
           <View style={{ gap: 2 }}>
-            <Text style={{ fontSize: 11, fontWeight: '700', color: color.faint }}>كاش في إيد المناديب</Text>
+            <Text style={{ fontSize: 11, fontWeight: '700', color: color.faint }}>كاش في إيد المندوبين</Text>
             <Text style={{ fontSize: 14, fontWeight: '800', color: money.owed }}>{egp(courierCash)}</Text>
           </View>
         </View>
         <Text style={{ fontSize: 11.5, fontWeight: '600', color: color.muted, lineHeight: 19 }}>
-          المستحق للمحلات وأرباح المناديب أرقام لحظية من الدفتر، مش مقصورة على الفترة اللي فوق.
+          المستحق للمحلات وأرباح المندوبين أرقام لحظية من الدفتر، مش مقصورة على الفترة اللي فوق.
         </Text>
       </Card>
 

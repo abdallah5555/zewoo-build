@@ -146,7 +146,7 @@ export default function CourierEarnings() {
             <Row
               key={trip.order_id}
               label={`${orderCode(trip.code)}${trip.picked_stops > 0 ? ' · كنت في الطريق' : ' · قبل ما تستلم'}${trip.fee_recorded ? ` · أجرة المشوار ${egp(trip.fee_cents)}` : ' · من غير أجرة'}`}
-              value={cancelReasonArabic(trip.cancel_reason, 'محدش من المناديب خد الأوردر في الوقت.') ?? 'اتلغى'}
+              value={cancelReasonArabic(trip.cancel_reason, 'محدش من المندوبين خد الأوردر في الوقت.') ?? 'اتلغى'}
             />
           ))}
           <P muted style={text}>المشاوير دي مش داخلة في أرباح النهاردة.</P>

@@ -26,7 +26,7 @@ const GROUPS: { title: string; sub: string; items: { href: string; icon: string;
     sub: 'العملاء والمناديب اللي بيشتغلوا معانا',
     items: [
       { href: '/admin/customers', icon: 'user', title: 'العملاء', sub: 'أوردراتهم وتقييماتهم' },
-      { href: '/admin/ratings', icon: 'sparkle', title: 'التقييمات', sub: 'تقييمات المناديب والمحلات والعملاء' },
+      { href: '/admin/ratings', icon: 'sparkle', title: 'التقييمات', sub: 'تقييمات المندوبين والمحلات والعملاء' },
       { href: '/admin/courier-applications', icon: 'scooter', title: 'طلبات مناديب', sub: 'ناس طلبت تشتغل مندوب' },
       { href: '/admin/waitlist', icon: 'clock', title: 'قائمة الانتظار', sub: 'أرقام الناس اللي عايزة التطبيق' },
     ],
