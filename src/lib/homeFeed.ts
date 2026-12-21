@@ -81,6 +81,12 @@ export async function homeFeed(options: { products?: boolean } = {}): Promise<Ho
   // نفس الرد. الكاش قصير (ثواني) وبمستخدم محدّد: لو حساب تاني دخل، ما ياخدش
   // بيانات حساب قبله.
   cache = { at: Date.now(), userId: feed.profile?.id ?? null, feed };
+  // عدّاد النداءات الفعلي: كل نداء حقيقي بيتسجل في `boot_metrics`. الرقم ده
+  // هو اللي بيورّي إذا الكاش وفّر فعلاً، من الاستخدام الحقيقي مش من سيناريو.
+  void supabase
+    .from('boot_metrics')
+    .insert({ kind: 'home_feed_call', value: 1, note: options.products === false ? 'no-products' : 'full' })
+    .then(() => undefined, () => undefined);
   return feed;
 }
 
