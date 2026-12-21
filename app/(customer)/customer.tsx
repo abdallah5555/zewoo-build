@@ -3,7 +3,7 @@ import { BiometricSetting } from '../../src/components/BiometricSetting';
 import { VersionFoot } from '../../src/components/VersionFoot';
 import { APK_URL } from '../../src/components/DownloadPage';
 import { displayAccount } from '../../src/lib/phone';
-import { Image, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { AppState, Image, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import { Badge, Btn, Card, Chip, Empty, Field, H1, H2, IconTile, ListRow, Loading, Note, P, Screen, SectionTitle, Tap } from '../../src/components/ui';
@@ -133,6 +133,16 @@ export default function CustomerHome() {
   // الكاش ٩٠ ثانية، فلازم حاجة تبطّله لما الداتا تتغيّر فعلًا: محل قفل أو فتح،
   // أو حالة أوردر. الاشتراك بيرجّع الكاش لصفر وبينادي تحميل جديد — يعني
   // الشاشة بتفضل طازة والنداء مش بيتكرر من غير سبب.
+  // الريلتايم بيفصل في الخلفية وعلى الشبكة الضعيفة. الرجوع للواجهة بيعيد
+  // القراءة: لو الكاش لسه طازة (أقل من ٩٠ ثانية) مش بينزل حاجة، ولو أقدم
+  // بينزل من جديد — يعني العميل ما يشوفش حالة قديمة وهو مش فاهم ليه.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') load();
+    });
+    return () => sub.remove();
+  }, [load]);
+
   useEffect(() => {
     return watchChanges(
       'customer-home',
