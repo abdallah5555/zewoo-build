@@ -135,30 +135,35 @@ export default function CustomerHome() {
   // الشاشة بتفضل طازة والنداء مش بيتكرر من غير سبب.
   // الريلتايم بيفصل في الخلفية وعلى الشبكة الضعيفة. الرجوع للواجهة بيعيد
   // القراءة: لو الكاش لسه طازة (أقل من ٩٠ ثانية) مش بينزل حاجة، ولو أقدم
-  // بينزل من جديد — يعني العميل ما يشوفش حالة قديمة وهو مش فاهم ليه.
+  // بينزل من جديد.
+  //
+  // الاشتراك والاستماع بيتعملوا مرة واحدة: `load` بيتغير هويته مع كل رسمة،
+  // ولو حطيناه في التبعيات كنا بنفتح قناة جديدة كل رسمة — والقناة الجديدة
+  // بتعمل subscribe فبتسبب رسمة تانية، وده لوب بيقفل الشاشة. عشان كده
+  // بنشاور على آخر `load` من ref بدل ما نربط الـeffect بيه.
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  const channelNameRef = useRef(`customer-home-${Math.random().toString(36).slice(2, 8)}`);
+
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') load();
+      if (state === 'active') loadRef.current();
     });
     return () => sub.remove();
-  }, [load]);
+  }, []);
 
   useEffect(() => {
     return watchChanges(
-      // اسم فريد لكل تركيب: الشاشة بتتركّب على `/` وعلى `/customer`، والاسم
-      // الثابت كان بيخلي القناة التانية تضيف callback على قناة مشتركة بعد
-      // subscribe — وده كان بيرمي خطأ والاشتراك ما بيشتغلش خالص.
-      `customer-home-${Math.random().toString(36).slice(2, 8)}`,
+      channelNameRef.current,
       // المحلات بس: قفل/فتح محل حدث نادر، والاشتراك عليه رخيص. اشتراك على
-      // جدول الطلبات كان هيبعت رسالة لكل أوردر في النظام — إيجرس أكتر من
-      // اللي بنوفّره.
+      // جدول الطلبات كان هيبعت رسالة لكل أوردر في النظام.
       [{ table: 'shops' }],
       () => {
         invalidateHomeFeed();
-        load();
+        loadRef.current();
       },
     );
-  }, [load]);
+  }, []);
 
   if (loading) return <Loading />;
 
