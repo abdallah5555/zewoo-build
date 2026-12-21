@@ -344,25 +344,21 @@ export async function reportSplashBoot(mounts: number): Promise<boolean> {
     const { data: auth } = await supabase.auth.getUser();
     // من غير جلسة مفيش صف: العمود profile_id بياخد auth.uid().
     if (!auth.user?.id) return false;
-    const row = {
+    // ده قياس أداء، مش خطأ: مكانه `boot_metrics` مش `app_errors`. كان في جدول
+    // الأخطاء فكان بيظهر في النبض كضجيج، والرقم نفسه هو اللي بنقيس بيه سرعة
+    // البداية — فمش بنضيّعه، بننقله.
+    const { error } = await supabase.from('boot_metrics').insert({
       app_version:
         Constants.expoConfig?.version ??
         (Constants as unknown as { nativeAppVersion?: string }).nativeAppVersion ??
         null,
       runtime_version: (Constants.expoConfig as { runtimeVersion?: string } | null)?.runtimeVersion ?? null,
-      screen: 'splash',
-      message: `splash mounts: ${mounts}`,
-      stack: null,
-      device_model: Device.modelName ?? null,
       os: osLabel(),
-      online: typeof navigator === 'undefined' ? null : navigator.onLine,
+      device_model: Device.modelName ?? null,
+      kind: 'splash_mounts',
+      value: mounts,
       note: 'boot counter',
-      actions: recentActions.slice(-4),
-      source: 'auto',
-      type: 'boot',
-      fingerprint: `splash|${Date.now()}`,
-    };
-    const { error } = await supabase.from('app_errors').insert(row);
+    });
     return !error;
   } catch {
     // عدّاد الفتح ما بيكسرش فتح التطبيق أبداً.
