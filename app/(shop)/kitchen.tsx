@@ -11,10 +11,12 @@ import { reported } from '../../src/lib/errorReport';
 import { listProducts, myShops, type Product, type Shop } from '../../src/lib/shops';
 import {
   cookDaysText,
+  homeFoodRate,
   mealState,
   saveTodayRow,
   todayRows,
   type DayRow,
+  type HomeFoodRate,
 } from '../../src/lib/homeKitchen';
 
 /**
@@ -33,11 +35,13 @@ export default function KitchenToday() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [rate, setRate] = useState<HomeFoodRate | null>(null);
 
   const load = useCallback(async () => {
     try {
       setError(null);
-      const shops = await myShops();
+      const [shops, foodRate] = await Promise.all([myShops(), homeFoodRate()]);
+      setRate(foodRate);
       const mine = shops[0] ?? null;
       setShop(mine);
       if (!mine) {
@@ -143,6 +147,17 @@ export default function KitchenToday() {
             </P>
             <Btn label={t('kitchenAddDish')} kind="ghost" small onPress={() => router.push('/catalogue' as never)} />
           </Card>
+
+          {rate && rate.bps > 0 ? (
+            <Card>
+              <P muted style={text}>
+                {`عمولة أكل البيتي ${rate.bps / 100}٪ من قيمة سلة الأكل — بتتخصم من نصيب المنصة في الطلب، مش بتتضاف على العميل.`}
+              </P>
+              {rate.wallet_open ? null : (
+                <P muted style={text}>المحفظة لسه مقفولة، فالنسبة دي مش بتتحصّل دلوقتي.</P>
+              )}
+            </Card>
+          ) : null}
 
           <BookingManager shopId={shop.id} />
 

@@ -37,6 +37,15 @@ export function nextCookingDay(days: number[] | null | undefined, now: Date = ne
   return null;
 }
 
+/** نسبة عمولة أكل البيتي اللي المنصة بتاخدها — من `app_settings` عن طريق RPC، مش محسوبة في الشاشة. */
+export type HomeFoodRate = { bps: number; wallet_open: boolean };
+
+export async function homeFoodRate(): Promise<HomeFoodRate | null> {
+  const { data, error } = await supabase.rpc('home_food_rate');
+  if (error) return null;
+  return (data ?? null) as HomeFoodRate | null;
+}
+
 export type DayRow = { product_id: string; day: string; qty_total: number; qty_sold: number; closed: boolean };
 
 /** صفوف النهاردة بس: الكمية بتاعة كل يوم في صف لوحده، فمفيش عدّاد بيتصفّر. */
