@@ -65,7 +65,7 @@ async function clearDraft(): Promise<void> {
 }
 /**
  * عميل عايز يشتغل مندوب. نفس الحساب، مفيش تسجيل تاني: الطلب بيبعت للإدارة،
- * ولو اتقبل الحساب بيبقى مندوب وواجهة العميل وأوردراته بتفضل معاه.
+ * ولو اتقبل الحساب بيبقى مندوب وواجهة العميل وطلباته بتفضل معاه.
  */
 export default function JoinCourierScreen() {
   const { profile } = useAuth();
@@ -225,7 +225,7 @@ export default function JoinCourierScreen() {
       {app?.is_courier ? (
         <Card>
           <H2>إنت مندوب معانا</H2>
-          <P muted>حسابك فيه الواجهتين: العميل زي ما هو، والمندوب جاهز يستلم أوردرات.</P>
+          <P muted>حسابك فيه الواجهتين: العميل زي ما هو، والمندوب جاهز يستلم طلبات.</P>
           <Btn label="روح لواجهة المندوب" onPress={() => router.replace('/courier' as any)} />
           <Btn label="روح لواجهة العميل" kind="ghost" onPress={() => router.replace('/customer' as any)} />
         </Card>

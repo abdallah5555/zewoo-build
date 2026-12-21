@@ -6,7 +6,7 @@ import { useI18n } from '../lib/i18n';
 import { notificationPermission, requestNotificationPermission } from '../lib/push';
 
 /**
- * سؤال الإشعارات في اللحظة اللي بيفرق فيها: أول أوردر للعميل.
+ * سؤال الإشعارات في اللحظة اللي بيفرق فيها: أول طلب للعميل.
  * مش شاشة إعدادات كاملة — سطر وزرار، وبيسكت خالص لو الإذن ممنوح.
  */
 export function NotifyAsk() {
@@ -23,7 +23,7 @@ export function NotifyAsk() {
     <Card>
       <P style={text}>
         {ar
-          ? 'فعّل الإشعارات عشان تعرف أول ما الأوردر يتحرك: المندوب استلم، أو في الطريق، أو وصل.'
+          ? 'فعّل الإشعارات عشان تعرف أول ما الطلب يتحرك: المندوب استلم، أو في الطريق، أو وصل.'
           : 'Turn on notifications so you know the moment the order moves: courier accepted, on the way, or arrived.'}
       </P>
       <Btn

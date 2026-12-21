@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 import { newAttemptToken } from './orders';
 
-// أوردر "هاتلي": العميل بيوصف محل مالوش حساب، والمندوب بيشتري منه.
+// طلب "هاتلي": العميل بيوصف محل مالوش حساب، والمندوب بيشتري منه.
 // السيرفر هو اللي بيحسب السعر (أجرة التوصيل + خدمة الشراء)، الشاشة بتعرض بس.
 
 export type BuyForMeItem = {
@@ -61,7 +61,7 @@ export async function placeBuyForMe(draft: BuyForMeDraft, paymentMode: 'cash' | 
     p_notes: draft.notes,
     p_payment_mode: paymentMode,
     // توكن المحاولة زي place_order: يمنع رفض الطلب اللي بعده في نفس الـ٥ ثواني،
-    // ويمنع أوردر مكرر لو الشبكة قطعت والعميل داس تاني.
+    // ويمنع طلب مكرر لو الشبكة قطعت والعميل داس تاني.
     p_client_token: newAttemptToken(),
   });
   if (error) throw new Error(error.message);

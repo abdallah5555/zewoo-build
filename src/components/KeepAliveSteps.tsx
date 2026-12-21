@@ -85,7 +85,7 @@ export function KeepAliveSteps({ online, role = 'courier' }: { online?: boolean;
       <H2 style={text}>
         {shop
           ? ar
-            ? 'خلي زيو دليفري يوصل الأوردر وانت مش فاتح التطبيق'
+            ? 'خلي زيو دليفري يوصل الطلب وانت مش فاتح التطبيق'
             : 'Let Delivery reach you with orders while the app is closed'
           : ar
             ? 'خلي زيو دليفري شغال وانت مش فاتح التطبيق'
@@ -94,7 +94,7 @@ export function KeepAliveSteps({ online, role = 'courier' }: { online?: boolean;
       <P muted style={text}>
         {shop
           ? ar
-            ? 'لما أوردر جديد ييجي، الإشعار لازم يوصلك في نفس اللحظة. لو الموبايل وقف التطبيق وهو في الخلفية، الإشعار بيتأخر أو ما بيجيش، والأوردر يروح لمحل تاني. محتاج تسمح بأربع حاجات.'
+            ? 'لما طلب جديد ييجي، الإشعار لازم يوصلك في نفس اللحظة. لو الموبايل وقف التطبيق وهو في الخلفية، الإشعار بيتأخر أو ما بيجيش، والطلب يروح لمحل تاني. محتاج تسمح بأربع حاجات.'
             : 'When a new order comes in the notification has to reach you right then. If the phone stops the app in the background, the notification is late or never arrives and the order goes to another shop. You need to allow four things.'
           : ar
             ? 'وانت مستلم، التطبيق لازم يفضل شغال عشان المحل والعميل يشوفوا مكانك، والطلبات توصلك وانت في الشارع. الموبايل بوقف التطبيقات دي عشان البطارية، فمحتاج تسمح بأربع حاجات.'
@@ -107,15 +107,15 @@ export function KeepAliveSteps({ online, role = 'courier' }: { online?: boolean;
 
       <Divider />
 
-      {/* ٠. الإشعارات: من غيرها مفيش أوردر بيوصل */}
+      {/* ٠. الإشعارات: من غيرها مفيش طلب بيوصل */}
       <P style={text}>{ar ? '1. الإشعارات مسموحة' : '1. Notifications allowed'}</P>
       <Badge label={notify === 'granted' ? (ar ? 'تمام' : 'done') : ar ? 'ناقص' : 'missing'} tone={notify === 'granted' ? 'ok' : 'warn'} />
       {notify !== 'granted' ? (
         <P muted style={text}>
           {ar
             ? shop
-              ? 'من غير إذن الإشعارات مش هتعرف إن فيه أوردر جديد غير لما تفتح التطبيق بنفسك.'
-              : 'من غير إذن الإشعارات مش هتعرف إن فيه أوردر جديد غير لما تفتح التطبيق بنفسك.'
+              ? 'من غير إذن الإشعارات مش هتعرف إن فيه طلب جديد غير لما تفتح التطبيق بنفسك.'
+              : 'من غير إذن الإشعارات مش هتعرف إن فيه طلب جديد غير لما تفتح التطبيق بنفسك.'
             : 'Without notification permission you only learn about a new order by opening the app yourself.'}
         </P>
       ) : null}

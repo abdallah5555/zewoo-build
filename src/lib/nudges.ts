@@ -53,7 +53,7 @@ export async function pickNudge(role: 'customer' | 'shop' | 'courier'): Promise<
       if (!day || (day.orders_count ?? 0) > 0) return null;
       return {
         key: 'shop-quiet-day',
-        title: 'النهاردة لسه مفيش أوردر',
+        title: 'النهاردة لسه مفيش طلب',
         body: 'يوم هادي. حاجة صغيرة عليها عرض بتبان للناس في الرئيسية، وجربها بدل ما تفضل مستني.',
         action: 'اعمل عرض',
         href: '/catalogue',
@@ -66,7 +66,7 @@ export async function pickNudge(role: 'customer' | 'shop' | 'courier'): Promise<
       if (await alreadyShownToday('courier')) return null;
       return {
         key: 'courier-waiting',
-        title: `فيه ${feed.length} أوردر مستني في منطقتك`,
+        title: `فيه ${feed.length} طلب مستني في منطقتك`,
         body: 'انزل متاح وشوفهم. أول واحد بياخدهم.',
         action: 'افتح السلات',
         href: '/courier',

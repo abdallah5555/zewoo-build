@@ -311,7 +311,7 @@ async function showCart(to: string): Promise<void> {
   await buttons(to, `${body}\n\nالإجمالي: ${egp(cart.basket_total_cents)} (غير التوصيل)\nنكمل؟`, [
     { id: 'add', title: 'أضف تاني' },
     { id: 'address', title: 'العنوان' },
-    { id: 'confirm', title: 'أكد الأوردر' },
+    { id: 'confirm', title: 'أكد الطلب' },
   ]);
 }
 
@@ -374,7 +374,7 @@ async function offerAddress(to: string, candidate: string): Promise<void> {
   ]);
 }
 
-/** العميل وافق: بيتحفظ، وبنكمل للأوردر. */
+/** العميل وافق: بيتحفظ، وبنكمل للطلب. */
 async function acceptAddress(to: string): Promise<void> {
   const saved = await rpc('wa_address_take', { p_phone: to, p_accept: true });
   if (!saved?.ok) {
@@ -386,8 +386,8 @@ async function acceptAddress(to: string): Promise<void> {
   await text(to, `تمام، حفظت العنوان:\n${saved.text}`);
   if (!hasCart) return;
   await text(to, `الإجمالي ${egp(cart?.basket_total_cents ?? 0)} غير التوصيل.`);
-  await buttons(to, 'أكد الأوردر؟', [
-    { id: 'confirm', title: 'أكد الأوردر' },
+  await buttons(to, 'أكد الطلب؟', [
+    { id: 'confirm', title: 'أكد الطلب' },
     { id: 'cart', title: 'السلة' },
     { id: 'menu', title: 'القائمة' },
   ]);
@@ -404,7 +404,7 @@ async function confirmOrder(to: string): Promise<void> {
     const order = await rpc('wa_confirm', { p_phone: to });
     await text(
       to,
-      `تم يا فندم ✅\nرقم أوردرك ${order.code}\nالإجمالي ${egp(order.total_cents)} كاش عند الاستلام.\nلو عايز تعرف الأوردر فين، اكتب: الأوردر فين`,
+      `تم يا فندم ✅\nرقم طلبك ${order.code}\nالإجمالي ${egp(order.total_cents)} كاش عند الاستلام.\nلو عايز تعرف الطلب فين، اكتب: الطلب فين`,
     );
   } catch (error) {
     const message = String((error as Error).message ?? '');
@@ -418,14 +418,14 @@ async function confirmOrder(to: string): Promise<void> {
       return;
     }
     console.log(JSON.stringify({ wa: 'confirm-failed', to, message: message.slice(0, 200) }));
-    await text(to, 'حصلت مشكلة وأنا بسجل الأوردر. جرب تاني، أو اكتب: القائمة.');
+    await text(to, 'حصلت مشكلة وأنا بسجل الطلب. جرب تاني، أو اكتب: القائمة.');
   }
 }
 
 async function orderStatus(to: string): Promise<void> {
   const status = await rpc('wa_status', { p_phone: to });
   if (!status?.found) {
-    await text(to, 'مفيش أوردر عندك لسه. تحب تطلب حاجة؟');
+    await text(to, 'مفيش طلب عندك لسه. تحب تطلب حاجة؟');
     await mainMenu(to, null);
     return;
   }
@@ -440,7 +440,7 @@ async function orderStatus(to: string): Promise<void> {
   };
   const state = labels[status.status] ?? status.status;
   const courier = status.courier_name ? `\nالمندوب: ${status.courier_name}` : '';
-  await text(to, `أوردر ${status.code}: ${state}.${courier}`);
+  await text(to, `طلب ${status.code}: ${state}.${courier}`);
 }
 
 // --------------------------------------------------------------- reply values
@@ -574,10 +574,10 @@ async function handleMessage(value: any, message: any): Promise<void> {
     if (!hasCart) return;
     await text(
       from,
-      `الإجمالي ${egp(cart?.basket_total_cents ?? 0)} غير التوصيل. أكد الأوردر؟`,
+      `الإجمالي ${egp(cart?.basket_total_cents ?? 0)} غير التوصيل. أكد الطلب؟`,
     );
     await buttons(from, 'تحب نكمل؟', [
-      { id: 'confirm', title: 'أكد الأوردر' },
+      { id: 'confirm', title: 'أكد الطلب' },
       { id: 'cart', title: 'السلة' },
       { id: 'menu', title: 'القائمة' },
     ]);
@@ -593,7 +593,7 @@ async function handleMessage(value: any, message: any): Promise<void> {
       await buttons(from, `الإجمالي ${egp(cart?.basket_total_cents ?? 0)} غير التوصيل.`, [
         { id: 'add', title: 'أضف تاني' },
         { id: 'cart', title: 'السلة' },
-        { id: 'confirm', title: 'أكد الأوردر' },
+        { id: 'confirm', title: 'أكد الطلب' },
       ]);
       return;
     }

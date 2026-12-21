@@ -14,9 +14,9 @@ const GROUPS: { title: string; sub: string; items: { href: string; icon: string;
     sub: 'اللي بيتحسب وبيتسلّم',
     items: [
       { href: '/admin/money', icon: 'wallet', title: 'الفلوس', sub: 'المستحق للمحلات والمناديب، والمرتجعات' },
-      { href: '/admin/reports', icon: 'chart', title: 'التقارير', sub: 'الأوردرات والمبيعات يوم بيوم' },
+      { href: '/admin/reports', icon: 'chart', title: 'التقارير', sub: 'الطلبات والمبيعات يوم بيوم' },
       { href: '/admin/rates', icon: 'chart', title: 'النسب والخصومات', sub: 'نسبة المنصة وأكواد الخصم، كلها مقفولة' },
-      { href: '/admin/debts', icon: 'wallet', title: 'ديون العملاء', sub: 'اللي مردوش بعد الكاش، وبيتحصل على أوردرين' },
+      { href: '/admin/debts', icon: 'wallet', title: 'ديون العملاء', sub: 'اللي مردوش بعد الكاش، وبيتحصل على طلبين' },
       { href: '/admin/distributors', icon: 'user', title: 'الموزّعين', sub: 'الكود والناس والمستحق وتم الدفع' },
       { href: '/admin/subscriptions', icon: 'wallet', title: 'اشتراك المحلات', sub: 'السعر والمدة وحالة كل محل، مقفول على صفر' },
     ],
@@ -25,7 +25,7 @@ const GROUPS: { title: string; sub: string; items: { href: string; icon: string;
     title: 'الناس',
     sub: 'العملاء والمناديب اللي بيشتغلوا معانا',
     items: [
-      { href: '/admin/customers', icon: 'user', title: 'العملاء', sub: 'أوردراتهم وتقييماتهم' },
+      { href: '/admin/customers', icon: 'user', title: 'العملاء', sub: 'طلباتهم وتقييماتهم' },
       { href: '/admin/ratings', icon: 'sparkle', title: 'التقييمات', sub: 'تقييمات المندوبين والمحلات والعملاء' },
       { href: '/admin/courier-applications', icon: 'scooter', title: 'طلبات مناديب', sub: 'ناس طلبت تشتغل مندوب' },
       { href: '/admin/waitlist', icon: 'clock', title: 'قائمة الانتظار', sub: 'أرقام الناس اللي عايزة التطبيق' },

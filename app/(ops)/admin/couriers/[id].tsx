@@ -96,9 +96,9 @@ export default function AdminCourierDetail() {
               : 'مفيش فلوس بينه وبين المنصة.'}
         </P>
         {owed > 0 ? (
-          // فلوس دفعها للمحل في أوردر اتلغى بعد ما استلمه. المنصة بتحممّلها،
+          // فلوس دفعها للمحل في طلب اتلغى بعد ما استلمه. المنصة بتحممّلها،
           // وبتتسجل له لحد ما التسوية تدفعها. مش داخلة في رصيد الكاش فوق.
-          <Row label="مستحق له من المنصة (أوردر اتلغى بعد ما دفع للمحل)" value={egp(owed)} />
+          <Row label="مستحق له من المنصة (طلب اتلغى بعد ما دفع للمحل)" value={egp(owed)} />
         ) : null}
         <Row label="أرباح مفتوحة" value={egp(earning)} />
         <Btn label="سوّي الكاش" busy={busy === 'settle'} onPress={() => run('settle', () => opsSettle(String(id)))} />
@@ -119,8 +119,8 @@ export default function AdminCourierDetail() {
       </Card>
 
       <Card>
-        <H2>أوردراته</H2>
-        {(d?.orders ?? []).length === 0 ? <P muted>مفيش أوردرات.</P> : null}
+        <H2>طلباته</H2>
+        {(d?.orders ?? []).length === 0 ? <P muted>مفيش طلبات.</P> : null}
         {(d?.orders ?? []).slice(0, 30).map((o: any) => (
           <Btn key={o.id} label={`${orderCode(o.code)} · ${label(ORDER_STATUS, o.status)} · ${egp(o.total_cents)}`} kind="ghost" onPress={() => router.push(`/admin/order/${o.id}` as any)} />
         ))}

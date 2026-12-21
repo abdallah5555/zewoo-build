@@ -49,7 +49,7 @@ export default function ShopMoney() {
 
   if (loading) return <Loading />;
 
-  // الأوردر الملغي ماينفعش يعدّ في القايمة كأنه فلوس. واللي لسه ما اتقبلش فلوس
+  // الطلب الملغي ماينفعش يعدّ في القايمة كأنه فلوس. واللي لسه ما اتقبلش فلوس
   // مش مكسب: بنقول الاتنين بالاسم بدل ما الرقم الكبير يبقى لغز.
   const isCancelled = (o: ShopDayOrder) =>
     o.order_status === 'cancelled' || o.order_status === 'failed' || o.stop_status === 'rejected' || o.stop_status === 'dropped';
@@ -60,8 +60,8 @@ export default function ShopMoney() {
   // الأرقام بقت من السيرفر (0139): مفيش حساب في الشاشة، فماينفعش يختلفوا.
   const earnedCents = day?.earned_cents ?? 0;
   const earnedCount = day?.earned_count ?? 0;
-  // المكسب اللي جاي من أوردر اتلغى بعد ما المندوب دفع للمحل: الفلوس وصلت
-  // فعلاً، بس الأوردر مش أوردر وصله عميل. الإجمالي ما بيتغيرش، وبيتقسم
+  // المكسب اللي جاي من طلب اتلغى بعد ما المندوب دفع للمحل: الفلوس وصلت
+  // فعلاً، بس الطلب مش طلب وصله عميل. الإجمالي ما بيتغيرش، وبيتقسم
   // قدام صاحب المحل بدل ما الرقم الكبير يبقى لغز.
   const coveredCents = (day?.orders ?? [])
     .filter(
@@ -82,8 +82,8 @@ export default function ShopMoney() {
       {shop ? <P muted style={text}>{shop.name}</P> : null}
       {error ? <Note tone="warn">{error}</Note> : null}
       {/* «مفيش حساب لسه» لما التحميل فشل بتبقى كذبة: بيقراها صاحب المحل على إنها
-          فلوسه صفر. السطر ده بيظهر بس لما الطلب نجح فعلًا ومفيش أوردرات. */}
-      {!day && !error ? <Note>مفيش حساب لسه. أول أوردر هيظهر هنا.</Note> : null}
+          فلوسه صفر. السطر ده بيظهر بس لما الطلب نجح فعلًا ومفيش طلبات. */}
+      {!day && !error ? <Note>مفيش حساب لسه. أول طلب هيظهر هنا.</Note> : null}
       {day ? (
         <>
           {/* السؤال اللي في دماغ صاحب المحل: كسبت كام؟ الرقم الكبير يبقى المكسب
@@ -91,32 +91,32 @@ export default function ShopMoney() {
           <View style={{ flexDirection: 'row', gap: space.sm }}>
             <Card style={{ flex: 1 }}>
               <P muted style={text}>كسبت النهاردة</P>
-              {/* «كسبت» = اللي اتسلّم بس. الفلوس اللي وصلت من أوردر اتلغى
+              {/* «كسبت» = اللي اتسلّم بس. الفلوس اللي وصلت من طلب اتلغى
                   بتتقال في سطرها لوحدها تحت، مش جوّه الرقم الكبير — الرقم
-                  الكبير كان بيقول ٢٠٠ وفيهم ٢٥ من أوردر ما وصلش. */}
+                  الكبير كان بيقول ٢٠٠ وفيهم ٢٥ من طلب ما وصلش. */}
               <P style={[text, { fontSize: 22, fontWeight: '800', color: color.success }]}>{egp(deliveredCents)}</P>
-              <P muted style={text}>{`${earnedCount} أوردر اتقفل`}</P>
+              <P muted style={text}>{`${earnedCount} طلب اتقفل`}</P>
               {coveredCents > 0 ? (
                 <P muted style={text}>
-                  {`وفيه كمان ${egpInline(coveredCents)} وصلوا من أوردرات اتلغت بعد ما المندوب دفع للمحل — مش محسوبين في الرقم اللي فوق.`}
+                  {`وفيه كمان ${egpInline(coveredCents)} وصلوا من طلبات اتلغت بعد ما المندوب دفع للمحل — مش محسوبين في الرقم اللي فوق.`}
                 </P>
               ) : null}
             </Card>
             <Card style={{ flex: 1 }}>
               <P muted style={text}>فلوس لسه ما اتقفلتش</P>
               <P style={[text, { fontSize: 22, fontWeight: '800', color: color.warn }]}>{egp(waitingCents)}</P>
-              <P muted style={text}>{waitingCount > 0 ? `${waitingCount} أوردر، وممكن يتلغى` : 'مفيش حاجة معلقة'}</P>
+              <P muted style={text}>{waitingCount > 0 ? `${waitingCount} طلب، وممكن يتلغى` : 'مفيش حاجة معلقة'}</P>
             </Card>
           </View>
           <Card>
             <H2 style={text}>تفصيل النهاردة</H2>
-            <Row label="أوردرات اتقفلت (مكسب)" value={egp(deliveredCents)} strong />
+            <Row label="طلبات اتقفلت (مكسب)" value={egp(deliveredCents)} strong />
             {coveredCents > 0 ? (
-              <Row label="منها أوردرات اتلغت بعد ما المندوب دفع للمحل" value={egp(coveredCents)} />
+              <Row label="منها طلبات اتلغت بعد ما المندوب دفع للمحل" value={egp(coveredCents)} />
             ) : null}
-            {coveredCents > 0 ? <Row label="من أوردرات وصلت للعميل" value={egp(deliveredCents)} /> : null}
-            {waitingCount > 0 ? <Row label="أوردرات فلوسها لسه ما اتقفلتش (مش مكسب)" value={egp(waitingCents)} /> : null}
-            {cancelledCount > 0 ? <Row label={`أوردرات ملغية (${cancelledCount})`} value={`${egp(cancelledCents)} · مش محسوبة`} /> : null}
+            {coveredCents > 0 ? <Row label="من طلبات وصلت للعميل" value={egp(deliveredCents)} /> : null}
+            {waitingCount > 0 ? <Row label="طلبات فلوسها لسه ما اتقفلتش (مش مكسب)" value={egp(waitingCents)} /> : null}
+            {cancelledCount > 0 ? <Row label={`طلبات ملغية (${cancelledCount})`} value={`${egp(cancelledCents)} · مش محسوبة`} /> : null}
             {day.refund_owed_count > 0 ? (
               <Row label="فلوس لسه ترجع للعميل" value={egp(day.refund_owed_cents)} />
             ) : null}
@@ -125,9 +125,9 @@ export default function ShopMoney() {
             </P>
           </Card>
           <Card>
-            <H2 style={text}>الأوردرات</H2>
+            <H2 style={text}>الطلبات</H2>
             {day.orders.length === 0 ? (
-              <P muted style={text}>لسه مفيش أوردرات النهاردة.</P>
+              <P muted style={text}>لسه مفيش طلبات النهاردة.</P>
             ) : (
               day.orders.map((order) =>
                 isCancelled(order) ? (

@@ -49,7 +49,7 @@ const LEDGER_KIND: Record<string, string> = {
 };
 const LEDGER_STATUS: Record<string, string> = { open: 'مفتوح', settled: 'اتقفل' };
 
-// الحالة ممكن تكون حالة أوردر أو حالة محل أو حالة دفع، فبندوّر في التلاتة.
+// الحالة ممكن تكون حالة طلب أو حالة محل أو حالة دفع، فبندوّر في التلاتة.
 const stateLabel = (v: unknown) => {
   const k = String(v ?? '').toLowerCase();
   return ORDER_STATUS[k] ?? SHOP_STATUS[k] ?? PAY_STATUS[k] ?? '—';
@@ -78,7 +78,7 @@ export default function AdminOrderDetail() {
   // اتحركش بيخلّي المشغّل يفتكر اللوحة بايظة ويسيبها.
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [confirmForce, setConfirmForce] = useState(false);
-  // نفس اللي العميل بيقراه: ملاحظة الإلغاء من سجل الأوردر، مش عمود
+  // نفس اللي العميل بيقراه: ملاحظة الإلغاء من سجل الطلب، مش عمود
   // cancel_reason اللي بيفضل فاضي لما الإدارة هي اللي تلغي.
   const [cancelNote, setCancelNote] = useState<string | null>(null);
 
@@ -89,7 +89,7 @@ export default function AdminOrderDetail() {
       setD(detail);
       setCancelNote(await orderCancelReason(String(id)).catch(() => null));
     } catch (e: any) {
-      setError(readableDbError(e?.message ?? 'مش قادر أحممّل الأوردر'));
+      setError(readableDbError(e?.message ?? 'مش قادر أحممّل الطلب'));
     } finally {
       setLoading(false);
     }
@@ -113,7 +113,7 @@ export default function AdminOrderDetail() {
   return (
     <AdminShell
       title={`${orderCode(o.code)}`}
-      subtitle={o.kind === 'parcel' ? 'طرد' : o.kind === 'buy_for_me' ? 'اشتريلي' : 'أوردر عادي'}
+      subtitle={o.kind === 'parcel' ? 'طرد' : o.kind === 'buy_for_me' ? 'اشتريلي' : 'طلب عادي'}
       actions={<Btn label="رجوع" kind="secondary" small onPress={() => router.push('/admin/orders' as any)} />}
     >
       {error ? <Note tone="danger">{error}</Note> : null}
@@ -136,7 +136,7 @@ export default function AdminOrderDetail() {
         })}
       />
 
-      {/* أوردر مات لازم يقول ليه على نفسه، مش على سطر المحل بس. السبب بييجي
+      {/* طلب مات لازم يقول ليه على نفسه، مش على سطر المحل بس. السبب بييجي
           من orders.cancel_reason بعد ما بقى موجود (هجرة 0133). */}
       {['cancelled', 'failed'].includes(o.status ?? '') ? (
         <Note tone="danger">
@@ -212,15 +212,15 @@ export default function AdminOrderDetail() {
 
       {['placed', 'confirmed', 'ready', 'assigned'].includes(o.status ?? '') && !anyPickedUp ? (
         <Card>
-          <H2>إلغاء الأوردر</H2>
+          <H2>إلغاء الطلب</H2>
           <ReasonPicker value={reason} onChange={setReason} />
           <Btn
             label={
               reason.trim().length === 0
                 ? 'اختار سبب الأول'
                 : confirmCancel
-                  ? `متأكد؟ ألغِ الأوردر ${orderCode(o.code)}`
-                  : `ألغِ الأوردر ${orderCode(o.code)}`
+                  ? `متأكد؟ ألغِ الطلب ${orderCode(o.code)}`
+                  : `ألغِ الطلب ${orderCode(o.code)}`
             }
             kind={confirmCancel ? 'danger' : 'primary'}
             busy={busy}
@@ -242,12 +242,12 @@ export default function AdminOrderDetail() {
           <H2>إلغاء بعد الاستلام (استثناء)</H2>
           {cashAlreadyTaken ? (
             <Note tone="danger">
-              المندوب قبض كاش من العميل، فده مش إلغاء. اقفل الأوردر «اتسلّم» أو «فشل» من الشاشة بدل الإلغاء.
+              المندوب قبض كاش من العميل، فده مش إلغاء. اقفل الطلب «اتسلّم» أو «فشل» من الشاشة بدل الإلغاء.
             </Note>
           ) : (
             <>
               <P muted>
-                الإلغاء العادي مقفول بعد الاستلام. الاستثناء ده بيوقف الأوردر ويحلّ الفلوس كده:
+                الإلغاء العادي مقفول بعد الاستلام. الاستثناء ده بيوقف الطلب ويحلّ الفلوس كده:
               </P>
               <Row label="رسوم التوصيل للمندوب" value={payFee ? `${egp(o.delivery_fee_cents ?? 0)} من النظام` : 'مش هتتدفع'} />
               {cashOwedBack > 0 ? (
@@ -281,8 +281,8 @@ export default function AdminOrderDetail() {
                   forceReason.trim().length === 0
                     ? 'اختار سبب الأول'
                     : confirmForce
-                      ? 'متأكد؟ ألغِ الأوردر بعد الاستلام'
-                      : 'ألغِ الأوردر بعد الاستلام'
+                      ? 'متأكد؟ ألغِ الطلب بعد الاستلام'
+                      : 'ألغِ الطلب بعد الاستلام'
                 }
                 kind="danger"
                 busy={busy}
@@ -314,7 +314,7 @@ export default function AdminOrderDetail() {
         {(d?.timeline ?? []).map((e: any) => (
           <Row
             key={e.id}
-            label={`${label(EVENT, e.event, 'حركة على الأوردر')}${e.from_state && e.to_state ? ` (${stateLabel(e.from_state)} → ${stateLabel(e.to_state)})` : ''}`}
+            label={`${label(EVENT, e.event, 'حركة على الطلب')}${e.from_state && e.to_state ? ` (${stateLabel(e.from_state)} → ${stateLabel(e.to_state)})` : ''}`}
             value={`${e.actor_name ?? e.actor_role ?? '—'} · ${e.created_at?.slice(0, 16).replace('T', ' ')}`}
           />
         ))}

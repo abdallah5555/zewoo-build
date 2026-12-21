@@ -77,8 +77,8 @@ export default function AdminCustomerDetail() {
       </Card>
 
       <Card>
-        <H2>أوردراته</H2>
-        {(d?.orders ?? []).length === 0 ? <P muted>مفيش أوردرات.</P> : null}
+        <H2>طلباته</H2>
+        {(d?.orders ?? []).length === 0 ? <P muted>مفيش طلبات.</P> : null}
         {(d?.orders ?? []).slice(0, 40).map((o: any) => (
           <Btn key={o.id} label={`${orderCode(o.code)} · ${status(o.status)} · ${egp(o.total_cents)}`} kind="ghost" onPress={() => router.push(`/admin/order/${o.id}` as any)} />
         ))}

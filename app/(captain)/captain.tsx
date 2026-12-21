@@ -186,26 +186,26 @@ export default function CaptainHome() {
       <Card>
         <Line label="مناديب في الأسطول" value={String(me?.drivers_count ?? 0)} />
         <Divider />
-        <Line label="أوردرات وصلت" value={String(me?.orders_count ?? 0)} />
+        <Line label="طلبات وصلت" value={String(me?.orders_count ?? 0)} />
         <Divider />
         <Line label="نسبتي" value={bpsPercent(rate)} tone={color.primaryDark} />
       </Card>
 
       <Card>
         <H2>آخر ٣٠ يوم</H2>
-        <Line label="أوردرات" value={String(totals.orders)} />
+        <Line label="طلبات" value={String(totals.orders)} />
         <Line label="اللي مناديبي كسبوه" value={egp(totals.gross_cents)} tone={money.neutral} />
         <Line label="نصيبي" value={egp(totals.captain_cut_cents)} tone={money.owed} />
         <Line label="نصيب المنصة" value={egp(totals.platform_cut_cents)} tone={money.neutral} />
         <Note tone="warn">
-          الأرقام دي محسوبة من الأوردرات اللي اتسلّمت. مفيش حاجة بتتخصم من حد تلقائيًا،
+          الأرقام دي محسوبة من الطلبات اللي اتسلّمت. مفيش حاجة بتتخصم من حد تلقائيًا،
           النسبة اللي بتظهر هنا هي اللي ليك، وبتتحصل بينك وبين منادييك زي ما انتوا متفقين.
         </Note>
       </Card>
 
       {statement?.days?.length ? (
         <Card>
-          <H2>الأوردرات يوم بيوم</H2>
+          <H2>الطلبات يوم بيوم</H2>
           {statement.days.map((d) => (
             <View key={d.day} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Text style={{ fontSize: 11.5, fontWeight: '700', color: color.faint, width: 58, textAlign: 'right' }}>
@@ -240,7 +240,7 @@ export default function CaptainHome() {
                 {d.phone ?? ''}
               </Text>
             </View>
-            <Badge label={`${d.orders} أوردر`} tone="chip" />
+            <Badge label={`${d.orders} طلب`} tone="chip" />
           </View>
           <Line label="كسب المندوب" value={egp(d.gross_cents)} tone={money.neutral} />
           <Line label={`نصيبي · ${bpsPercent(rate)} — لسه مش متخصوم`} value={egp(d.captain_cut_cents)} tone={money.owed} />
@@ -263,9 +263,9 @@ export default function CaptainHome() {
       </Card>
 
       <Card>
-        <H2>نسبتي من كل أوردر</H2>
+        <H2>نسبتي من كل طلب</H2>
         <P muted>
-          إنت بتطلبها، والإدارة هي اللي بتعتمدها. النسبة بتتحسب على اللي المندوب كسبه في الأوردر،
+          إنت بتطلبها، والإدارة هي اللي بتعتمدها. النسبة بتتحسب على اللي المندوب كسبه في الطلب،
           وبتتخصم من منادييك إنت بس، وبتظهر لكل مندوب في كشفه سطر لوحده باسم الأسطول.
         </P>
         <Field

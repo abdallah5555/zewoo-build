@@ -120,7 +120,7 @@ export function sinceLabel(iso: string | null | undefined, now: Date = new Date(
   return `بقاله ${ar(days)} ${days === 1 ? 'يوم' : days === 2 ? 'يومين' : 'أيام'}`;
 }
 
-/** موقع المندوب على أوردر معيّن، للعميل. السيرفر بيسمح بالقراءة وانت في الطريق بس. */
+/** موقع المندوب على طلب معيّن، للعميل. السيرفر بيسمح بالقراءة وانت في الطريق بس. */
 export type CourierPosition = { lat: number; lng: number; seen_at: string };
 
 export async function orderCourierPosition(courierId: string): Promise<CourierPosition | null> {

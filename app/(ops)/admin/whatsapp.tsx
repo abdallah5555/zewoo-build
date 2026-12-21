@@ -187,7 +187,7 @@ export default function AdminWhatsApp() {
               tone={row.handler === 'human' ? 'warn' : 'chip'}
             />
             {row.state === 'done' ? <Badge label="خلصت" tone="ok" /> : null}
-            {row.orders_count > 0 ? <Badge label={`${row.orders_count} أوردر`} /> : null}
+            {row.orders_count > 0 ? <Badge label={`${row.orders_count} طلب`} /> : null}
           </View>
           <Row label="آخر رسالة" value={waTime(row.last_message_at)} ltr />
           <Btn

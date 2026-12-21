@@ -255,7 +255,7 @@ function RootNavigator() {
         if (profile.role !== 'ops') return;
         router.push({ pathname: '/admin/whatsapp/[phone]', params: { phone } });
       },
-      // كل إشعار بيفتح الجانب بتاعه: المحل على لوحة الطلبات، العميل على أوردره، المندوب على سلته.
+      // كل إشعار بيفتح الجانب بتاعه: المحل على لوحة الطلبات، العميل على طلبه، المندوب على سلته.
       onOrder: (orderId, side, nudge) => {
         const isOps = profile.role === 'ops';
         if (nudge) {
@@ -265,13 +265,13 @@ function RootNavigator() {
             .catch(() => router.push('/courier' as never));
           return;
         }
-        // الأوبس بيشوف الأوردر في شاشة الإدارة: الدوسة على إشعار أوردر
+        // الأوبس بيشوف الطلب في شاشة الإدارة: الدوسة على إشعار طلب
         // كانت بترميه على سلة المندوب، والتطبيق يرجع يرميه على الرئيسية.
         if (isOps) {
           router.push(`/admin/order/${orderId}` as never);
           return;
         }
-        // المحل: إشعار الأوردر بيوصله من غير side، وكان بيترمي على شاشة العميل
+        // المحل: إشعار الطلب بيوصله من غير side، وكان بيترمي على شاشة العميل
         // فالتطبيق يرجّعه للرئيسية. لوحة الطلبات هي المكان الصح.
         if (side === 'shop' || profile.role === 'shop' || profile.role === 'cook') {
           router.push('/orders' as never);

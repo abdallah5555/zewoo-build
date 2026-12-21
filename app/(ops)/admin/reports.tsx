@@ -114,7 +114,7 @@ export default function AdminReports() {
   return (
     <AdminShell
       title="التقارير"
-      subtitle={`${inWindow.length} أوردر في آخر ${days === 1 ? 'يوم' : `${days} يوم`}`}
+      subtitle={`${inWindow.length} طلب في آخر ${days === 1 ? 'يوم' : `${days} يوم`}`}
       actions={<Btn label="تحديث" kind="secondary" small onPress={load} />}
     >
       {error ? <Note tone="danger">{error}</Note> : null}
@@ -132,14 +132,14 @@ export default function AdminReports() {
       </View>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <Kpi label="أوردرات" value={String(inWindow.length)} hint={`${delivered.length} وصل`} />
+        <Kpi label="طلبات" value={String(inWindow.length)} hint={`${delivered.length} وصل`} />
         <Kpi label="مبيعات" value={moneyShort(sales)} tone="earned" hint="اللي اتسلّم بس" />
-        <Kpi label="متوسط الأوردر" value={moneyShort(avg)} hint="للسلات اللي وصلت" />
+        <Kpi label="متوسط الطلب" value={moneyShort(avg)} hint="للسلات اللي وصلت" />
         <Kpi label="نسبة الإلغاء" value={`${cancelRate}%`} tone={cancelRate > 20 ? 'alert' : 'neutral'} hint={`${dead.length} ملغي`} />
       </View>
 
       <Card>
-        <Text style={{ fontSize: 15, fontWeight: '800', color: color.ink }}>الأوردرات يوم بيوم</Text>
+        <Text style={{ fontSize: 15, fontWeight: '800', color: color.ink }}>الطلبات يوم بيوم</Text>
         {loading ? <Text style={{ fontSize: 13, fontWeight: '700', color: color.muted }}>بتحممّل…</Text> : null}
         {perDay.map((d) => (
           <View key={d.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -203,7 +203,7 @@ export default function AdminReports() {
         {topCouriers.map(([name, count]) => (
           <View key={name} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <Text style={{ fontSize: 13, fontWeight: '700', color: color.ink, flexShrink: 1 }}>{name}</Text>
-            <Badge label={`${count} أوردر`} tone="chip" />
+            <Badge label={`${count} طلب`} tone="chip" />
           </View>
         ))}
       </Card>

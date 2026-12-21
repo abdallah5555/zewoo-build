@@ -24,7 +24,7 @@ export default function CustomerProfile() {
   const { t, text, ltr } = useI18n();
   const router = useRouter();
 
-  // الدين اللي عليه: بيتقسم على أول أوردرين جايين، ومفيش منع للطلب.
+  // الدين اللي عليه: بيتقسم على أول طلبين جايين، ومفيش منع للطلب.
   const [debt, setDebt] = useState<CustomerDebt | null>(null);
   const loadDebt = useCallback(async () => {
     setDebt(await myDebt().catch(() => null));
@@ -47,13 +47,13 @@ export default function CustomerProfile() {
           {debt.debts.map((d) => (
             <Row
               key={d.id}
-              label={`أوردر ${d.order_code ?? ''}`}
-              value={`${egp(d.remaining_cents)} · باقي ${d.installments_left} أوردر`}
+              label={`طلب ${d.order_code ?? ''}`}
+              value={`${egp(d.remaining_cents)} · باقي ${d.installments_left} طلب`}
             />
           ))}
           <P muted style={text}>
-            الدين بيتقسم على أوردرين جايين وبيتحصل كاش مع التوصيل. تقدر تطلب عادي، ومفيش أي مبلغ بيتخصم
-            منك غير لما تستلم الأوردر.
+            الدين بيتقسم على طلبين جايين وبيتحصل كاش مع التوصيل. تقدر تطلب عادي، ومفيش أي مبلغ بيتخصم
+            منك غير لما تستلم الطلب.
           </P>
         </Card>
       ) : null}

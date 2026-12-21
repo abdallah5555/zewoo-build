@@ -28,7 +28,7 @@ export default function MyOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  // آخر صفحة رجعت كاملة = فيه احتمال أكبر. العميل عنده ٥٤ أوردر كان بيشوف
+  // آخر صفحة رجعت كاملة = فيه احتمال أكبر. العميل عنده ٥٤ طلب كان بيشوف
   // ٣٠ وبس، والباقي مش موجود في أي مكان.
   const [hasMore, setHasMore] = useState(false);
   const [moreBusy, setMoreBusy] = useState(false);
@@ -138,7 +138,7 @@ export default function MyOrders() {
         <Btn label={moreBusy ? 'بيحمّل…' : 'حمّل أكتر'} kind="secondary" busy={moreBusy} onPress={loadMore} />
       ) : null}
 
-      <HelpLink slug="customer-track" text="مش لاقي أوردر أو عايز تعرف هو فين؟" />
+      <HelpLink slug="customer-track" text="مش لاقي طلب أو عايز تعرف هو فين؟" />
       <RatingsAboutMe role="customer" />
     </Screen>
   );

@@ -23,7 +23,7 @@ const KIND_AR: Record<string, string> = {
   courier_collected_customer: 'المندوب قبض من العميل',
   courier_collected_delivery: 'أجرة التوصيل اتقبضت',
   courier_delivery_earning: 'أرباح مندوب',
-  courier_cancelled_debt: 'مديونية أوردر ملغي',
+  courier_cancelled_debt: 'مديونية طلب ملغي',
 };
 
 function dayOf(iso: string): string {
@@ -107,7 +107,7 @@ export default function AdminMoney() {
         footer={<Text style={{ fontSize: 11.5, fontWeight: '700', color: color.muted }}>{rows.length} حركة</Text>}
         columns={[
           { key: 'kind', label: 'الحركة', width: 220, render: (row) => <Cell strong>{KIND_AR[row.kind] ?? row.kind}</Cell> },
-          { key: 'order', label: 'الأوردر', width: 110, render: (row) => <Cell ltr>{row.order_code ? `#${row.order_code}` : '—'}</Cell> },
+          { key: 'order', label: 'الطلب', width: 110, render: (row) => <Cell ltr>{row.order_code ? `#${row.order_code}` : '—'}</Cell> },
           { key: 'shop', label: 'المحل', render: (row) => <Cell>{row.shop_name ?? '—'}</Cell> },
           { key: 'courier', label: 'المندوب', render: (row) => <Cell>{row.courier_name ?? '—'}</Cell> },
           {

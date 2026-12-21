@@ -73,9 +73,9 @@ export default function CourierHome() {
   const [sort, setSort] = useState<'near' | 'high' | 'cash'>('near');
   const [locBusy, setLocBusy] = useState(false);
   const [active, setActive] = useState<Order[]>([]);
-  // ترتيب الأوردرات: المقترح من التطبيق، والمحفوظ لو المندوب رتّب بإيده،
+  // ترتيب الطلبات: المقترح من التطبيق، والمحفوظ لو المندوب رتّب بإيده،
   // وهل وافق على الخطة. مفيش نداء زيادة وقت الفتح: الترتيب بيتحسب من
-  // الأوردرات اللي محمّلة أصلًا، والترتيب المحفوظ بييجي بعد أول رسم.
+  // الطلبات اللي محمّلة أصلًا، والترتيب المحفوظ بييجي بعد أول رسم.
   const [savedRoute, setSavedRoute] = useState<string[]>([]);
   // مفيش حالة «وافقت على الترتيب»: الموافقة هي دوسة الاستلام نفسها. العلم ده
   // بس بيمنع إعادة حفظ الترتيب في كل رسم قبل ما الحفظ يوصل.
@@ -90,7 +90,7 @@ export default function CourierHome() {
   const [plate, setPlate] = useState('');
   const [plateSupported, setPlateSupported] = useState(false);
   const [fleet, setFleet] = useState<MyFleet | null>(null);
-  // الأوردر اللي كان في إيده واتقفل: بنقوله بدل ما يختفي من الشاشة في سكوت.
+  // الطلب اللي كان في إيده واتقفل: بنقوله بدل ما يختفي من الشاشة في سكوت.
   const [lost, setLost] = useState<{ id: string; code: string; line: string; earningCents: number; at: string | null } | null>(null);
   const dismissedLost = useRef<string | null>(null);
   // آخر حاجة اتحفظت من بيانات الموتوسيكل. الحفظ كان على فقد التركيز بس،
@@ -109,16 +109,16 @@ export default function CourierHome() {
         ]);
       // تسجيل المندوب مش شرط لفتح الشاشة: لو اتأخر أو فشل، الشاشة تفتح ببياناتها.
       registerCourier().catch(() => undefined);
-      // الأوردر اللي في إيده أهم من أي حاجة تانية على الشاشة: بيتحمّل الأول،
+      // الطلب اللي في إيده أهم من أي حاجة تانية على الشاشة: بيتحمّل الأول،
       // وكل نداء تحته بيسقط لوحده. قبل كده كان سطر السلات المستنية قبلُه من
       // غير .catch، فأي فشل أو تأخير فيه كان بيقفل الدالة قبل ما «شغلك الحالي»
-      // يتحمّل خالص — يعني مندوب شايل أوردر يفتح الشاشة يلاقيها فاضية.
+      // يتحمّل خالص — يعني مندوب شايل طلب يفتح الشاشة يلاقيها فاضية.
       const nextActive = session?.user.id ? await cut(myActiveBaskets(session.user.id), 'شغلك الحالي').catch(() => []) : [];
       setWallet(await cut(courierWallet(), 'المحفظة').catch(() => null));
       setDay(await cut(courierDay(), 'يوم المندوب').catch(() => null));
       setFeed(await cut(basketFeed(), 'السلات المستنية').catch(() => []));
-      // السؤال للسيرفر الأول: لو الأوردر اتلغى والتليفون كان مقفول، لازم يلاقي
-      // الكارت مستنيه لما يفتح. لو السيرفر مش بيرجّع حاجة (RLS بتخفي الأوردر
+      // السؤال للسيرفر الأول: لو الطلب اتلغى والتليفون كان مقفول، لازم يلاقي
+      // الكارت مستنيه لما يفتح. لو السيرفر مش بيرجّع حاجة (RLS بتخفي الطلب
       // الملغي عن المندوب)، بنقارن باللي كان في إيده في نفس الجلسة.
       if (session?.user.id) {
         const recent = await recentClosedOrder().catch(() => null);
@@ -126,7 +126,7 @@ export default function CourierHome() {
           setLost({
             id: recent.id,
             code: recent.code,
-            line: cancelReasonArabic(recent.cancel_reason, 'محدش من المندوبين خد الأوردر في الوقت.') ?? 'الأوردر اتلغى.',
+            line: cancelReasonArabic(recent.cancel_reason, 'محدش من المندوبين خد الطلب في الوقت.') ?? 'الطلب اتلغى.',
             earningCents: Number(recent.earning_cents ?? 0),
             at: recent.updated_at ?? null,
           });
@@ -140,7 +140,7 @@ export default function CourierHome() {
               setLost({
                 id: brief.id,
                 code: brief.code,
-                line: cancelReasonArabic(brief.cancel_reason, 'محدش من المندوبين خد الأوردر في الوقت.') ?? 'الأوردر اتلغى.',
+                line: cancelReasonArabic(brief.cancel_reason, 'محدش من المندوبين خد الطلب في الوقت.') ?? 'الطلب اتلغى.',
                 earningCents: 0,
                 at: (brief as { updated_at?: string }).updated_at ?? null,
               });
@@ -265,18 +265,18 @@ export default function CourierHome() {
   const suspended = wallet?.is_suspended === true;
 
 
-  // ── ترتيب الأوردرات ────────────────────────────────────────────────────
+  // ── ترتيب الطلبات ────────────────────────────────────────────────────
   // الأقدم الأول (الأكل ما يبردش)، والتعادل بالأقرب. لو المندوب رتّب بإيده،
   // ترتيبه هو اللي بيمشي — من غير جدال ومن غير رجوع لترتيب التطبيق.
   const suggested = suggestOrder(active);
   const plan = suggestOrder(active, savedRoute);
   // الأسباب بتتحسب من الترتيب المقترح، فما بتكدبش لو المندوب غيّر الترتيب.
   const reasons = planReasons(suggested);
-  // الترتيب بقى ماشي لما يبقى في إيده أوردر فعلًا (الاستلام = الموافقة) أو لما
+  // الترتيب بقى ماشي لما يبقى في إيده طلب فعلًا (الاستلام = الموافقة) أو لما
   // يكون هو رتّب بإيده. قبل كده الشاشة بتعرض كل اللي متعيّن له عشان يشوفه.
   const pickedOne = active.some((order) => order.status === 'picking_up' || order.status === 'delivering');
   const planInEffect = savedRoute.length > 0 || pickedOne;
-  // بعد ما الترتيب يمشي: أوردر واحد بس ظاهر، واللي بعده يبان لما يخلص.
+  // بعد ما الترتيب يمشي: طلب واحد بس ظاهر، واللي بعده يبان لما يخلص.
   const visibleOrders = planInEffect && plan.length > 1 ? plan.slice(0, 1) : plan;
 
   // الموافقة على الترتيب = دوسة الاستلام نفسها. أول ما يبقى الأكل في إيده،
@@ -464,7 +464,7 @@ export default function CourierHome() {
 
       {suspended ? (
         <Note tone="danger">
-          حسابك موقوف، مش هتستلم أوردرات لحد ما الإدارة ترجّعه.
+          حسابك موقوف، مش هتستلم طلبات لحد ما الإدارة ترجّعه.
           {wallet?.suspended_reason ? ` السبب: ${wallet.suspended_reason}` : ''}
         </Note>
       ) : null}
@@ -499,7 +499,7 @@ export default function CourierHome() {
               {day ? day.trips_count : '—'}
               <Text style={styles.statUnit}> {t('tripWord')}</Text>
             </Text>
-            {/* «٠ مشوار» جنب «فيه ١ أوردر مستني» كانا بيقروا كأنهم نفس الحقيقة.
+            {/* «٠ مشوار» جنب «فيه ١ طلب مستني» كانا بيقروا كأنهم نفس الحقيقة.
                 الرقم ده مشاوير خلصت النهاردة، واللي في إيده بيتقال فوق قايمة
                 «معاك» بنص صريح. */}
             <Text style={[styles.statLabel, text]}>مكتمل النهاردة</Text>
@@ -545,7 +545,7 @@ export default function CourierHome() {
           <Divider />
           <View style={{ gap: space.sm }}>
             <View style={[dirRow, { justifyContent: 'space-between' }]}>
-              <Text style={[styles.cardNote, text]}>أوردرات الشهر</Text>
+              <Text style={[styles.cardNote, text]}>طلبات الشهر</Text>
               <Text style={[styles.cardTitle, { fontSize: 15 }]}>{fleet.month_orders}</Text>
             </View>
             <View style={[dirRow, { justifyContent: 'space-between' }]}>
@@ -586,14 +586,14 @@ export default function CourierHome() {
         {active.length > 0 ? `${t('stopsOnRoad')} · معاك ${active.length}` : t('stopsOnRoad')}
       </SectionTitle>
 
-      {/* أوردر كان في إيده واتقفل: كارت بيقول إيه اللي حصل، بدل ما يختفي في سكوت
+      {/* طلب كان في إيده واتقفل: كارت بيقول إيه اللي حصل، بدل ما يختفي في سكوت
           وهو ممكن يكون رايح المحل خلاص. */}
       {lost ? (
         <Card>
           <Note tone={lost.earningCents > 0 ? 'warn' : 'danger'}>
             {lost.earningCents > 0
-              ? `أوردر ${orderCode(lost.code)} اتلغى وهو معاك، وأجرة المشوار هتتسجل لك (${egp(lost.earningCents)}). ${lost.line}`
-              : `أوردر ${orderCode(lost.code)} اتلغى وهو معاك: ${lost.line} مش محتاج تعمل حاجة، وإنت حر تاخد غيره.`}
+              ? `طلب ${orderCode(lost.code)} اتلغى وهو معاك، وأجرة المشوار هتتسجل لك (${egp(lost.earningCents)}). ${lost.line}`
+              : `طلب ${orderCode(lost.code)} اتلغى وهو معاك: ${lost.line} مش محتاج تعمل حاجة، وإنت حر تاخد غيره.`}
           </Note>
           {lost.at ? (
             <P muted style={text}>{`اتقفل: ${new Date(lost.at).toLocaleString('ar-EG', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`}</P>
@@ -611,14 +611,14 @@ export default function CourierHome() {
         </Card>
       ) : null}
       {/* ترتيب المشوار: التطبيق يقترح، والمندوب يغيّره بإيده. الموافقة هي
-          دوسة الاستلام في الأوردر — مفيش دوسة زيادة هنا. */}
+          دوسة الاستلام في الطلب — مفيش دوسة زيادة هنا. */}
       {plan.length > 1 && !planInEffect ? (
         <Card>
           <H2 style={text}>{`ترتيب المشوار · ${plan.length} ${orderCountWord(plan.length)}`}</H2>
           <P muted style={text}>
             الأقدم الأول عشان الأكل ما يبردش. تقدر تغيّر الترتيب لو شايف أحسن — الترتيب ده بيمشي أول ما تستلم.
           </P>
-          {/* سطر واحد للأوردر: الكود والسبب والمسافة، وزرارين صغيرين جنبه —
+          {/* سطر واحد للطلب: الكود والسبب والمسافة، وزرارين صغيرين جنبه —
               مش تحته. الكارت كان طويل والفراغ فيه أكتر من الكلام. */}
           {plan.map((order) => {
             const why = reasons.get(order.id);
@@ -645,7 +645,7 @@ export default function CourierHome() {
             </View>
             );
           })}
-          <P muted style={text}>الترتيب بيتحفظ أول ما تستلم أول أوردر.</P>
+          <P muted style={text}>الترتيب بيتحفظ أول ما تستلم أول طلب.</P>
         </Card>
       ) : null}
       {planInEffect && plan.length > 1 ? (
@@ -674,7 +674,7 @@ export default function CourierHome() {
                   {order.delivery_address_text}
                 </Text>
               </View>
-              {/* كل أوردر في إيده ليه شريط خطواته، مش أول واحد بس. */}
+              {/* كل طلب في إيده ليه شريط خطواته، مش أول واحد بس. */}
               <View style={[dirRow, { alignItems: 'center', marginTop: space.sm }]}>
                 {[
                   { key: 'picked', label: 'استلمت', on: ['picking_up', 'delivering', 'delivered'].includes(order.status) },
@@ -688,7 +688,7 @@ export default function CourierHome() {
                 ))}
               </View>
               <Text style={[T.caption, { color: color.primary, fontWeight: '700', letterSpacing: 0, marginTop: 6 }]}>
-                {'افتح الأوردر ده · المحل والعنوان والكاش'}
+                {'افتح الطلب ده · المحل والعنوان والكاش'}
               </Text>
             </View>
           </Tap>
@@ -730,7 +730,7 @@ export default function CourierHome() {
               />
               {Number(basket.delay_minutes ?? 0) >= 25 ? (
                 <Text style={[styles.meta, { color: color.danger, fontWeight: '700' }]}>
-                  {`الأوردر معاك بقاله ${basket.delay_minutes} دقيقة — العميل مستني.`}
+                  {`الطلب معاك بقاله ${basket.delay_minutes} دقيقة — العميل مستني.`}
                 </Text>
               ) : null}
               <Row

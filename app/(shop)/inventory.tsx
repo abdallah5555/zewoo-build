@@ -86,7 +86,7 @@ export default function ShopInventory() {
     try {
       await counterSale(product.id, 1);
       await load(shop, owner);
-      setNote(`اتباع ${product.name} بيع في المحل (مش أوردر من التطبيق)، والعدد نقص واحد.`);
+      setNote(`اتباع ${product.name} بيع في المحل (مش طلب من التطبيق)، والعدد نقص واحد.`);
     } catch (caught) {
       setError(readableDbError((caught as Error).message));
     } finally {
@@ -169,7 +169,7 @@ export default function ShopInventory() {
 
       {day && !split ? (
         <Note>
-          الرقم فوق دلوقتي مجموع الاتنين مع بعض (أوردرات التطبيق + بيع المحل)، لأن السيرفر لسه بيرجّع الإجمالي بس.
+          الرقم فوق دلوقتي مجموع الاتنين مع بعض (طلبات التطبيق + بيع المحل)، لأن السيرفر لسه بيرجّع الإجمالي بس.
           أول ما التفصيل ينزل، كل خانة هتوريك نصيبها لوحدها.
         </Note>
       ) : null}
@@ -252,8 +252,8 @@ export default function ShopInventory() {
       </Card>
 
       <P muted style={[text, { fontSize: 12 }]}>
-        الصنف اللي مش بيتابع عدد، البيعة بتتسجل من غير ما ينقص حاجة. الأوردرات بتنقص العدد لوحدها، ولو اتلغى
-        الأوردر العدد يرجع.
+        الصنف اللي مش بيتابع عدد، البيعة بتتسجل من غير ما ينقص حاجة. الطلبات بتنقص العدد لوحدها، ولو اتلغى
+        الطلب العدد يرجع.
       </P>
       <Btn label="روح للمنتجات" kind="ghost" onPress={() => router.replace('/catalogue' as never)} />
     </Screen>

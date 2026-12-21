@@ -49,7 +49,7 @@ export type Bill = {
  * cannot be shown different numbers.
  */
 /**
- * نفس فاتورة order_bill لكن لكل الأوردرات الظاهرة في نداء واحد. الأوردر اللي
+ * نفس فاتورة order_bill لكن لكل الطلبات الظاهرة في نداء واحد. الطلب اللي
  * مش مسموح بيرجع { error } بدل ما يوقّع النداء كله.
  */
 export async function orderBills(orderIds: string[]): Promise<Record<string, Bill | { error: string }>> {

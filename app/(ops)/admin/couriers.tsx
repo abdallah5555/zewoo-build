@@ -107,7 +107,7 @@ export default function AdminCouriers() {
                 <Cell strong>{egp(row.open_cash_cents)}</Cell>
                 {row.cancelled_debt_cents > 0 ? (
                   <Text style={{ fontSize: 11, fontWeight: '700', color: money.owed }}>
-                    {`+ ${egp(row.cancelled_debt_cents)} على أوردر ملغي`}
+                    {`+ ${egp(row.cancelled_debt_cents)} على طلب ملغي`}
                   </Text>
                 ) : null}
               </View>

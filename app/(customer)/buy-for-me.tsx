@@ -191,7 +191,7 @@ export default function BuyForMeScreen() {
 
   const placedRef = useRef(false);
   const submit = async () => {
-    // نفس القفل: دوسة واحدة = أوردر واحد.
+    // نفس القفل: دوسة واحدة = طلب واحد.
     if (busy || placedRef.current) return;
     if (lat == null || lng == null) {
       setError('حدد عنوان التوصيل الأول');

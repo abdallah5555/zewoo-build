@@ -30,7 +30,7 @@ export function ShopVideo({ goods = false }: { goods?: boolean }) {
       <H2 style={text}>{t('videoTitle')}</H2>
       <P muted style={text}>
         {goods
-          ? 'أربع دقايق و٤٣ ثانية على التطبيق نفسه: التسجيل، والحاجات، والأوردرات، والفلوس.'
+          ? 'أربع دقايق و٤٣ ثانية على التطبيق نفسه: التسجيل، والحاجات، والطلبات، والفلوس.'
           : t('videoBody')}
       </P>
       {Platform.OS === 'web' ? (

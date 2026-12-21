@@ -59,7 +59,7 @@ export default function AdminCustomers() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         <Kpi label="عملاء" value={String(rows.length)} hint="كل الحسابات" />
         <Kpi label="رقم متأكد" value={String(confirmed)} hint="اتأكد من واتساب أو مكالمة" />
-        <Kpi label="إجمالي صرفهم" value={egp(spend)} hint="كل الأوردرات" />
+        <Kpi label="إجمالي صرفهم" value={egp(spend)} hint="كل الطلبات" />
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
@@ -92,7 +92,7 @@ export default function AdminCustomers() {
             ),
           },
           { key: 'conf', label: 'الرقم', width: 130, render: (row) => <Badge label={row.number_confirmed ? 'متأكد' : 'لسه'} tone={row.number_confirmed ? 'ok' : 'chip'} /> },
-          { key: 'orders', label: 'أوردرات', width: 100, align: 'end', render: (row) => <Cell ltr>{String(row.orders_count)}</Cell> },
+          { key: 'orders', label: 'طلبات', width: 100, align: 'end', render: (row) => <Cell ltr>{String(row.orders_count)}</Cell> },
           { key: 'delivered', label: 'اتسلّم', width: 100, align: 'end', render: (row) => <Cell ltr>{String(row.delivered_count)}</Cell> },
           { key: 'spend', label: 'صرف', width: 130, align: 'end', render: (row) => <Cell strong>{egp(row.spend_cents)}</Cell> },
           { key: 'rating', label: 'التقييم', width: 110, align: 'end', render: (row) => <Cell ltr>{row.rating_count ? `${row.rating_avg.toFixed(1)} (${row.rating_count})` : '—'}</Cell> },

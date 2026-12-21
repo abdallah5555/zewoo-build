@@ -266,10 +266,10 @@ export default function AdminDistributors() {
       <Card>
         <View style={{ gap: 6 }}>
           <Text style={{ fontSize: 12.5, fontWeight: '600', color: color.muted, lineHeight: 21 }}>
-            الموزّع بياخد نسبته من نصيبنا، مش من إجمالي الأوردر: ١٠٪ من المشوار + ١٠٪ من أكل البيتي.
+            الموزّع بياخد نسبته من نصيبنا، مش من إجمالي الطلب: ١٠٪ من المشوار + ١٠٪ من أكل البيتي.
           </Text>
           <Text style={{ fontSize: 12.5, fontWeight: '600', color: color.muted, lineHeight: 21 }}>
-            الافتراضي ٧٠٪ من الأوردرات و٢٠٪ من الاشتراك، وكل موزّع بيتعدل لوحده.
+            الافتراضي ٧٠٪ من الطلبات و٢٠٪ من الاشتراك، وكل موزّع بيتعدل لوحده.
           </Text>
           <Text style={{ fontSize: 12.5, fontWeight: '600', color: color.muted, lineHeight: 21 }}>
             الدفع مسقوف بالمستحق — مش أكبر منه — والجزئي مسموح. كله مقفول لحد ١ مارس.
@@ -318,7 +318,7 @@ export default function AdminDistributors() {
 
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
             <View style={{ gap: 2 }}>
-              <Text style={{ fontSize: 11, fontWeight: '700', color: color.faint }}>من الأوردرات</Text>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: color.faint }}>من الطلبات</Text>
               <Text style={{ fontSize: 14, fontWeight: '800', color: color.ink }}>{bpsPercent(d.order_share_bps)}</Text>
             </View>
             <View style={{ gap: 2 }}>
@@ -365,7 +365,7 @@ export default function AdminDistributors() {
               <Field label="الكود" value={editCode} onChangeText={(v) => setEditCode(v.toUpperCase())} autoCapitalize="characters" />
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                  <Field label="نسبته من الأوردر %" value={editOrder} onChangeText={setEditOrder} keyboardType="numeric" />
+                  <Field label="نسبته من الطلب %" value={editOrder} onChangeText={setEditOrder} keyboardType="numeric" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Field label="نسبته من الاشتراك %" value={editSub} onChangeText={setEditSub} keyboardType="numeric" />

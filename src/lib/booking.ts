@@ -127,7 +127,7 @@ export async function shopPendingTransfers(shopId: string): Promise<PendingTrans
   const { data, error } = await supabase
     .from('order_transfers')
     // الكود من صف التحويل نفسه (0317): صاحب المحل مسموح له يقرا التحويل،
-    // ومش مسموح له يقرا الأوردر، فربط orders(code) كان بيرجع فاضي وبنكتب «#—».
+    // ومش مسموح له يقرا الطلب، فربط orders(code) كان بيرجع فاضي وبنكتب «#—».
     .select('order_id, order_code, reference, claimed_at, expires_at, state')
     .eq('shop_id', shopId)
     .eq('state', 'claimed')

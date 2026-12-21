@@ -140,7 +140,7 @@ export function AdminShell({
         <View style={styles.top}>
           <View style={styles.search}>
             <Icon name="search" size={16} color={color.faint} />
-            <Text style={{ fontSize: 13, color: color.faint }}>دوّر بكود أوردر، اسم، أو رقم</Text>
+            <Text style={{ fontSize: 13, color: color.faint }}>دوّر بكود طلب، اسم، أو رقم</Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginInlineStart: 'auto' }}>
             {actions}

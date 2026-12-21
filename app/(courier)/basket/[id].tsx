@@ -70,7 +70,7 @@ export default function CourierBasketScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  // نصيب الدين اللي بيتحصل مع الأوردر ده (لو العميل عليه دين).
+  // نصيب الدين اللي بيتحصل مع الطلب ده (لو العميل عليه دين).
   const [debtShare, setDebtShare] = useState(0);
   const [code, setCode] = useState('');
   // دوسة على زرار مقفول: السطر بيتحوّل أحمر عشان الدوسة تبان إنها وصلت.
@@ -85,11 +85,11 @@ export default function CourierBasketScreen() {
   const [chat, setChat] = useState<ProofMessage[]>([]);
   const [chatText, setChatText] = useState('');
   const [refuseReason, setRefuseReason] = useState('');
-  // سيب الأوردر: بيختار سبب من قايمة، والأوردر بيرجع يستنى مندوب تاني.
+  // سيب الطلب: بيختار سبب من قايمة، والطلب بيرجع يستنى مندوب تاني.
   const [releasing, setReleasing] = useState(false);
-  // صورة الأكل: شرط لقرار الأوبس، مش اختيارية. المسار بيتربط بالأوردر.
+  // صورة الأكل: شرط لقرار الأوبس، مش اختيارية. المسار بيتربط بالطلب.
   const [foodPhoto, setFoodPhoto] = useState<string | null>(null);
-  // أسباب «مش قادر أوصل» بعد الاستلام. بتتسجل زي ما هي في الأوردر.
+  // أسباب «مش قادر أوصل» بعد الاستلام. بتتسجل زي ما هي في الطلب.
   const FAIL_REASONS = [
     'العميل مش بيرد أو مش موجود.',
     'العنوان غلط أو مش لاقي المكان.',
@@ -247,7 +247,7 @@ export default function CourierBasketScreen() {
   if (cashOpen.length > 0) missingBeforeDelivery.push(`كاش المحل ${egp(cashToCollect)}`);
   const deliverBlocked: string | null =
     code.length !== 4
-      ? 'اكتب الأربع أرقام اللي مع العميل. هو شايفهم على شاشة الأوردر.'
+      ? 'اكتب الأربع أرقام اللي مع العميل. هو شايفهم على شاشة الطلب.'
       : missingBeforeDelivery.length > 0
         ? `لسه ما اتسجلش: ${missingBeforeDelivery.join(' و')}. دوس الزرار بتاع كل واحد فوق، وبعدها سلّم.`
         : null;
@@ -310,10 +310,10 @@ export default function CourierBasketScreen() {
 
       {/* محل شال نفسه من السلة وهو ماسكها: لازم يعرف مين، وبالسبب اللي من
           القايمة المقفولة مش بنص المحل. ولو السلة فضيت، الجملة مختلفة خالص:
-          دي مش «محل واحد شال نفسه»، دي الأوردر كله رجع. */}
+          دي مش «محل واحد شال نفسه»، دي الطلب كله رجع. */}
       {dropped.length > 0 ? (
         <Card>
-          <H2 style={text}>{stops.length === 0 ? 'الأوردر رجع للناس' : 'محل شال نفسه من السلة'}</H2>
+          <H2 style={text}>{stops.length === 0 ? 'الطلب رجع للناس' : 'محل شال نفسه من السلة'}</H2>
           {dropped.map((stop) => (
             <View key={stop.order_shop_id} style={{ gap: 2 }}>
               <Row label={stop.name} value={customerSafeShopReason(stop.reason)} />
@@ -321,7 +321,7 @@ export default function CourierBasketScreen() {
           ))}
           <P muted style={text}>
             {stops.length === 0
-              ? 'مفيش حاجة فاضلة في السلة، فالأوردر رجع للناس ومش محتاج تعمل حاجة.'
+              ? 'مفيش حاجة فاضلة في السلة، فالطلب رجع للناس ومش محتاج تعمل حاجة.'
               : `فاضل ${stops.length} ${stops.length === 1 ? 'محل' : 'محلات'} في السلة، والشغل ماشي عليها.`}
           </P>
         </Card>
@@ -331,7 +331,7 @@ export default function CourierBasketScreen() {
           delivering_since (المرساة الثابتة) عن طريق courier_basket. */}
       {basket.mine && Number(basket.delay_minutes ?? 0) >= 25 ? (
         <Note tone="danger">
-          {`الأوردر معاك بقاله ${basket.delay_minutes} دقيقة. العميل مستني — حدّث الحالة أو كلّمه.`}
+          {`الطلب معاك بقاله ${basket.delay_minutes} دقيقة. العميل مستني — حدّث الحالة أو كلّمه.`}
         </Note>
       ) : null}
 
@@ -373,9 +373,9 @@ export default function CourierBasketScreen() {
             value={
               basket.payment_mode === 'cash'
                 ? payChoice === 'wallet'
-                  ? // العميل حوّل تمن الأوردر للمحل على رقمه، فالمندوب بياخد أجرة
+                  ? // العميل حوّل تمن الطلب للمحل على رقمه، فالمندوب بياخد أجرة
                     // التوصيل بس. من غير السطر ده كان بيقرا «كاش» وبيطلب الإجمالي.
-                    `العميل حوّل تمن الأوردر للمحل — استلم أجرة التوصيل بس (${egp(basket.delivery_fee_cents)})`
+                    `العميل حوّل تمن الطلب للمحل — استلم أجرة التوصيل بس (${egp(basket.delivery_fee_cents)})`
                   : t('cashToCourier')
                 : payChoice === 'wallet'
                   ? t('payChoiceWallet')
@@ -492,14 +492,14 @@ export default function CourierBasketScreen() {
           {basket.mine && !stop.picked_up_at && stop.status !== 'ready' && basket.kind === 'shop' ? (
             <Note tone="warn">{t('stopNotReady')}</Note>
           ) : null}
-          {/* سيب الأوردر: مندوب العجلة بتاعته باظت أو المحل مقفول، لازم يقدر
+          {/* سيب الطلب: مندوب العجلة بتاعته باظت أو المحل مقفول، لازم يقدر
               يرجّعه بدل ما يفضل معلق على دماغه لحد ما الإدارة تلغي بإيدها. */}
           {COURIER_RELEASE_ENABLED && basket.mine && !stop.picked_up_at ? (
             <>
               <Divider />
               {releasing ? (
                 <View style={{ gap: 8 }}>
-                  <P muted style={text}>إيه اللي حصل؟ السبب بيتسجل للإدارة، والعميل ما بيتقالهوش حاجة لحد ما مندوب تاني ياخد الأوردر.</P>
+                  <P muted style={text}>إيه اللي حصل؟ السبب بيتسجل للإدارة، والعميل ما بيتقالهوش حاجة لحد ما مندوب تاني ياخد الطلب.</P>
                   <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
                     {COURIER_RELEASE_REASONS.map((line) => (
                       <Btn
@@ -512,7 +512,7 @@ export default function CourierBasketScreen() {
                     ))}
                   </View>
                   <Btn
-                    label="سيب الأوردر"
+                    label="سيب الطلب"
                     kind="danger"
                     busy={busy === 'release'}
                     disabled={!releaseReason}
@@ -526,7 +526,7 @@ export default function CourierBasketScreen() {
                   <Btn label="لا، هكممّل" kind="ghost" small onPress={() => setReleasing(false)} />
                 </View>
               ) : (
-                <Btn label="مش قادر أكممّل، سيب الأوردر" kind="ghost" small onPress={() => setReleasing(true)} />
+                <Btn label="مش قادر أكممّل، سيب الطلب" kind="ghost" small onPress={() => setReleasing(true)} />
               )}
             </>
           ) : null}
@@ -546,16 +546,16 @@ export default function CourierBasketScreen() {
         </Card>
       ))}
 
-      {/* «مش قادر أوصل» بعد الاستلام: قبل كده كان فيه «سيب الأوردر» بس وده بيشتغل
+      {/* «مش قادر أوصل» بعد الاستلام: قبل كده كان فيه «سيب الطلب» بس وده بيشتغل
           قبل الاستلام فقط. مندوب شايل الأكل ومش عارف يوصل كان مالوش أي مخرج غير
-          إنه يستنى الإدارة. ده بيسجّل السبب، ويحوّل الأوردر لـfailed، ويرجّعه
+          إنه يستنى الإدارة. ده بيسجّل السبب، ويحوّل الطلب لـfailed، ويرجّعه
           لشاشته — والأوبس بتشوفه في «محتاج تدخّل» وتقرر. */}
       {basket.mine && stops.some((stop) => stop.picked_up_at) && !['delivered', 'cancelled', 'failed'].includes(basket.status) ? (
         <Card>
           <H2>مش قادر أوصل؟</H2>
           <P muted style={text}>
-            السبب بيتسجل للإدارة، والأوردر بيروحلها عشان تقرر — مش بيتلغي لوحده. الفلوس اللي في إيدك بتتحسب زي ما هي.
-            ولو معاك كاش العميل، الأوردر بيفضل معاك والحالة ما بتتغيّرش لحد ما الأوبس تقرر — عشان كده مش بيتقفل من هنا.
+            السبب بيتسجل للإدارة، والطلب بيروحلها عشان تقرر — مش بيتلغي لوحده. الفلوس اللي في إيدك بتتحسب زي ما هي.
+            ولو معاك كاش العميل، الطلب بيفضل معاك والحالة ما بتتغيّرش لحد ما الأوبس تقرر — عشان كده مش بيتقفل من هنا.
           </P>
           <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
             {FAIL_REASONS.map((line) => (
@@ -585,7 +585,7 @@ export default function CourierBasketScreen() {
             />
             <P muted style={text}>
               {foodPhoto
-                ? 'الصورة اتسجلت على الأوردر. الإدارة بتشوفها قبل ما تقرر.'
+                ? 'الصورة اتسجلت على الطلب. الإدارة بتشوفها قبل ما تقرر.'
                 : t('photoWhyDebt', { w: photoWord })}
             </P>
           </View>
@@ -679,8 +679,8 @@ export default function CourierBasketScreen() {
         {helpSent ? (
           <Note tone="warn">
             {helpSent === 'pay'
-              ? 'بلغنا الإدارة إن العميل مش راضي يدفع. الأوردر اتعلّم لهم، وحد من الفريق هيشوفه ويجيلك هنا. لو الأوردر اتلغى، المنصة بتتحمل اللي دفعته للمحل وأجرتك.'
-              : 'بلغنا الإدارة إن العميل مش راضي يدّي الكود. الأوردر اتعلّم لهم، وحد من الفريق هيشوفه ويجيلك هنا. متسيبش الأوردر غير لما حد يرد عليك.'}
+              ? 'بلغنا الإدارة إن العميل مش راضي يدفع. الطلب اتعلّم لهم، وحد من الفريق هيشوفه ويجيلك هنا. لو الطلب اتلغى، المنصة بتتحمل اللي دفعته للمحل وأجرتك.'
+              : 'بلغنا الإدارة إن العميل مش راضي يدّي الكود. الطلب اتعلّم لهم، وحد من الفريق هيشوفه ويجيلك هنا. متسيبش الطلب غير لما حد يرد عليك.'}
           </Note>
         ) : null}
         <Row label={t('items')} value={egp(basket.basket_total_cents)} />
@@ -701,7 +701,7 @@ export default function CourierBasketScreen() {
         />
         {debtShare > 0 ? (
           <Note>
-            المبلغ ده مش من الأوردر: دين قديم على العميل، بيتحصل كاش مع التوصيل. نصيب المندوب الأصلي منه
+            المبلغ ده مش من الطلب: دين قديم على العميل، بيتحصل كاش مع التوصيل. نصيب المندوب الأصلي منه
             بيتسجل «مستحق — هيتحول لمحفظته ١ مارس».
           </Note>
         ) : null}
@@ -724,7 +724,7 @@ export default function CourierBasketScreen() {
         ) : null}
         {/* زرار التحصيل بيظهر بس لما فيه فلوس تتحصّل. الطرد المتدفوع أونلاين
             كاشه ٠، وكان الزرار بيظهر ويكتب في الداتا «اتحصّل ٠» من غير أي
-            لازمة — والدوسة عليه كانت بتلخبط المندوب إن الأوردر خلص. */}
+            لازمة — والدوسة عليه كانت بتلخبط المندوب إن الطلب خلص. */}
         {basket.mine && debtShare > 0 && (basket.status === 'picking_up' || basket.status === 'delivering') ? (
           <Btn
             label={`استلمت تحصيل الدين (${egp(debtShare)})`}
@@ -812,9 +812,9 @@ export default function CourierBasketScreen() {
                   onPress={() => act('fee', () => collectDeliveryFee(basket.order_id))}
                 />
               ) : null}
-              {/* الكود والتسليم هما مسار الإغلاق الوحيد — لكل نوع أوردر.
+              {/* الكود والتسليم هما مسار الإغلاق الوحيد — لكل نوع طلب.
                   قبل كده كانوا بيختفوا ورا خطوة الفلوس، فمندوب الطرد ما شافش
-                  «سلّمت» ولا خانة الكود خالص، والأوردر فضل مفتوح. دلوقتي
+                  «سلّمت» ولا خانة الكود خالص، والطلب فضل مفتوح. دلوقتي
                   بيظهروا على طول، والناقص بيتسمّى في السطر اللي تحتهم. */}
               <Field
                 label={t('deliveryCode')}

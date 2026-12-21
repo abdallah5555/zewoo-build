@@ -208,7 +208,7 @@ export function watchNotificationReceipts(): () => void {
   };
 }
 
-/** وجهة الإشعار: محادثة واتساب، أو أوردر للمندوب. */
+/** وجهة الإشعار: محادثة واتساب، أو طلب للمندوب. */
 export type NotificationRoute = {
   waPhone?: string;
   orderId?: string;
@@ -224,7 +224,7 @@ export function readNotificationRoute(
     | null;
   if (!data) return null;
   if (data.kind === 'wa_handoff' && data.wa_phone) return { waPhone: String(data.wa_phone) };
-  // «أوردر مستني في منطقتك»: دوسة واحدة تخلي المندوب متاح وتفتحله السلة.
+  // «طلب مستني في منطقتك»: دوسة واحدة تخلي المندوب متاح وتفتحله السلة.
   if (data.kind === 'courier_nudge' && data.order_id) {
     return { orderId: String(data.order_id), side: 'courier', nudge: true };
   }
@@ -235,7 +235,7 @@ export function readNotificationRoute(
 }
 
 /**
- * دوسة الإشعار لازم تفتح المكان الصح: المحادثة للأوبس، والأوردر للمندوب.
+ * دوسة الإشعار لازم تفتح المكان الصح: المحادثة للأوبس، والطلب للمندوب.
  * وبنقرا كمان الإشعار اللي فتح التطبيق وهو مقفول (cold start)، وإلا الدوسة بتضيع.
  */
 export function watchNotificationTaps(handlers: {

@@ -109,8 +109,8 @@ export default function AdminShopDetail() {
       </Card>
 
       <Card>
-        <H2>الأوردرات</H2>
-        {(d?.orders ?? []).length === 0 ? <P muted>مفيش أوردرات.</P> : null}
+        <H2>الطلبات</H2>
+        {(d?.orders ?? []).length === 0 ? <P muted>مفيش طلبات.</P> : null}
         {(d?.orders ?? []).slice(0, 30).map((o: any) => (
           <Btn key={o.order_id} label={`#${o.code} · ${status(o.status)} · ${egp(o.subtotal_cents)}`} kind="ghost" onPress={() => router.push(`/admin/order/${o.order_id}` as any)} />
         ))}

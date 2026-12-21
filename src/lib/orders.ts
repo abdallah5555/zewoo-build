@@ -44,7 +44,7 @@ export type Quote = {
  * واحد فيه الاتنين بيبقى وعد مش تقدير.
  */
 
-/** أبطأ مطبخ في السلة: الرقم اللي الأوردر بيتوقف عليه، ومعاه اسم صاحبه. */
+/** أبطأ مطبخ في السلة: الرقم اللي الطلب بيتوقف عليه، ومعاه اسم صاحبه. */
 export function prepCommitment(quote: {
   shops?: { name?: string | null; prep_minutes?: number | null }[];
 }): { minutes: number; shopName: string | null } | null {
@@ -81,7 +81,7 @@ export function prepFromLines(
 
 /**
  * تقدير الطريق، لوحده ومن غير ما يتجمع على التحضير. بيظهر لما يبقى في مندوب
- * ماسك الأوردر؛ قبل كده مفيش طريق يتقدّر.
+ * ماسك الطلب؛ قبل كده مفيش طريق يتقدّر.
  */
 export function travelEstimate(chargeableKm: number | undefined): number {
   const km = Number(chargeableKm ?? 0);
@@ -146,11 +146,11 @@ export type Order = {
   basket_total_cents: number;
   total_cents: number;
   payment_mode: 'cash' | 'wallet';
-  /** ليه الأوردر اتلغى — الشاشات بتقراه لعرض السبب، والعمود موجود في الجدول. */
+  /** ليه الطلب اتلغى — الشاشات بتقراه لعرض السبب، والعمود موجود في الجدول. */
   cancel_reason?: string | null;
-  /** الأوردر محتاج تدخّل أوبس (المندوب مش قادر يوصّل مثلًا) — ده مش إلغاء. */
+  /** الطلب محتاج تدخّل أوبس (المندوب مش قادر يوصّل مثلًا) — ده مش إلغاء. */
   needs_help?: boolean | null;
-  /** لحظة دخول الأوردر «في الطريق» — ثابتة، بتتكتب مرة واحدة. */
+  /** لحظة دخول الطلب «في الطريق» — ثابتة، بتتكتب مرة واحدة. */
   delivering_since?: string | null;
   needs_help_reason?: string | null;
   /** المحل قال إنه رفض يستلم الأكل راجع — شرط لقرار «دين على العميل». */
@@ -231,7 +231,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<Order> {
     p_items: input.lines.map((line) => ({
       product_id: line.product_id,
       // الكمية عدد صحيح دايمًا: عمود quantity في السيرفر integer، وأي كسر
-      // (من سلة قديمة محفوظة) بيرجع خطأ قاعدة بيانات بدل أوردر.
+      // (من سلة قديمة محفوظة) بيرجع خطأ قاعدة بيانات بدل طلب.
       quantity: Math.max(1, Math.min(99, Math.round(Number(line.quantity) || 1))),
       note: line.note ?? null,
     })),
@@ -247,13 +247,13 @@ export async function placeOrder(input: PlaceOrderInput): Promise<Order> {
 }
 
 // رقم المحفظة اتشال من الـselect المتداخل: 0187 سحبت قراءته من authenticated،
-// فأي استعلام بيطلبه بيرجع 42501 ويسقط معاه الأوردر كله. العميل بياخده من
+// فأي استعلام بيطلبه بيرجع 42501 ويسقط معاه الطلب كله. العميل بياخده من
 // snapshot الفاتورة (order_bill)، والمندوب من نفس المكان.
 const ORDER_SELECT = '*, order_shops(*, order_items(*), shops(id, name, logo_url, phone))';
 
-/** كود الأوردر (#PJSF) -> الـuuid. اللينك المباشر /order/PJSF كان بيرجع
+/** كود الطلب (#PJSF) -> الـuuid. اللينك المباشر /order/PJSF كان بيرجع
  *  «الطلب ده مش متاح» لأن الشاشة بتقرا بالـuuid بس، والقراءة نفسها مسموحة
- *  لصاحب الأوردر (متأكدين: نفس الحساب بيقرا أوردره بـ200 بالكود وبالـuuid).
+ *  لصاحب الطلب (متأكدين: نفس الحساب بيقرا طلبه بـ200 بالكود وبالـuuid).
  *  فبنحوّل الكود لـuuid قبل القراءة بدل ما نرجّع صفحة فاضية. */
 export async function orderIdByCode(code: string): Promise<string | null> {
   const clean = code.trim().replace(/^#/, '').toUpperCase();
@@ -283,15 +283,15 @@ export const AUTO_CANCEL_NO_COURIER = 'auto_cancelled_no_courier';
  */
 export const CUSTOMER_CANCEL_REASONS = [
   'مفيش مندوب متاح في المنطقة دلوقتي.',
-  'المحل مش قادر يجهّز الأوردر.',
-  'العميل طلب إلغاء الأوردر.',
+  'المحل مش قادر يجهّز الطلب.',
+  'العميل طلب إلغاء الطلب.',
   'مشكلة في العنوان، ومقدرناش نوصل.',
   'مشكلة في الدفع.',
-  'الأوردر اتلغى من الإدارة.',
+  'الطلب اتلغى من الإدارة.',
   // محل ساب التابلت ومحدش رد: ده اللي بيحصل فعلاً في أول يوم، وله جملة واضحة.
-  'المحل ما ردّش على الأوردر.',
-  // أوردر المندوب ماسكه: الأسباب اللي فوق كلها غلط في الحالة دي.
-  'المندوب مقدرش يوصّل الأوردر.',
+  'المحل ما ردّش على الطلب.',
+  // طلب المندوب ماسكه: الأسباب اللي فوق كلها غلط في الحالة دي.
+  'المندوب مقدرش يوصّل الطلب.',
   'المندوب مش لاقي العنوان.',
   'محدش رد على المندوب.',
 ] as const;
@@ -311,15 +311,15 @@ export function customerSafeCancelReason(reason: string | null | undefined): str
 export const SHOP_REJECT_REASONS = [
   'الصنف مش موجود.',
   'المحل مقفول دلوقتي.',
-  'مش قادرين نجهّز الأوردر.',
-  'الأوردر أكبر من طاقة المحل دلوقتي.',
+  'مش قادرين نجهّز الطلب.',
+  'الطلب أكبر من طاقة المحل دلوقتي.',
   'حاجة تانية',
 ] as const;
 
 export function customerSafeShopReason(raw: string | null | undefined): string {
   const value = (raw ?? '').trim();
   const match = (SHOP_REJECT_REASONS as readonly string[]).find((line) => line === value);
-  if (!match || match === 'حاجة تانية') return 'المحل مش قادر يجهّز الأوردر.';
+  if (!match || match === 'حاجة تانية') return 'المحل مش قادر يجهّز الطلب.';
   return match;
 }
 
@@ -358,11 +358,11 @@ export const COURIER_REVIEW_REJECT_REASONS = [
 
 /** السبب اللي التطبيق بيكتبه لما العميل نفسه يلغي: من القايمة المسموح بيها،
  * فبيوصل للمحل والإدارة زي ما هو، وبيرجع للعميل بصيغة المخاطب. */
-export const CUSTOMER_SELF_CANCEL = 'العميل طلب إلغاء الأوردر.';
+export const CUSTOMER_SELF_CANCEL = 'العميل طلب إلغاء الطلب.';
 
 /**
  * كلمة الحالة اللي العميل بيقراها. مش اسم الحالة الداخلي: العميل مش عايز يعرف
- * إن الأوردر «confirmed»، عايز يعرف الأكل فين.
+ * إن الطلب «confirmed»، عايز يعرف الأكل فين.
  */
 export function customerOrderWord(status: string): string {
   switch (status) {
@@ -389,7 +389,7 @@ export function customerOrderWord(status: string): string {
 }
 
 /**
- * نفس الجملة اللي شاشة العميل بتعرضها، متجممّعة من حالة الأوردر وحالة محطاته.
+ * نفس الجملة اللي شاشة العميل بتعرضها، متجممّعة من حالة الطلب وحالة محطاته.
  * الأوبس بيشوفها جنب اسم الحالة الداخلي، عشان لما عميل يتصل ويقول «التطبيق
  * قالي كذا» يكون في إيد اللي بيرد نفس الكلام اللي العميل شافه.
  */
@@ -404,13 +404,13 @@ export function customerHeadline(input: {
   const accepted = live.filter((row) => ['accepted', 'preparing', 'ready'].includes(row.status)).length;
   switch (input.status) {
     case 'placed':
-      // «بيجهّز» بتاعة الحالة اللي بعد القبول، مش قبلها: الأوردر لسه `placed`
+      // «بيجهّز» بتاعة الحالة اللي بعد القبول، مش قبلها: الطلب لسه `placed`
       // حتى لو المحلات قبلت، فالجملة كانت بتقول للعميل إن الطبخ بدأ وهو لسه
       // ما بدأش، وده اللي خلّى واحد قارئ كويس يستنتج إن زرار الإلغاء مكسور.
-      return pending > 0 ? 'مستني المحل يقبل الأوردر' : 'المحل قبل الأوردر، ومستنيين التأكيد';
+      return pending > 0 ? 'مستني المحل يقبل الطلب' : 'المحل قبل الطلب، ومستنيين التأكيد';
     case 'confirmed':
       if (input.hasCourier && !input.pickedUp) return 'المحل بيجهّز، والمندوب في السكة للمحل';
-      return accepted > 0 ? 'المحل بيجهّز الأوردر' : 'اتأكد من المحلات';
+      return accepted > 0 ? 'المحل بيجهّز الطلب' : 'اتأكد من المحلات';
     case 'ready':
       return input.hasCourier ? 'المندوب في السكة للمحل' : 'جاهز ومستني مندوب';
     case 'assigned':
@@ -463,31 +463,31 @@ export function cancelReasonArabic(
     // نفس النص بيستخدمه العميل لما يلغي بنفسه والإدارة لما تسجّل إنه طلب
     // الإلغاء. الجملة لازم تتبع اللي داس فعلاً، مش الكلمة اللي اتختارت.
     return who === 'customer'
-      ? 'إنت اللي لغيت الأوردر، فمفيش حاجة هتتبعت.'
-      : 'إنت طلبت إلغاء الأوردر، فاتلغى.';
+      ? 'إنت اللي لغيت الطلب، فمفيش حاجة هتتبعت.'
+      : 'إنت طلبت إلغاء الطلب، فاتلغى.';
   }
   if (value === AUTO_CANCEL_NO_COURIER) return noCourierText;
-  if (value === 'no shops left in the basket') return 'كل المحلات رفضت الأوردر، فاتلغى.';
+  if (value === 'no shops left in the basket') return 'كل المحلات رفضت الطلب، فاتلغى.';
   if (value === 'every shop dropped out after a courier took it') {
-    return 'كل المحلات شالت نفسها من الأوردر بعد ما المندوب خده.';
+    return 'كل المحلات شالت نفسها من الطلب بعد ما المندوب خده.';
   }
   const noCourier = /^no courier took it in (\d+) minutes/i.exec(value);
-  if (noCourier) return `محدش من المندوبين خد الأوردر في ${noCourier[1]} دقيقة.`;
-  // ملاحظات الساعة اللي بتقفل الأوردر لوحده: فيها رقم الدقايق، فمش بتتطابق مع
-  // القايمة الحرفية، والعميل كان بياخد «الأوردر اتلغى من الإدارة» بدلها. الرقم
+  if (noCourier) return `محدش من المندوبين خد الطلب في ${noCourier[1]} دقيقة.`;
+  // ملاحظات الساعة اللي بتقفل الطلب لوحده: فيها رقم الدقايق، فمش بتتطابق مع
+  // القايمة الحرفية، والعميل كان بياخد «الطلب اتلغى من الإدارة» بدلها. الرقم
   // بيتغيّر (15 و30 و120)، فالمطابقة بالنص الثابت.
-  if (/^المحل مردش على الأوردر خلال \d+ دقيقة/.test(value)) {
-    return 'المحل ما ردّش على الأوردر في الوقت، فالأوردر اتقفل لوحده.';
+  if (/^المحل مردش على الطلب خلال \d+ دقيقة/.test(value)) {
+    return 'المحل ما ردّش على الطلب في الوقت، فالطلب اتقفل لوحده.';
   }
-  if (/^محدش خد الأوردر خلال \d+ دقيقة/.test(value)) {
-    return 'محدش من المندوبين خد الأوردر في الوقت، فالأوردر اتقفل لوحده.';
+  if (/^محدش خد الطلب خلال \d+ دقيقة/.test(value)) {
+    return 'محدش من المندوبين خد الطلب في الوقت، فالطلب اتقفل لوحده.';
   }
   // كلام الإدارة ما بيعديش غير لو من القايمة المسموح بيها. أي كلام حر تاني
   // بيتشال، لأن اللي بيتكتب هناك بيتطبع على شاشة العميل زي ما هو.
   const safe = customerSafeCancelReason(value);
   if (safe) return safe;
-  if (/[\u0600-\u06FF]/.test(value)) return 'الأوردر اتلغى من الإدارة.';
-  return 'الأوردر اتلغى. لو محتاج تعرف السبب بالظبط، كلّمنا.';
+  if (/[\u0600-\u06FF]/.test(value)) return 'الطلب اتلغى من الإدارة.';
+  return 'الطلب اتلغى. لو محتاج تعرف السبب بالظبط، كلّمنا.';
 }
 
 /**
@@ -583,8 +583,8 @@ export const MY_ORDERS_PAGE = 30;
 export async function myOrders(offset = 0): Promise<Order[]> {
   // فلتر العميل بالـid الحقيقي، مش بالـRLS وبس. من غير الفلتر، الاستعلام
   // بيقرا `orders` بترتيب `placed_at` لحد ما يلاقي ٣٠ صف مسموح — يعني عميل
-  // عنده أوردرين بيتقري له الجدول كله، وده اللي طلّع `57014 statement timeout`.
-  // القياس (عميل عنده أوردرين): بدون فلتر ٤٦٣ms · بـauth.uid() ٢٠٧٩ms ·
+  // عنده طلبين بيتقري له الجدول كله، وده اللي طلّع `57014 statement timeout`.
+  // القياس (عميل عنده طلبين): بدون فلتر ٤٦٣ms · بـauth.uid() ٢٠٧٩ms ·
   // بالـid الحقيقي ١٤٨ms. الفرق كله في إن الباني بياخد العمود المفهرس.
   const userId = await currentUserId();
   if (!userId) return [];
@@ -593,7 +593,7 @@ export async function myOrders(offset = 0): Promise<Order[]> {
     .select(ORDER_SELECT)
     .eq('customer_id', userId)
     .order('placed_at', { ascending: false })
-    // صفحة صفحة: السقف كان ٣٠ من غير «حمّل أكتر»، وعميل عنده ٥٤ أوردر
+    // صفحة صفحة: السقف كان ٣٠ من غير «حمّل أكتر»، وعميل عنده ٥٤ طلب
     // كان ٢٤ منهم مش بيوصلوا خالص. الصفحة ٣٠ والمزيد بزرار.
     .range(offset, offset + MY_ORDERS_PAGE - 1);
   if (error) throw new Error(error.message);
@@ -707,7 +707,7 @@ export async function orderCourierContact(
   return (data as { name: string | null; phone: string | null } | null) ?? null;
 }
 
-/** نفس رقم العميل، لكن لكل الأوردرات الظاهرة في نداء واحد. */
+/** نفس رقم العميل، لكن لكل الطلبات الظاهرة في نداء واحد. */
 export async function shopCustomerContacts(
   orderIds: string[],
 ): Promise<Record<string, { name: string | null; phone: string | null } | { error: string }>> {
@@ -727,8 +727,8 @@ export async function shopCustomerContact(
 }
 
 /**
- * عدد أوردرات العميل — القرار بيتاخد من السيرفر مش من حالة محلية.
- * لو القراءة نفسها فشلت بترجع صفر: السيرفر مش بيمنع أول أوردر أصلًا.
+ * عدد طلبات العميل — القرار بيتاخد من السيرفر مش من حالة محلية.
+ * لو القراءة نفسها فشلت بترجع صفر: السيرفر مش بيمنع أول طلب أصلًا.
  */
 export async function myOrderCount(profileId: string): Promise<number> {
   const { count, error } = await supabase

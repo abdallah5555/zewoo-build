@@ -42,7 +42,7 @@ export default function CustomerHome() {
   // عنوان العميل على الصفحة الرئيسية: بيتحمّل من عناوينه المحفوظة، وبيتغيّر من
   // شيت هنا بدل ما نبعته للسلة الأول. السلة مكان الطلب، مش مكان العنوان.
   const [addrSheet, setAddrSheet] = useState(false);
-  // الأوردر الشغال: اللي طلب أكل وبيدخل التطبيق كل دقيقة لازم يشوف حالته أول
+  // الطلب الشغال: اللي طلب أكل وبيدخل التطبيق كل دقيقة لازم يشوف حالته أول
   // ما يفتح، مش يدوّر في تاب تالت. ده أول حاجة على الشاشة لو موجود.
   const [liveOrder, setLiveOrder] = useState<{ id: string; code: string | null; status: string } | null>(null);
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
@@ -74,7 +74,7 @@ export default function CustomerHome() {
   const [error, setError] = useState<string | null>(null);
 
   // الصفحة الرئيسية بتقرا كل حاجة من نداء واحد (`home_feed`, 0388): المحلات
-  // والمنيو وحالة «مفتوح دلوقتي» و«موثّق» والعناوين والأوردر الشغال والمحل
+  // والمنيو وحالة «مفتوح دلوقتي» و«موثّق» والعناوين والطلب الشغال والمحل
   // بتاعي. قبل كده كانوا ١٤ ريكوست، أهمهم متسلسل، وآخرهم بيبدأ بعد ١١ ثانية
   // على شبكة الموبايل. النداء الواحد بيرجّع نفس البيانات بنفس الفلاتر.
   const load = useCallback(async () => {
@@ -169,7 +169,7 @@ export default function CustomerHome() {
   });
   // «مقفول» من السيرفر (shops_open_now) أو من العمود — أي إشارة إغلاق كفاية.
   // المنتج من محل مقفول مش نتيجة بحث صالحة: العميل يدوس عليه ويلاقي محل ما
-  // بيستقبلش أوردرات. المحل نفسه بيفضل في نتايج المحلات ببادج «مقفول دلوقتي».
+  // بيستقبلش طلبات. المحل نفسه بيفضل في نتايج المحلات ببادج «مقفول دلوقتي».
   const closedShopIds = new Set(
     visibleShops
       .filter((shop) => shop.is_open === false || openBadge(openFlags.get(shop.id), t).tone === 'danger')
@@ -350,7 +350,7 @@ export default function CustomerHome() {
                 // الشارة من حالة السيرفر بس (`shops_open_now`). القراية من عمود
                 // `shops.is_open` اتشالت: العمود مفتوح/مقفول بالإيد، والمواعيد
                 // بتقفل المحل من غير ما العمود يتغير، فكانت الشارة بتقول «مفتوح»
-                // والمحل مش بيستقبل أوردرات.
+                // والمحل مش بيستقبل طلبات.
                 const badge = openBadge(openFlags.get(shop.id), t);
                 return <Badge label={badge.label} tone={badge.tone} />;
               })()}
@@ -647,7 +647,7 @@ export default function CustomerHome() {
                 // الشارة من حالة السيرفر بس (`shops_open_now`). القراية من عمود
                 // `shops.is_open` اتشالت: العمود مفتوح/مقفول بالإيد، والمواعيد
                 // بتقفل المحل من غير ما العمود يتغير، فكانت الشارة بتقول «مفتوح»
-                // والمحل مش بيستقبل أوردرات.
+                // والمحل مش بيستقبل طلبات.
                 const badge = openBadge(openFlags.get(shop.id), t);
                 return <Badge label={badge.label} tone={badge.tone} />;
               })()}

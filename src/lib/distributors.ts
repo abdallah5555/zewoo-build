@@ -4,7 +4,7 @@ export type DistributorEarnings = {
   distributor_id: string;
   code: string;
   people: number;
-  /** نصيبنا على أوردرات ناسه: ١٠٪ مشوار + ١٠٪ أكل بيتي. */
+  /** نصيبنا على طلبات ناسه: ١٠٪ مشوار + ١٠٪ أكل بيتي. */
   platform_share_cents: number;
   orders_share_cents: number;
   subscription_share_cents: number;

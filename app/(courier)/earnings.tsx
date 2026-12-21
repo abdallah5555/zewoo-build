@@ -21,7 +21,7 @@ export default function CourierEarnings() {
   // نصيب الكابتن: سطر منفصل، ومش بيتخصم من أجر المشوار المسجل.
   const [cuts, setCuts] = useState<CaptainCut[]>([]);
   const [loading, setLoading] = useState(true);
-  // الأوردر اللي كان في إيده واتلغى: مكانه في يومه، مش يختفي من السجل.
+  // الطلب اللي كان في إيده واتلغى: مكانه في يومه، مش يختفي من السجل.
   const [lost, setLost] = useState<{ code: string; status: string; earningCents: number } | null>(null);
   // الفلوس ما تتعرضش كأنها «النهاردة» وهي مش كده. لو القراءة فشلت بنقول إن ده
   // آخر اللي عرفناه، وبنحاول لوحدنا كل عشر ثواني.
@@ -90,7 +90,7 @@ export default function CourierEarnings() {
         <Card style={{ flex: 1 }}>
           <P muted style={text}>أرباح النهاردة</P>
           <P style={[text, { fontSize: 18, fontWeight: '800', color: color.success }]}>{egp(day?.earning_cents ?? 0)}</P>
-          <P muted style={text}>{`${day?.trips_count ?? 0} أوردر`}</P>
+          <P muted style={text}>{`${day?.trips_count ?? 0} طلب`}</P>
         </Card>
         <Card style={{ flex: 1 }}>
           {/* الرقم ده فلوس المحلات اللي المندوب دفعها ولسه ما رجعهاش للمنصة،
@@ -125,28 +125,28 @@ export default function CourierEarnings() {
 
       {lost ? (
         lost.earningCents > 0 ? (
-          // الأوردر اتلغى بعد ما المندوب خده: المنصة بتدفعله أجرة المشوار،
+          // الطلب اتلغى بعد ما المندوب خده: المنصة بتدفعله أجرة المشوار،
           // فالكارت مايقولش «مش داخل في أرباح النهاردة» وهو مستحق فيها.
-          <Note tone="warn">{`أوردر ${orderCode(lost.code)} اتلغى وهو معاك، وأجرة المشوار (${egp(lost.earningCents)}) هتتسجل لك في أرباحك.`}</Note>
+          <Note tone="warn">{`طلب ${orderCode(lost.code)} اتلغى وهو معاك، وأجرة المشوار (${egp(lost.earningCents)}) هتتسجل لك في أرباحك.`}</Note>
         ) : (
-          <Note tone="warn">{`أوردر ${orderCode(lost.code)} اتلغى وهو معاك، فمش داخل في أرباح النهاردة.`}</Note>
+          <Note tone="warn">{`طلب ${orderCode(lost.code)} اتلغى وهو معاك، فمش داخل في أرباح النهاردة.`}</Note>
         )
       ) : null}
       {day && day.unrecorded_count > 0 ? (
-        <Note tone="warn">{`${day.unrecorded_count} أوردر من غير أجرة مسجلة`}</Note>
+        <Note tone="warn">{`${day.unrecorded_count} طلب من غير أجرة مسجلة`}</Note>
       ) : null}
 
       {day && (day.cancelled_trips?.length ?? 0) > 0 ? (
         <Card>
           {/* المشوار اللي اتلغى وهو ماسكه بيفضل في سجله اليوم: لو حصل خلاف
-              على إنه كان على الأوردر ده، تطبيقه هو اللي يثبته. الأجرة بتظهر
+              على إنه كان على الطلب ده، تطبيقه هو اللي يثبته. الأجرة بتظهر
               مسجلة أو لأ، ومش بتتحسب في إجمالي الأرباح. */}
           <H2 style={text}>اتلغى وهو معاك</H2>
           {day.cancelled_trips!.map((trip) => (
             <Row
               key={trip.order_id}
               label={`${orderCode(trip.code)}${trip.picked_stops > 0 ? ' · كنت في الطريق' : ' · قبل ما تستلم'}${trip.fee_recorded ? ` · أجرة المشوار ${egp(trip.fee_cents)}` : ' · من غير أجرة'}`}
-              value={cancelReasonArabic(trip.cancel_reason, 'محدش من المندوبين خد الأوردر في الوقت.') ?? 'اتلغى'}
+              value={cancelReasonArabic(trip.cancel_reason, 'محدش من المندوبين خد الطلب في الوقت.') ?? 'اتلغى'}
             />
           ))}
           <P muted style={text}>المشاوير دي مش داخلة في أرباح النهاردة.</P>
@@ -193,9 +193,9 @@ export default function CourierEarnings() {
       </Card>
 
       <Card>
-        <H2 style={text}>أوردرات النهاردة</H2>
+        <H2 style={text}>طلبات النهاردة</H2>
         {!day || day.trips.length === 0 ? (
-          <P muted style={text}>لسه مفيش أوردرات النهاردة.</P>
+          <P muted style={text}>لسه مفيش طلبات النهاردة.</P>
         ) : (
           day.trips.map((trip) => (
             <Row

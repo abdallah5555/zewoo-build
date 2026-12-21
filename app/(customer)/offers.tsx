@@ -69,7 +69,7 @@ export default function Offers() {
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={[T.h3, text]} numberOfLines={1}>{shop.name}</Text>
                 {/* عنوان البيت ما بيتطبعش لعميل. مطبخ بيتي بيتعرض بالكلمة اللي
-                    هي عليها، والعنوان الكامل بيروح للمندوب اللي شايل الأوردر. */}
+                    هي عليها، والعنوان الكامل بيروح للمندوب اللي شايل الطلب. */}
                 <Text style={[T.small, text, { color: color.muted }]} numberOfLines={1}>
                   {shop.seller_kind === 'home_kitchen' ? 'أكل بيتي' : shop.address_text}
                 </Text>

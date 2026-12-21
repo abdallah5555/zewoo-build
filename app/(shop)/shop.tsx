@@ -54,7 +54,7 @@ export default function ShopHome() {
           work,
           new Promise<T>((_, reject) => setTimeout(() => reject(new Error('SLOW_LOAD')), 12000)),
         ]);
-      // المحل والمراجعة مستقلين، وبعدهم الأوردرات وحساب اليوم مستقلين كمان:
+      // المحل والمراجعة مستقلين، وبعدهم الطلبات وحساب اليوم مستقلين كمان:
       // كانوا أربع رحلات ورا بعض، وكل رحلة على نت بطيء بتتضاعف.
       const [shops, reviewState] = await Promise.all([
         cut(myShops()),
@@ -83,7 +83,7 @@ export default function ShopHome() {
   useFocusEffect(
     useCallback(() => {
       load();
-      // الأوردر اللي بيتسلّم وانت واقف على الشاشة كان بيسيب العداد قديم،
+      // الطلب اللي بيتسلّم وانت واقف على الشاشة كان بيسيب العداد قديم،
       // فالواجهة كانت بتقول «١ شغال» واللوحة نفسها فاضية. بنعيد القراية
       // كل ٢٥ ثانية طول ما الشاشة في إيدك.
       const timer = setInterval(() => {
@@ -346,8 +346,8 @@ export default function ShopHome() {
           {day && approved ? (
             <Card>
               <H2 style={text}>{t('shopDayTitle')}</H2>
-              {/* الشاشة كانت بتقول تلات حاجات مختلفة عن نفس اليوم: «1 أوردر»،
-                  وصافي 135 مقسوم 90/45، وتحتهم لستة فيها 8 أوردرات. تلات مجموعات
+              {/* الشاشة كانت بتقول تلات حاجات مختلفة عن نفس اليوم: «1 طلب»،
+                  وصافي 135 مقسوم 90/45، وتحتهم لستة فيها 8 طلبات. تلات مجموعات
                   مختلفة، وكل واحدة كانت مكتوب عليها حاجة تانية. بنحسب كل رقم من
                   نفس اللستة اللي تحت، فالشاشة متتناقضش مع نفسها. */}
               {(() => {
@@ -362,9 +362,9 @@ export default function ShopHome() {
                     ['cancelled', 'failed'].includes(String(o.order_status ?? '')));
                 const paid = rows.filter(paidRow);
                 const dead = rows.filter(deadRow);
-                // «مستنيين موافقتك» معناها حاجة واحدة: الأوردر لسه placed والمحل
-                // ما قبلّهوش. قبل كده كان أي أوردر ما ادفعش وما اتلغاش بيتحسب
-                // هنا، فالأوردرات اللي المحل قبلها وبعدها وقعت كانت بتظهر كأن
+                // «مستنيين موافقتك» معناها حاجة واحدة: الطلب لسه placed والمحل
+                // ما قبلّهوش. قبل كده كان أي طلب ما ادفعش وما اتلغاش بيتحسب
+                // هنا، فالطلبات اللي المحل قبلها وبعدها وقعت كانت بتظهر كأن
                 // المحل لسه بيستنى يوافق عليها. الرقم كان غلط والكلام كان غلط.
                 const stillOpen = rows.filter((o) => !paidRow(o) && !deadRow(o));
                 const waiting = stillOpen.filter((o) => String(o.order_status ?? '') === 'placed');
@@ -376,7 +376,7 @@ export default function ShopHome() {
                 const deliveredCents = Math.max(0, (day.earned_cents ?? 0) - coveredCents);
                 return (
                   <>
-                    <Row label="أوردرات اتقفلت وفلوسها دخلت" value={`${paid.length} أوردر`} />
+                    <Row label="طلبات اتقفلت وفلوسها دخلت" value={`${paid.length} طلب`} />
                     {coveredList.length > 0 ? (
                       <>
                         <Row label="منها اتلغت بعد ما المندوب دفع للمحل" value={egp(coveredCents)} />
@@ -384,13 +384,13 @@ export default function ShopHome() {
                       </>
                     ) : null}
                     {waiting.length > 0 ? (
-                      <Row label="لسه مستنيين موافقتك (مش فلوس)" value={`${waiting.length} أوردر`} />
+                      <Row label="لسه مستنيين موافقتك (مش فلوس)" value={`${waiting.length} طلب`} />
                     ) : null}
                     {acceptedStuck.length > 0 ? (
-                      <Row label="قبلتوها ولسه ما اتحركتش" value={`${acceptedStuck.length} أوردر`} />
+                      <Row label="قبلتوها ولسه ما اتحركتش" value={`${acceptedStuck.length} طلب`} />
                     ) : null}
                     {dead.length > 0 ? (
-                      <Row label="اتلغت قبل أي فلوس" value={`${dead.length} أوردر`} />
+                      <Row label="اتلغت قبل أي فلوس" value={`${dead.length} طلب`} />
                     ) : null}
                     <Row label={t('shopDayNet')} value={egp(day.net_cents)} strong />
                   </>
@@ -401,7 +401,7 @@ export default function ShopHome() {
               ) : null}
               <Divider />
               <P muted style={text}>{(day.orders ?? []).length > 8
-                ? `آخر 8 من ${(day.orders ?? []).length} أوردر النهاردة`
+                ? `آخر 8 من ${(day.orders ?? []).length} طلب النهاردة`
                 : `${t('shopDayLogTitle')} · ${(day.orders ?? []).length}`}</P>
               {day.orders.length === 0 ? <P muted style={text}>{t('shopDayNoOrders')}</P> : null}
               {day.orders.slice(0, 8).map((row) => {
@@ -434,7 +434,7 @@ export default function ShopHome() {
           <HealthCertificateCard health={review?.health} />
 
           {/* مطبخ البيت لازم تلاقي مكان ترفع منه الشهادة قبل ما المهلة تخلص،
-              مش بعد ما الأوردرات تتوقف. */}
+              مش بعد ما الطلبات تتوقف. */}
           {review && (!review.can_work || review.health?.required || (review.missing_documents ?? []).length > 0 || (review.items ?? []).some((item) => item.status === 'rejected')) ? (
             <DocumentList role="shop" homeKitchen={homeKitchen} state={review} onChanged={load} />
           ) : null}

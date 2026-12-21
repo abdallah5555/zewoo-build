@@ -84,7 +84,7 @@ export function RoleSwitcher() {
       {error ? <Note tone="danger">{error}</Note> : null}
       <P muted style={text}>
         {ar
-          ? 'محل التجربة اسمه «محل تجربة — عبدالله» فأوردراته وفلوسه تبان على طول. لو خرجت من المحل وهو فيه أوردرات، المحل بيفضل.'
+          ? 'محل التجربة اسمه «محل تجربة — عبدالله» فطلباته وفلوسه تبان على طول. لو خرجت من المحل وهو فيه طلبات، المحل بيفضل.'
           : 'The test shop is named «محل تجربة — عبدالله» so its orders and money stand out. If you leave the shop role while it has orders, the shop stays.'}
       </P>
     </Card>

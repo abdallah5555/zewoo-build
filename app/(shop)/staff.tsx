@@ -26,11 +26,11 @@ import { Text } from '../../src/components/Text';
 type PermissionKey = keyof ShopPermissions;
 
 const PERMISSIONS: { key: PermissionKey; label: string; hint: string; ownerOnly?: boolean }[] = [
-  { key: 'orders', label: 'يتعامل مع الطلبات', hint: 'يقبل الأوردر ويعلّمه جاهز' },
+  { key: 'orders', label: 'يتعامل مع الطلبات', hint: 'يقبل الطلب ويعلّمه جاهز' },
   { key: 'counter_sales', label: 'بيع في المحل', hint: 'يسجّل بيعة كاشير وينقص العدد' },
   { key: 'stock_counts', label: 'يشوف عدد المخزن', hint: 'العدد اللي فاضي لكل صنف' },
   { key: 'edit_products', label: 'يعدّل المنتجات والأسعار', hint: 'يضيف صنف أو يغيّر سعره' },
-  { key: 'today_money', label: 'يشوف فلوس النهاردة', hint: 'إيراد اليوم وأوردراته' },
+  { key: 'today_money', label: 'يشوف فلوس النهاردة', hint: 'إيراد اليوم وطلباته' },
   { key: 'cost_profit', label: 'يشوف التكلفة والمكسب', hint: 'مقفول في الأول، وانت اللي تفتحه' },
   { key: 'shop_details', label: 'يعدّل بيانات المحل', hint: 'الاسم والعنوان ووقت التحضير' },
   { key: 'manage_staff', label: 'يدير الموظفين', hint: 'صاحب المحل بس، مفيش حد تاني', ownerOnly: true },

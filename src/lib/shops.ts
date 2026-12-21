@@ -301,7 +301,7 @@ export async function listProducts(shopId: string): Promise<Product[]> {
   return (data ?? []) as Product[];
 }
 
-/** كام واحدة اتباعت من كل صنف في آخر أسبوع، من الأوردرات اللي اتسلّمت. */
+/** كام واحدة اتباعت من كل صنف في آخر أسبوع، من الطلبات اللي اتسلّمت. */
 export async function shopProductSold(shopId: string, days = 7): Promise<Record<string, number>> {
   const { data, error } = await supabase.rpc('shop_product_sold', { p_shop_id: shopId, p_days: days });
   if (error) return {};
@@ -442,13 +442,13 @@ export type ShopDay = {
   refund_owed_cents: number;
   /** صافي النهاردة = اللي اتكسب ناقص اللي لسه يترجع للعميل (اتغير معناه في 0139). */
   net_cents: number;
-  /** اللي المحل كسبه فعلاً: أوردرات اتسلّمت واتقفلت. */
+  /** اللي المحل كسبه فعلاً: طلبات اتسلّمت واتقفلت. */
   earned_cents?: number;
   earned_count?: number;
   /** لسه مستني موافقة المحل، وممكن يتلغى. */
   pending_cents?: number;
   pending_count?: number;
-  /** المحل رفضه أو شاله، أو الأوردر اتلغى. */
+  /** المحل رفضه أو شاله، أو الطلب اتلغى. */
   cancelled_cents?: number;
   cancelled_count?: number;
   orders: ShopDayOrder[];
@@ -487,7 +487,7 @@ export type ShopStockDay = {
   profit_cents: number;
   stock_value_cents: number;
   low_stock: (string | { id?: string; name?: string })[] | null;
-  /** التفصيل بين أوردرات التطبيق وبيع المحل. ناقص لحد ما السيرفر ينزّله. */
+  /** التفصيل بين طلبات التطبيق وبيع المحل. ناقص لحد ما السيرفر ينزّله. */
   app_qty?: number;
   app_revenue_cents?: number;
   app_cost_cents?: number;
@@ -670,7 +670,7 @@ export async function hasShopMembership(): Promise<boolean> {
 }
 
 /**
- * هل الشهادة الصحية بتمنع المحل من استقبال أوردرات؟
+ * هل الشهادة الصحية بتمنع المحل من استقبال طلبات؟
  * قراية مسامحة: أي فشل = false (مفيش لافتة)، زي ما الشاشة كانت بتعمل بالحرف.
  */
 export async function shopHealthBlocks(shopId: string): Promise<boolean> {

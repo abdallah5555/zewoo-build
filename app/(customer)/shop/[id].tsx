@@ -47,7 +47,7 @@ export default function ShopScreen() {
   // «مفتوح دلوقتي» من السيرفر (shop_open_now). null = مش عارفين، ومش «مفتوح».
   const [openNow, setOpenNow] = useState<boolean | null>(null);
   // الشهادة الصحية للمطبخ البيتي: قراية من السيرفر (نفس الدالة اللي بتحمي
-  // الأوردر). «مش معروفة» = مفيش لافتة، عشان ما نكدبش على العميل.
+  // الطلب). «مش معروفة» = مفيش لافتة، عشان ما نكدبش على العميل.
   const [healthBlocks, setHealthBlocks] = useState(false);
 
   // المحل ما يطلبش من نفسه: بنعرف لو الشاشة دي محله، والزرار بيتقفل.
@@ -121,7 +121,7 @@ export default function ShopScreen() {
       if (loadedShop?.seller_kind === 'home_kitchen') {
         void todayRows(loadedProducts.map((product) => product.id)).then(setDayRows).catch(() => undefined);
         // عنوان البيت ما بيتطبعش لعميل: المنطقة بس. العنوان الكامل بيروح
-        // للمندوب اللي شايل الأوردر، والحل الدائم في ملف الشروط (الجدول الخاص).
+        // للمندوب اللي شايل الطلب، والحل الدائم في ملف الشروط (الجدول الخاص).
         if (shopZone) void zoneName(shopZone).then(setAreaName).catch(() => undefined);
       }
     } catch (caught) {
@@ -169,7 +169,7 @@ export default function ShopScreen() {
           <Text style={{ fontSize: 12, fontWeight: '800', color: color.primaryDark }}>
             {isHomeKitchen(shop) && !healthBlocks ? 'أكل بيتي · ' : ''}
             {healthBlocks
-              ? 'مش بياخد أوردرات دلوقتي'
+              ? 'مش بياخد طلبات دلوقتي'
               : openNow === null
                 ? 'مش عارفين لو مفتوح دلوقتي'
                 : openNow
@@ -233,7 +233,7 @@ export default function ShopScreen() {
       {/* لافتة الشهادة الصحية فوق المنيو، مش تحته: العميل لازم يشوفها قبل
           ما يدوس «أضف للسلة». ونص الحالة اللي فوق بيقول نفس الحقيقة. */}
       {healthBlocks && !isHomeGoods(shop) ? (
-        <Note tone="danger">الشهادة الصحية خلصت، فالمطبخ مش بياخد أوردرات دلوقتي. تقدر تشوف المنيو، والإضافة للسلة مقفولة.</Note>
+        <Note tone="danger">الشهادة الصحية خلصت، فالمطبخ مش بياخد طلبات دلوقتي. تقدر تشوف المنيو، والإضافة للسلة مقفولة.</Note>
       ) : null}
 
       {available.length > 0 ? (

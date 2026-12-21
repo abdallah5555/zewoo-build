@@ -24,7 +24,7 @@ import { myShopPrivate, updateShop } from '../lib/shops';
  * الحجز المسبق للمطبخ البيتي: أوقات بتحددها هي بسقف، وتحويلات مستنية تأكيد.
  *
  * القاعدة: المطبخ مالوش زرار «رفض». عنده «أكدت الاستلام» أو «لسه ما وصلنيش»؛
- * والتاني معناه إن الساعة بتكمل، ولو خلصت الأوردر بيتلغي والفلوس بتبقى مسألة
+ * والتاني معناه إن الساعة بتكمل، ولو خلصت الطلب بيتلغي والفلوس بتبقى مسألة
  * بينه وبين العميل — المنصة مش وسيط.
  */
 export function BookingManager({ shopId }: { shopId: string }) {
@@ -105,7 +105,7 @@ export function BookingManager({ shopId }: { shopId: string }) {
       <Card>
         <H2 style={text}>فلوس الأكل</H2>
         <P muted style={text}>
-          العميل بيحوّل لك على الرقم ده قبل ما تطبخي. اكتبيه مرة واحدة هنا، وهو اللي بيظهر له في الأوردر.
+          العميل بيحوّل لك على الرقم ده قبل ما تطبخي. اكتبيه مرة واحدة هنا، وهو اللي بيظهر له في الطلب.
         </P>
         <Field
           label="رقم المحفظة أو إنستاباي"
@@ -168,7 +168,7 @@ export function BookingManager({ shopId }: { shopId: string }) {
           ))}
         </View>
         <Row label="الوقت" value={`من ${slotClock(from)} لـ ${slotClock(to)}`} />
-        <P muted style={text}>السقف (عدد الأوردرات في الوقت)</P>
+        <P muted style={text}>السقف (عدد الطلبات في الوقت)</P>
         <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 10 }}>
           <Btn label="−" kind="secondary" small onPress={() => setCapacity(String(Math.max(1, cap - 1)))} />
           <Text style={[text, { fontSize: 22, minWidth: 40, textAlign: 'center' }]}>{String(cap)}</Text>
@@ -201,11 +201,11 @@ export function BookingManager({ shopId }: { shopId: string }) {
           transfers.map((row) => (
             <View key={row.order_id} style={{ gap: 6 }}>
               <Row
-                label={row.code ? `#${row.code}` : 'أوردر رقم مش معروف دلوقتي'}
+                label={row.code ? `#${row.code}` : 'طلب رقم مش معروف دلوقتي'}
                 value={row.reference ? `رقم العملية: ${row.reference}` : 'من غير رقم عملية'}
               />
               <P muted style={text}>
-                {`لحد ${slotClock(new Date(row.expires_at).toTimeString().slice(0, 5))} — لو ما أكدتش، الأوردر بيتلغي لوحده والفلوس بتبقى بينك وبين العميل.`}
+                {`لحد ${slotClock(new Date(row.expires_at).toTimeString().slice(0, 5))} — لو ما أكدتش، الطلب بيتلغي لوحده والفلوس بتبقى بينك وبين العميل.`}
               </P>
               <View style={{ flexDirection: 'row-reverse', gap: 8 }}>
                 <Btn

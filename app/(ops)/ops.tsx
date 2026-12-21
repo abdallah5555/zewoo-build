@@ -78,7 +78,7 @@ function photosWord(n: number): string {
 }
 
 
-/** سطر فلوس الأوردر: بيقول مين معاه كام، وبيختفي لو مفيش كاش مفتوح. */
+/** سطر فلوس الطلب: بيقول مين معاه كام، وبيختفي لو مفيش كاش مفتوح. */
 function cashLine(cash: { collected: number; paidShop: number; owed: number } | undefined): string | null {
   if (!cash) return null;
   const parts: string[] = [];
@@ -107,7 +107,7 @@ export default function OpsScreen() {
         : t('numberProvenUnknown');
   const [boardRaw, setBoard] = useState<OpsBoard | null>(null);
   // التجريبي مخفي افتراضيًا: اللوحة بتعرض شغل حقيقي بس، والشريحة بتقول
-  // كام أوردر تجريبي مخفي وراها — نفس نمط شاشة المحلات.
+  // كام طلب تجريبي مخفي وراها — نفس نمط شاشة المحلات.
   const [showTest, setShowTest] = useState(false);
   const board = boardRaw
     ? {
@@ -134,7 +134,7 @@ export default function OpsScreen() {
   const [note, setNote] = useState('');
   const [deletions, setDeletions] = useState<OpsDeletion[]>([]);
   const [debt, setDebt] = useState<Record<string, number>>({});
-  // «محتاج تسوية»: قراية بس. الأوردرات اللي اتلغت وفيها فلوس لسه مفتوحة،
+  // «محتاج تسوية»: قراية بس. الطلبات اللي اتلغت وفيها فلوس لسه مفتوحة،
   // ومين دفع لمين. مفيش زرار بيسوّي حاجة هنا — القرار قراره.
   const [settle, setSettle] = useState<NeedsSettlement[]>([]);
   // الشهادة الصحية للمطابخ البيتية: قراية بس، ومفيش زرار. بادج بعدد اللي
@@ -153,20 +153,20 @@ export default function OpsScreen() {
   const ledgerNoteAr = (note: string | null | undefined): string | null => {
     if (!note) return null;
     if (note.startsWith('platform_borne: order cancelled after the courier paid the shop')) {
-      return 'المنصة تحمّلت: الأوردر اتلغى بعد ما المندوب دفع للمحل — المبلغ مستحق للمندوب لحد ما يتسوّى';
+      return 'المنصة تحمّلت: الطلب اتلغى بعد ما المندوب دفع للمحل — المبلغ مستحق للمندوب لحد ما يتسوّى';
     }
     if (note.startsWith('platform_borne: order closed after the courier paid the shop')) {
-      return 'المنصة تحمّلت: الأوردر اتقفل بعد ما المندوب دفع للمحل';
+      return 'المنصة تحمّلت: الطلب اتقفل بعد ما المندوب دفع للمحل';
     }
     return note;
   };
   const [settleRows, setSettleRows] = useState<SettlementRow[]>([]);
-  // سبب علامة «محتاج تدخّل» لكل أوردر — اللي بيتصل بالمحل لازم يعرف يقول إيه.
+  // سبب علامة «محتاج تدخّل» لكل طلب — اللي بيتصل بالمحل لازم يعرف يقول إيه.
   const [helpReasons, setHelpReasons] = useState<Record<string, string>>({});
   const [settleNames, setSettleNames] = useState<Record<string, string>>({});
   // حالة كل مندوب من نفس الاستعلام اللي بياخد منه الدين: الشاشة كانت بتعرض
-  // اللي لسه في المراجعة على إنه «متاح» بياخد أوردرات، وبتطبع تقييم 5 لحد
-  // معندوش ولا أوردر.
+  // اللي لسه في المراجعة على إنه «متاح» بياخد طلبات، وبتطبع تقييم 5 لحد
+  // معندوش ولا طلب.
   const [roster, setRoster] = useState<Record<string, { approved: boolean; ratingAvg: number | null; ratingCount: number }>>({});
   // رقم اللوحة اللي المندوب كتبه. العمود لسه مش موجود، فبنقراه لو موجود
   // وبنسيب الباقي «مش مكتوب» بدل ما الشاشة تقع.
@@ -193,13 +193,13 @@ export default function OpsScreen() {
     }, 120);
     return () => clearTimeout(timer);
   }, [helpOnly]);
-  // العدّاد من الأوردرات الحية بس. العلم ممكن يفضل على أوردر اتقفل، والعدّاد
+  // العدّاد من الطلبات الحية بس. العلم ممكن يفضل على طلب اتقفل، والعدّاد
   // اللي بيقول ١ ومفيش وراه حاجة بيعلّم المشغّل يتجاهل الشريحة.
   const liveHelpCount = board ? [...board.ready, ...board.on_the_road].filter((o) => o.needs_help).length : 0;
-  // الأوردر اللي عليه علامة «محتاج تدخّل» مكانه شاشة الحل، مش قايمة «في الطريق»:
-  // كان بيظهر في الاتنين، واللي بيتابع الطريق كان بيحسبه أوردر عادي.
-  // الأوردر المعلّم كان بيتشال من «في الطريق» وبيتحط في «محتاج تدخّل» بس.
-  // لو القايمة التانية مش ظاهرة على الشاشة، الأوردر بيختفي من الاتنين — ده اللي
+  // الطلب اللي عليه علامة «محتاج تدخّل» مكانه شاشة الحل، مش قايمة «في الطريق»:
+  // كان بيظهر في الاتنين، واللي بيتابع الطريق كان بيحسبه طلب عادي.
+  // الطلب المعلّم كان بيتشال من «في الطريق» وبيتحط في «محتاج تدخّل» بس.
+  // لو القايمة التانية مش ظاهرة على الشاشة، الطلب بيختفي من الاتنين — ده اللي
   // حصل مع #83QH. دلوقتي بيفضل في الطريق كمان، وعليه بادج خطر.
   const roadClean = board ? board.on_the_road : [];
   // المحلات اللي لسه في المراجعة بتطلع في نفس الاستعلام اللي بيرسم كارت
@@ -236,30 +236,30 @@ export default function OpsScreen() {
   const [rejectFor, setRejectFor] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState<string | null>(null);
   const [waitingShops, setWaitingShops] = useState<{ order_id: string; code: string; status: string; placed_at: string; dropoff_address: string; zone: string | null; is_test?: boolean }[]>([]);
-  // عدد الأوردرات المستنية المحلات: مصدر واحد. القايمة اللي بتترسم، ولو
+  // عدد الطلبات المستنية المحلات: مصدر واحد. القايمة اللي بتترسم، ولو
   // الاستعلام التاني وقع بنقول الرقم اللي اللوحة شايفاه بدل ما الكارت يختفي.
   // نفس قاعدة باقي اللوحة: التجريبي مخفي افتراضيًا، والشيب هو اللي بيظهره.
   const waitingShown = showTest ? waitingShops : waitingShops.filter((order) => !order.is_test);
   const waitingOnShops = Math.max(waitingShown.length, board ? board.counts.placed + board.counts.confirmed : 0);
 
-  // المحل اللي قَبِل الأوردر وبعدين سابه بيجهّز: مفيش أي حاجة بتقفله، فالأوردر
+  // المحل اللي قَبِل الطلب وبعدين سابه بيجهّز: مفيش أي حاجة بتقفله، فالطلب
   // بيقعد ساعات ومحدش شايفه. مش بنلغيه — الأكل اتعمل والفلوس فلوسه — بنرفعه
   // لـ«محتاج تدخل» بسبب واضح، والقرار قرار المكتب.
   const STALE_PREP_MINUTES = 45;
-  // opsWaitingOnShops() بترجع حالة الأوردر نفسه (placed/confirmed) مش حالة
+  // opsWaitingOnShops() بترجع حالة الطلب نفسه (placed/confirmed) مش حالة
   // وقفة المحل. «المحل بيجهّز» = confirmed: المحل قَبِل وبدأ، و«placed» لسه
   // مستني رد المحل وله ساعته (15 دقيقة) اللي بتقفله.
   const stalePrep = waitingShops
-    // أوردر تجريبي مش «محتاج تدخّل» حقيقي (قرار ١:٣٨ ص).
+    // طلب تجريبي مش «محتاج تدخّل» حقيقي (قرار ١:٣٨ ص).
     .filter((w) => showTest || !w.is_test)
     .filter((w) => w.status === 'confirmed')
     .map((w) => ({ ...w, minutes: Math.floor((Date.now() - new Date(w.placed_at).getTime()) / 60000) }))
     .filter((w) => w.minutes >= STALE_PREP_MINUTES)
     .filter((w) => !cleared[w.order_id]);
   const helpTotal = liveHelpCount + stalePrep.length;
-  // فلوس كل أوردر المفتوحة: بترتّب «محتاج تدخّل» وبتبان على الكارت نفسه.
+  // فلوس كل طلب المفتوحة: بترتّب «محتاج تدخّل» وبتبان على الكارت نفسه.
   const orderCash = openCashByOrder(ledger);
-  // دفتر الكاش بيلبس نفس قاعدة الأوردرات: صفوف التجربة مخفية افتراضيًا وبتظهر
+  // دفتر الكاش بيلبس نفس قاعدة الطلبات: صفوف التجربة مخفية افتراضيًا وبتظهر
   // بنفس الشريحة. العدّاد فوق بيعرض الصفوف الظاهرة بس، عشان الرقم اللي فوق
   // يطابق اللي تحت بالظبط.
   const ledgerShown = showTest ? ledger : ledger.filter((row) => !row.is_test);
@@ -370,7 +370,7 @@ export default function OpsScreen() {
   // basket and each status change arrives here and refreshes the board without
   // a manual pull.
   useEffect(() => {
-    // كل تغيير في الأوردر كان بيعمل load كامل. تحت حمل (٥٠ أوردر في اللحظة)
+    // كل تغيير في الطلب كان بيعمل load كامل. تحت حمل (٥٠ طلب في اللحظة)
     // ده بيبقى عشرات الاستعلامات المتزامنة، وواحد منهم بيعدي الـstatement
     // timeout فتطلع اللوحة فاضية. بنلمّ التحديثات في واحد كل ٢.٥ ثانية.
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -389,26 +389,26 @@ export default function OpsScreen() {
 
   /** أسباب الإلغاء من القايمة المقفولة اللي العميل بيقراها، مش كلام حر. */
   const OPS_CANCEL_REASONS = [
-    'المحل ما ردّش على الأوردر.',
-    'المحل مش قادر يجهّز الأوردر.',
-    'العميل طلب إلغاء الأوردر.',
-    'الأوردر اتلغى من الإدارة.',
+    'المحل ما ردّش على الطلب.',
+    'المحل مش قادر يجهّز الطلب.',
+    'العميل طلب إلغاء الطلب.',
+    'الطلب اتلغى من الإدارة.',
   ];
 
-  /** الأوردر اللي المندوب ماسكه: أول سببين فوق بيبقوا كلام غلط عن أوردر المحل
-   *  استلمه وطبخه وسلّمه. القايمة هنا بتتغير مع حالة الأوردر، والعميل بيقرا
+  /** الطلب اللي المندوب ماسكه: أول سببين فوق بيبقوا كلام غلط عن طلب المحل
+   *  استلمه وطبخه وسلّمه. القايمة هنا بتتغير مع حالة الطلب، والعميل بيقرا
    *  نفس الجملة اللي اتختارت. */
   const OPS_CANCEL_REASONS_PICKED = [
-    'المندوب مقدرش يوصّل الأوردر.',
+    'المندوب مقدرش يوصّل الطلب.',
     'المندوب مش لاقي العنوان.',
     'محدش رد على المندوب.',
-    'العميل طلب إلغاء الأوردر.',
-    'الأوردر اتلغى من الإدارة.',
+    'العميل طلب إلغاء الطلب.',
+    'الطلب اتلغى من الإدارة.',
   ];
 
   /**
-   * إلغاء أوردر لسه ماشي. دوسة واحدة بتنفّذ: السبب اللي اتختار من القايمة
-   * المقفولة هو التأكيد، والزرار نفسه بيسممّي الأوردر اللي هيتلغي. الشيت
+   * إلغاء طلب لسه ماشي. دوسة واحدة بتنفّذ: السبب اللي اتختار من القايمة
+   * المقفولة هو التأكيد، والزرار نفسه بيسممّي الطلب اللي هيتلغي. الشيت
    * بقى خطوة زيادة بنفس الاسم، وده اللي بيعلّم الناس يدوسوا مرتين.
    */
   function cancelBlock(id: string, code: string, picked: boolean) {
@@ -421,7 +421,7 @@ export default function OpsScreen() {
         <Btn
           small
           kind="danger"
-          label={cancelReason ? `ألغِ الأوردر #${code}` : 'اختار سبب الأول'}
+          label={cancelReason ? `ألغِ الطلب #${code}` : 'اختار سبب الأول'}
           disabled={!cancelReason}
           busy={busy === `cancel:${id}`}
           onPress={async () => {
@@ -433,11 +433,11 @@ export default function OpsScreen() {
                 setCancelFor(null);
                 setCancelReason('');
               },
-              `الأوردر #${code} اتلغى.`,
+              `الطلب #${code} اتلغى.`,
             );
           }}
         />
-        <P muted style={text}>العميل هيشوف السبب ده على شاشته، والأوردر هيقفل خلاص.</P>
+        <P muted style={text}>العميل هيشوف السبب ده على شاشته، والطلب هيقفل خلاص.</P>
         <Btn small kind="secondary" label={t('close')} onPress={() => { setCancelFor(null); setCancelReason(''); }} />
       </View>
     );
@@ -635,7 +635,7 @@ export default function OpsScreen() {
                 label="سبب الإغلاق (مطلوب)"
                 value={ledgerNote[row.id] ?? ''}
                 onChangeText={(value) => setLedgerNote((prev) => ({ ...prev, [row.id]: value }))}
-                placeholder="مثال: الأوردر اتلغى قبل التسليم — مفيش استحقاق"
+                placeholder="مثال: الطلب اتلغى قبل التسليم — مفيش استحقاق"
               />
               {/* إزاي الفلوس رجعت: اختيار واحد إجباري قبل القفل. الصف المفتوح
                   معناه فلوس في إيد حد، وقفله بسبب وبس بيسيب السؤال الحقيقي. */}
@@ -689,7 +689,7 @@ export default function OpsScreen() {
             {`الشهادة الصحية · ${healthShown.filter((row) => row.health?.required && row.health?.grace_ends_on && !row.health?.has_certificate).length}`}
           </H2>
           <P muted style={text}>
-            مطابخ بيتية متوافق عليها ولسه من غير شهادة صحية. بعد المهلة بتوقف استقبال أوردرات جديدة، وصفحتها وأوردراتها الشغالة بتكمّل. المطابخ اللي لسه في المراجعة مش هنا — مهلتها بتبدأ من الموافقة.
+            مطابخ بيتية متوافق عليها ولسه من غير شهادة صحية. بعد المهلة بتوقف استقبال طلبات جديدة، وصفحتها وطلباتها الشغالة بتكمّل. المطابخ اللي لسه في المراجعة مش هنا — مهلتها بتبدأ من الموافقة.
           </P>
           {healthShown
             .filter((row) => row.health?.required && !row.health?.has_certificate)
@@ -719,14 +719,14 @@ export default function OpsScreen() {
         </Card>
       ) : null}
 
-      {/* «محتاج تسوية»: أوردرات اتلغت وفيها فلوس لسه مفتوحة في cash_ledger.
+      {/* «محتاج تسوية»: طلبات اتلغت وفيها فلوس لسه مفتوحة في cash_ledger.
           الشاشة دي بتعرض بس — مفيش زرار بيسوّي ولا بيغيّر حالة، لأن القرار
           بتاعه هو. المصدر `ops_needs_settlement()` (بترفض لغير الأوبس)،
           والتفصيل من صفوف cash_ledger المفتوحة نفسها. */}
       {!helpOnly && settle.length > 0 ? (
         <Card>
           <H2 style={text}>{`محتاج تسوية · ${settle.length}`}</H2>
-          <P muted style={text}>أوردرات اتلغت وفلوسها لسه مفتوحة — قراية بس، مفيش حاجة بتتغيّر من هنا.</P>
+          <P muted style={text}>طلبات اتلغت وفلوسها لسه مفتوحة — قراية بس، مفيش حاجة بتتغيّر من هنا.</P>
           {settle.map((row) => {
             const rows = settleRows.filter((line) => line.order_id === row.order_id);
             const courierName = row.courier_id ? settleNames[row.courier_id] ?? '' : '';
@@ -771,12 +771,12 @@ export default function OpsScreen() {
         <Card>
           <Note>
             {focus === 'waiting'
-              ? 'مفيش أوردرات مستنية المحلات دلوقتي.'
+              ? 'مفيش طلبات مستنية المحلات دلوقتي.'
               : focus === 'ready'
-                ? 'مفيش أوردرات جاهزة ومستنية مندوب دلوقتي.'
+                ? 'مفيش طلبات جاهزة ومستنية مندوب دلوقتي.'
                 : focus === 'road'
-                  ? 'مفيش أوردرات في الطريق دلوقتي.'
-                  : 'مفيش أوردر محتاج تدخّل دلوقتي.'}
+                  ? 'مفيش طلبات في الطريق دلوقتي.'
+                  : 'مفيش طلب محتاج تدخّل دلوقتي.'}
           </Note>
           <Btn small kind="ghost" label={t('close')} onPress={() => setFocus(null)} />
         </Card>
@@ -793,12 +793,12 @@ export default function OpsScreen() {
 
       {focus === null || focus === 'waiting' ? waitingOnShops > 0 ? (
         <Card>
-          {/* الأوردر اللي لسه مستني المحلات كان بيعدّ في رقم ومش بيتعرض في
+          {/* الطلب اللي لسه مستني المحلات كان بيعدّ في رقم ومش بيتعرض في
               لستة، فأوبس بيبص على اللوحة مايشوفهوش. ده بيوريه زي ما هو. */}
           <H2 style={text}>{`${t('waitingForShops')} · ${waitingOnShops}`}</H2>
           {waitingShown.length < waitingOnShops ? (
             <P muted style={text}>
-              {`اللوحة شايفة ${waitingOnShops} أوردر مستني المحلات، والقايمة فيها ${waitingShown.length}. اضغط تحديث.`}
+              {`اللوحة شايفة ${waitingOnShops} طلب مستني المحلات، والقايمة فيها ${waitingShown.length}. اضغط تحديث.`}
             </P>
           ) : null}
           {waitingShown.map((order) => (
@@ -822,11 +822,11 @@ export default function OpsScreen() {
         <View ref={helpRef as never}>
         <Card>
           <H2 style={text}>{`${t('needsHelp')} · ${helpTotal}`}</H2>
-          {/* العدد من اللوحة، والقايمة من الأوردرات اللي اللوحة بترجّعها. لو
-              الرقم أكبر، بنقول كده صريح بدل ما الأوردر يختفي بلا سبب. */}
+          {/* العدد من اللوحة، والقايمة من الطلبات اللي اللوحة بترجّعها. لو
+              الرقم أكبر، بنقول كده صريح بدل ما الطلب يختفي بلا سبب. */}
           {board.counts.needs_help > board.ready.filter((o) => o.needs_help).length + board.on_the_road.filter((o) => o.needs_help).length ? (
             <Note tone="warn">
-              {`اللوحة شايفة ${board.counts.needs_help} أوردر معلّم، والقايمة فيها ${board.ready.filter((o) => o.needs_help).length + board.on_the_road.filter((o) => o.needs_help).length}. الباقي في مرحلة «مستني المحل» — تلاقيه في لوحة الإدارة.`}
+              {`اللوحة شايفة ${board.counts.needs_help} طلب معلّم، والقايمة فيها ${board.ready.filter((o) => o.needs_help).length + board.on_the_road.filter((o) => o.needs_help).length}. الباقي في مرحلة «مستني المحل» — تلاقيه في لوحة الإدارة.`}
             </Note>
           ) : null}
           {(() => {
@@ -845,20 +845,20 @@ export default function OpsScreen() {
                 code: o.code,
                 address: o.dropoff_address,
                 zone: o.zone ?? null,
-                why: `المحل قَبِل الأوردر وواقف على ${o.minutes} دقيقة من غير ما يخلّصه ولا يطلبه مندوب.`,
+                why: `المحل قَبِل الطلب وواقف على ${o.minutes} دقيقة من غير ما يخلّصه ولا يطلبه مندوب.`,
                 cash: orderCash[o.order_id] ?? { collected: 0, paidShop: 0, owed: 0 },
               })),
             ]
               .filter((o) => !cleared[o.id])
-              // الأوردر اللي فيه كاش مفتوح مع المندوب الأول — ده اللي ممكن يضيع
-              // فلوس لو المكتب اتأخر. الأوردر بأرقام صفر ينزل آخر القايمة.
+              // الطلب اللي فيه كاش مفتوح مع المندوب الأول — ده اللي ممكن يضيع
+              // فلوس لو المكتب اتأخر. الطلب بأرقام صفر ينزل آخر القايمة.
               .sort((a, b) => b.cash.collected - a.cash.collected || b.cash.paidShop - a.cash.paidShop);
-            // اللوحة دي عن أوردر محتاج تدخّل من المكتب، مش عن مندوب.
-            if (flagged.length === 0) return <P muted style={text}>مفيش أوردر محتاج تدخّلك دلوقتي.</P>;
+            // اللوحة دي عن طلب محتاج تدخّل من المكتب، مش عن مندوب.
+            if (flagged.length === 0) return <P muted style={text}>مفيش طلب محتاج تدخّلك دلوقتي.</P>;
             return [
-              // الرقم فوق بيعدّ كل الأوردرات المعلّمة، واللستة دي فيها اللي
+              // الرقم فوق بيعدّ كل الطلبات المعلّمة، واللستة دي فيها اللي
               // اللوحة بتعرضه. لو الرقمين مختلفين، بنقول كده بدل ما نسيب
-              // اللي بيدوس يدوّر على أوردرات مش موجودة.
+              // اللي بيدوس يدوّر على طلبات مش موجودة.
               flagged.length !== helpTotal ? (
                 <P key="gap" muted style={text}>{`الظاهر هنا ${flagged.length} من ${helpTotal} — الباقي في مراحل اللوحة ما بتعرضهاش.`}</P>
               ) : null,
@@ -934,8 +934,8 @@ export default function OpsScreen() {
                 ) : (
                   available.map((courier) => (
                     /* الإسناد بيدوس عليه صباع بيسكرول في لستة أسماء متشابهة:
-                       الشيت بيسممّي الأوردر والمندوب، وحالة المندوب ظاهرة قبل
-                       ما تدوس، مش بعد ما الأوردر يقف مستني. */
+                       الشيت بيسممّي الطلب والمندوب، وحالة المندوب ظاهرة قبل
+                       ما تدوس، مش بعد ما الطلب يقف مستني. */
                     <ConfirmAction
               modal
                       key={courier.profile_id}
@@ -944,7 +944,7 @@ export default function OpsScreen() {
                       )} ${courier.cash_in_hand_cents > 0 ? 'عليه للمنصة' : courier.cash_in_hand_cents < 0 ? 'معاه للمنصة' : 'مظبوط'}`}
                       title={`تسند #${order.code} لـ${courier.name}؟`}
                       lines={[
-                        { label: 'الأوردر', value: `#${order.code}` },
+                        { label: 'الطلب', value: `#${order.code}` },
                         { label: 'المندوب', value: courier.name },
                         { label: 'حالته', value: courier.is_available ? 'متاح' : 'مش متاح' },
                         { label: 'السلات', value: t('stopsLine', { a: String(courier.active_stops), b: String(courier.capacity_stops) }) },
@@ -956,9 +956,9 @@ export default function OpsScreen() {
                       warning={
                         courier.is_available
                           ? undefined
-                          : 'المندوب مش متاح دلوقتي. لو أسندته، الأوردر هيقف مستني لحد ما يفتح الاستلام.'
+                          : 'المندوب مش متاح دلوقتي. لو أسندته، الطلب هيقف مستني لحد ما يفتح الاستلام.'
                       }
-                      confirmLabel="اسند الأوردر"
+                      confirmLabel="اسند الطلب"
                       busy={busy === `${order.order_id}:${courier.profile_id}`}
                       onConfirm={async () => {
                         await act(`${order.order_id}:${courier.profile_id}`, async () => {
@@ -1046,7 +1046,7 @@ export default function OpsScreen() {
         ))}
         </View>
       )}
-      {/* الشرح ده عن الأوردرات الجاهزة، فمالوش لازمة وهو فاضي. */}
+      {/* الشرح ده عن الطلبات الجاهزة، فمالوش لازمة وهو فاضي. */}
       {board.ready.length > 0 ? <P muted style={text}>{t('flagNote')}</P> : null}
 
       <View style={styles.gap} />
@@ -1076,7 +1076,7 @@ export default function OpsScreen() {
             {order.dropoff_map_url ? (
               <Btn small kind="ghost" label="افتح الخريطة" onPress={() => Linking.openURL(order.dropoff_map_url as string).catch(() => undefined)} />
             ) : null}
-            {/* الأوردر اللي المندوب مش قادر يوصّله كان بيتعرض هنا كارت عادي بزر
+            {/* الطلب اللي المندوب مش قادر يوصّله كان بيتعرض هنا كارت عادي بزر
                 إلغاء وبس: الكاش اللي في إيده ما كانش ظاهر، وقرار المكتب
                 (رجوع للمحل / تسليم بكرة) كان مستخبي ورا شريحة «محتاج تدخّل».
                 دلوقتي السبب والفلوس والقرار على الكارت نفسه. */}
@@ -1194,8 +1194,8 @@ export default function OpsScreen() {
                 ]}
                 warning={
                   shop.number_confirmed
-                    ? 'بعد ما تشيل التأكيد، المحل هيتقفل ومش هيعرف يفتح ولا يستقبل أوردرات لحد ما حد يتصل ويتأكد تاني.'
-                    : 'تأكيد الرقم هو اللي بيخلي المحل يقدر يفتح ويستقبل أوردرات. ما تدوسهوش غير بعد ما تتصل وتتكلم مع صاحب المحل.'
+                    ? 'بعد ما تشيل التأكيد، المحل هيتقفل ومش هيعرف يفتح ولا يستقبل طلبات لحد ما حد يتصل ويتأكد تاني.'
+                    : 'تأكيد الرقم هو اللي بيخلي المحل يقدر يفتح ويستقبل طلبات. ما تدوسهوش غير بعد ما تتصل وتتكلم مع صاحب المحل.'
                 }
                 confirmLabel={shop.number_confirmed ? 'شيل التأكيد' : 'أكدت الرقم'}
                 kind={shop.number_confirmed ? 'danger' : 'primary'}
@@ -1510,7 +1510,7 @@ export default function OpsScreen() {
                   { label: 'المندوب', value: courier.name },
                   { label: 'المبلغ', value: egp(debt[courier.profile_id] ?? 0) },
                 ]}
-                warning="ده مبلغ بيتحرك للمندوب على أوردر اتلغى وهو ماسكه، ومفيش رجوع عنه."
+                warning="ده مبلغ بيتحرك للمندوب على طلب اتلغى وهو ماسكه، ومفيش رجوع عنه."
                 confirmLabel="حوّل التعويض"
                 kind="ok"
                 busy={busy === `reimburse:${courier.profile_id}`}
@@ -1538,7 +1538,7 @@ export default function OpsScreen() {
             <Badge label={t(shop.is_open ? 'open' : 'closed')} tone={shop.is_open ? 'ok' : 'danger'} />
           </View>
           <Row label={t('ordersInProgress')} value={String(shop.waiting_orders)} />
-          {/* إقفال محل عليه أوردرات شغالة مش زي إقفال محل فاضي: الشيت بيقول
+          {/* إقفال محل عليه طلبات شغالة مش زي إقفال محل فاضي: الشيت بيقول
               العدد قبل ما تدوس، عشان محدش يقفل محل وهو شايل شغل. */}
           <ConfirmAction
               modal
@@ -1550,7 +1550,7 @@ export default function OpsScreen() {
             ]}
             warning={
               shop.is_open && shop.waiting_orders > 0
-                ? `المحل عليه ${shop.waiting_orders} أوردر لسه ماشي. الإقفال مش بيلغيهم، بس المحل مش هياخد أوردر جديد لحد ما تفتحه تاني.`
+                ? `المحل عليه ${shop.waiting_orders} طلب لسه ماشي. الإقفال مش بيلغيهم، بس المحل مش هياخد طلب جديد لحد ما تفتحه تاني.`
                 : undefined
             }
             confirmLabel={t(shop.is_open ? 'closeShop' : 'openShop')}

@@ -103,15 +103,15 @@ export default function AdminHome() {
         primary
         icon="grid"
         title="لوحة التشغيل"
-        sub="الأوردرات الحية، اللي محتاج تدخل، ودفع الكاش"
+        sub="الطلبات الحية، اللي محتاج تدخل، ودفع الكاش"
         href="/ops"
       />
       <BigButton icon="wallet" title="الفلوس" sub="المستحق للمحلات والمناديب، والمرتجعات" href="/admin/money" />
-      <BigButton icon="orders" title="الطلبات" sub="كل الأوردرات بالبحث والفلترة" href="/admin/orders" />
+      <BigButton icon="orders" title="الطلبات" sub="كل الطلبات بالبحث والفلترة" href="/admin/orders" />
 
       <Text style={styles.groupTitle}>الفلوس</Text>
       <View style={styles.grid}>
-      <Tile cardW={halfW} icon="user" title="ديون العملاء" sub="اللي مردوش بعد الكاش، وبيتحصل على أوردرين" href="/admin/debts" />
+      <Tile cardW={halfW} icon="user" title="ديون العملاء" sub="اللي مردوش بعد الكاش، وبيتحصل على طلبين" href="/admin/debts" />
       <Tile cardW={halfW} icon="wallet" title="طلبات الدفع بالتحويل" sub="التحويلات اللي محتاجة تأكيد" href="/admin/money" />
       </View>
       <View style={styles.grid}>
@@ -132,7 +132,7 @@ export default function AdminHome() {
       <Text style={styles.groupTitle}>الناس</Text>
       <View style={styles.grid}>
       <Tile cardW={halfW} icon="sparkle" title="الفريق" sub="كل شغلة، مين عليها، وحالتها" href="/admin/team" />
-      <Tile cardW={halfW} icon="user" title="العملاء" sub="أوردراتهم ومبيعاتهم" href="/admin/customers" />
+      <Tile cardW={halfW} icon="user" title="العملاء" sub="طلباتهم ومبيعاتهم" href="/admin/customers" />
       <Tile cardW={halfW} icon="sparkle" title="التقييمات" sub="المندوبين والمحلات والعملاء" href="/admin/ratings" />
       </View>
       <View style={styles.grid}>
@@ -146,7 +146,7 @@ export default function AdminHome() {
 
       <Text style={styles.groupTitle}>التقارير والتواصل</Text>
       <View style={styles.grid}>
-      <Tile cardW={halfW} icon="chart" title="التقارير" sub="الأوردرات والمبيعات يوم بيوم" href="/admin/reports" />
+      <Tile cardW={halfW} icon="chart" title="التقارير" sub="الطلبات والمبيعات يوم بيوم" href="/admin/reports" />
       <Tile cardW={halfW} icon="bell" title="واتساب" sub="رسايل العملاء والمحلات" href="/admin/whatsapp" />
       </View>
       <View style={styles.grid}>

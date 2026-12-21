@@ -28,7 +28,7 @@ export default function BasketScreen() {
   const { t, text, row, ltr, count } = useI18n();
   const { profile } = useAuth();
   const [numberOk, setNumberOk] = useState(profile?.number_confirmed === true);
-  // «أوردر واحد قبل تأكيد الرقم»: بنعدّ أوردرات العميل من السيرفر، مش من علم
+  // «طلب واحد قبل تأكيد الرقم»: بنعدّ طلبات العميل من السيرفر، مش من علم
   // محلي. null = لسه بنقرا.
   const [ordersBefore, setOrdersBefore] = useState<number | null>(null);
   const [addressText, setAddressText] = useState(basket.address?.text ?? '');
@@ -68,8 +68,8 @@ export default function BasketScreen() {
     if (profile?.number_confirmed) setNumberOk(true);
   }, [profile?.number_confirmed]);
 
-  // القرار بيتاخد من عدد الأوردرات اللي على السيرفر. لو القراءة نفسها فشلت
-  // بنفترض صفر — السيرفر مش بيمنع أوردر أول أصلاً، ومش هنعمل زرار ميت من غير سبب.
+  // القرار بيتاخد من عدد الطلبات اللي على السيرفر. لو القراءة نفسها فشلت
+  // بنفترض صفر — السيرفر مش بيمنع طلب أول أصلاً، ومش هنعمل زرار ميت من غير سبب.
   useEffect(() => {
     if (!profile?.id || numberOk) return;
     let alive = true;
@@ -83,13 +83,13 @@ export default function BasketScreen() {
   }, [profile?.id, numberOk]);
   const shopKey = basket.shopOrder.join(',');
   // النقطة بتاعة نص معيّن. لو النص اتغير، النقطة القديمة مالهاش معنى: بنشيلها
-  // وبنطلب موقع جديد، بدل ما الأوردر يمشي بنقطة بتاعة عنوان تاني.
+  // وبنطلب موقع جديد، بدل ما الطلب يمشي بنقطة بتاعة عنوان تاني.
   const pointText = useRef<string | null>(null);
   // النص اللي **التطبيق** حطه في خانة العنوان (عنوان محفوظ · «موقعي الحالي» ·
   // دبوس الخريطة). ليه: الخانة بتيجي مليانة بالعنوان القديم، واللي بيكتب
   // عنوانه تاني بيلاقي نفسه بيكمّل عليه — فبقى العنوان «شارع 31شارع 31…»
-  // (١٧ أوردر في القاعدة). أول حرف بيتكتب بيستبدل النص المطبوع مش يضيف عليه.
-  // القيمة الابتدائية كمان «نص التطبيق»: السلة بترجع مليانة بعنوان آخر أوردر،
+  // (١٧ طلب في القاعدة). أول حرف بيتكتب بيستبدل النص المطبوع مش يضيف عليه.
+  // القيمة الابتدائية كمان «نص التطبيق»: السلة بترجع مليانة بعنوان آخر طلب،
   // ولو سيبناه فاضي كان أول حرف هيكمّل عليه — وده بالظبط اللي كان بيعمل
   // «شارع 31شارع 31» عند كل حفظ.
   const stamped = useRef<string>(basket.address?.text ?? '');
@@ -190,7 +190,7 @@ export default function BasketScreen() {
       const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       const text = addressText.trim() || t('myCurrentLocation');
       // لازم الخانة تتكتب فيها نفس الكلام اللي الدبوس شايله، وإلا الشخص بيكتب
-      // عنوانه بعد كده فيتمسح الدبوس (ده اللي كان بيكسر الأوردر).
+      // عنوانه بعد كده فيتمسح الدبوس (ده اللي كان بيكسر الطلب).
       setAddressText(text);
       stamped.current = text;
       pointText.current = text;
@@ -289,10 +289,10 @@ export default function BasketScreen() {
     }
   }
 
-  // توكن واحد للأوردر الواحد. مش بنمسحه بعد النجاح: لو نفس الدوسة وصلت
+  // توكن واحد للطلب الواحد. مش بنمسحه بعد النجاح: لو نفس الدوسة وصلت
   // مرتين (حدث بيتكرر، أو الحالة اتغيرت والشاشة اتعاد رسمها في نص الطلب)،
-  // التانية بترجع نفس التوكن والسيرفر بيرجّع نفس الأوردر بدل ما يعمل واحد
-  // تاني. بيتصفّر بس لما الشاشة تتقفل بعد ما الأوردر يتم.
+  // التانية بترجع نفس التوكن والسيرفر بيرجّع نفس الطلب بدل ما يعمل واحد
+  // تاني. بيتصفّر بس لما الشاشة تتقفل بعد ما الطلب يتم.
   const attemptToken = useRef<string | null>(null);
   const placedOrderId = useRef<string | null>(null);
   const inFlight = useRef(false);
@@ -304,7 +304,7 @@ export default function BasketScreen() {
     // فالطلب مش بيطلع من المتصفح مرتين أصلاً.
     if (inFlight.current || placedOrderId.current) return;
     // التحقق كله قبل القفل: أي رجوع من هنا ما بيسيبش الزرار مقفول.
-    // رقم غير متأكد مبقاش يمنع الطلب: الحد الحقيقي (أوردر نشط واحد) في السيرفر
+    // رقم غير متأكد مبقاش يمنع الطلب: الحد الحقيقي (طلب نشط واحد) في السيرفر
     // في place_order و trigger على orders، مش هنا. الشرط القديم كان بيسدّ
     // الباب على أي عميل جديد ومفيش طريقة يتأكد من التطبيق.
     if (!basket.address) return setError(t('setAddressFirst'));
@@ -328,7 +328,7 @@ export default function BasketScreen() {
         paymentMode: payment,
       }), 15000);
       // بنسيب التوكن مكانه لحد ما الشاشة تتقفل، عشان أي دوسة تانية على نفس
-      // السلة ترجع نفس الأوردر بدل ما تعمل واحد جديد.
+      // السلة ترجع نفس الطلب بدل ما تعمل واحد جديد.
       placedOrderId.current = order.id;
       basket.clear();
       router.replace(`/order/${order.id}`);
@@ -337,7 +337,7 @@ export default function BasketScreen() {
       const message = readableDbError(raw);
       reportHandled('confirm order', caught);
       // النت قطع أو السيرفر ما ردّش: نفس جملة المندوب وزرار يبعت تاني،
-      // بدل ما الشخص يشوف رسالة ويقعد يخممّن إذا الأوردر اتعمل ولا لأ.
+      // بدل ما الشخص يشوف رسالة ويقعد يخممّن إذا الطلب اتعمل ولا لأ.
       // أي فشل تاني (رفض من السيرفر) بيتقال فوق زي ما هو.
       if (isDroppedConnection(raw)) {
         setError(null);
@@ -346,8 +346,8 @@ export default function BasketScreen() {
         setError(message);
       }
     } finally {
-      // لو الأوردر اتعمل، القفل بيفضل مقفول لحد ما الشاشة تمشي: مفيش دوسة
-      // تانية تعمل أوردر تاني في اللحظة اللي بين الرد والانتقال.
+      // لو الطلب اتعمل، القفل بيفضل مقفول لحد ما الشاشة تمشي: مفيش دوسة
+      // تانية تعمل طلب تاني في اللحظة اللي بين الرد والانتقال.
       if (!placedOrderId.current) {
         inFlight.current = false;
         setPlacing(false);
@@ -355,7 +355,7 @@ export default function BasketScreen() {
     }
   }
 
-  // الهوك ده لازم يفضل فوق أي return: لما السلة تفضى بعد الأوردر، الشاشة بترجع
+  // الهوك ده لازم يفضل فوق أي return: لما السلة تفضى بعد الطلب، الشاشة بترجع
   // بدري، ولو الهوك تحت الـreturn بيتشال من الرندر الجديد وReact بيرمي
   // «Rendered fewer hooks than expected» (خطأ React رقم 300) في أهم دوسة في التطبيق.
   useEffect(() => {
@@ -376,7 +376,7 @@ export default function BasketScreen() {
     );
   }
 
-  // الرقم مش متأكد وعنده أوردر قبل كده: الأوردر الواحد المسموح اتستعمل.
+  // الرقم مش متأكد وعنده طلب قبل كده: الطلب الواحد المسموح اتستعمل.
   const allowanceUsed = !numberOk && (ordersBefore ?? 0) > 0;
   const canPlace = numberOk || !allowanceUsed;
 
@@ -404,8 +404,8 @@ export default function BasketScreen() {
       {sendFailed ? (
         <Card>
           <P style={text}>{sendFailed}</P>
-          <Btn label="ابعت الأوردر تاني" onPress={submit} busy={placing} />
-          <P muted style={text}>السلة زي ما هي، ومهما دوست تاني مش هيتعمل أوردر مكرر.</P>
+          <Btn label="ابعت الطلب تاني" onPress={submit} busy={placing} />
+          <P muted style={text}>السلة زي ما هي، ومهما دوست تاني مش هيتعمل طلب مكرر.</P>
         </Card>
       ) : null}
 
@@ -611,7 +611,7 @@ export default function BasketScreen() {
             <Row label={t('total')} value={egp(quote.total_cents)} strong />
             {prep && prep.minutes > 0 ? (
               // التحضير هو الوعد، وبيتقري لوحده. الطريق مالوش رقم هنا قبل ما
-              // يبقى في مندوب ماسك الأوردر، ومجموع الاتنين ما بيتكتبش أبداً.
+              // يبقى في مندوب ماسك الطلب، ومجموع الاتنين ما بيتكتبش أبداً.
               <>
                 <Row label={t('prepRow')} value={t('prepValue', { n: String(prep.minutes) })} />
                 {prep.shopName ? <P muted style={text}>{t('prepSlowest', { shop: prep.shopName })}</P> : null}

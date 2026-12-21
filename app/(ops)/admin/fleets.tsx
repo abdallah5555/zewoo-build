@@ -70,8 +70,8 @@ export default function AdminFleets() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         <Kpi label="أساطيل" value={String(fleets.length)} hint="كابتن واحد لكل أسطول" />
         <Kpi label="مناديب في الأساطيل" value={String(drivers)} hint="مندوب في أسطول واحد بس" />
-        <Kpi label="أوردرات متسلّمة" value={String(orders)} hint="من كل الأساطيل" />
-        <Kpi label="نسبة المنصة" value={bpsPercent(data?.platform_commission_bps ?? 0)} hint="من كل أوردر" tone="earned" />
+        <Kpi label="طلبات متسلّمة" value={String(orders)} hint="من كل الأساطيل" />
+        <Kpi label="نسبة المنصة" value={bpsPercent(data?.platform_commission_bps ?? 0)} hint="من كل طلب" tone="earned" />
       </View>
 
       <Card>
@@ -106,7 +106,7 @@ export default function AdminFleets() {
               <Text style={{ fontSize: 14, fontWeight: '800', color: color.ink }}>{fleet.drivers}</Text>
             </View>
             <View style={{ gap: 2 }}>
-              <Text style={{ fontSize: 11, fontWeight: '700', color: color.faint }}>أوردرات</Text>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: color.faint }}>طلبات</Text>
               <Text style={{ fontSize: 14, fontWeight: '800', color: color.ink }}>{fleet.delivered_orders}</Text>
             </View>
             <View style={{ gap: 2 }}>

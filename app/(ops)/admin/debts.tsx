@@ -21,13 +21,13 @@ type DebtRow = {
   created_at: string;
 };
 
-/** العربي مابيقولش «2 أوردر»: واحد/اتنين/٣-١٠/١١ وطالع لكل صيغة. */
+/** العربي مابيقولش «2 طلب»: واحد/اتنين/٣-١٠/١١ وطالع لكل صيغة. */
 function installmentsLeft(n: number): string {
   if (n <= 0) return 'خلص';
-  if (n === 1) return 'فاضل أوردر واحد';
-  if (n === 2) return 'فاضل أوردرين';
-  if (n <= 10) return `فاضل ${n} أوردرات`;
-  return `فاضل ${n} أوردر`;
+  if (n === 1) return 'فاضل طلب واحد';
+  if (n === 2) return 'فاضل طلبين';
+  if (n <= 10) return `فاضل ${n} طلبات`;
+  return `فاضل ${n} طلب`;
 }
 
 /** ديون العملاء اللي مردوش: قراءة بس. مفيش أي تصفية من الشاشة. */
@@ -61,12 +61,12 @@ export default function AdminDebts() {
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         <Kpi label="ديون مفتوحة" value={String(rows.length)} hint="عميل مردش بعد الكاش" />
-        <Kpi label="إجمالي الباقي" value={egp(total)} hint="بيتحصل كاش مع الأوردرين الجايين" tone="owed" />
+        <Kpi label="إجمالي الباقي" value={egp(total)} hint="بيتحصل كاش مع الطلبين الجايين" tone="owed" />
       </View>
 
       <Card>
         <Text style={{ fontSize: 12.5, fontWeight: '600', color: color.muted, lineHeight: 21 }}>
-          الدين بيتقسم على أول أوردرين للعميل، وبيتحصل كاش مع التوصيل. نصيب المندوب الأصلي بيتسجل
+          الدين بيتقسم على أول طلبين للعميل، وبيتحصل كاش مع التوصيل. نصيب المندوب الأصلي بيتسجل
           «مستحق — هيتحول لمحفظته ١ مارس». مفيش تصفية أو تعويض من الشاشة دي، ومفيش منع للعميل من الطلب.
         </Text>
       </Card>
@@ -79,7 +79,7 @@ export default function AdminDebts() {
             {row.customer_name?.trim() || row.customer_phone || 'عميل'}
           </Text>
           <Text style={{ fontSize: 12, fontWeight: '600', color: color.muted }}>
-            أوردر {row.order_code ?? '—'} · {row.customer_phone ?? ''}
+            طلب {row.order_code ?? '—'} · {row.customer_phone ?? ''}
           </Text>
           <Text style={{ fontSize: 13, fontWeight: '700', color: color.ink }}>
             الباقي {egp(row.remaining_cents)} من {egp(row.original_cents)} · {installmentsLeft(row.installments_left)}

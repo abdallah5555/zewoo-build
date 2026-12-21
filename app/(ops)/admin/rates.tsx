@@ -78,7 +78,7 @@ export default function AdminRates() {
     try {
       const orderBps = orderOn ? toBps(orderValue) : 0;
       const captainBps = captainOn ? toBps(captainValue) : 0;
-      if (orderOn && orderBps === null) throw new Error('اكتب نسبة صحيحة للنسبة على الأوردر، أو اقفل المفتاح.');
+      if (orderOn && orderBps === null) throw new Error('اكتب نسبة صحيحة للنسبة على الطلب، أو اقفل المفتاح.');
       if (captainOn && captainBps === null) throw new Error('اكتب نسبة صحيحة لنصيب قائد الأسطول، أو اقفل المفتاح.');
       await opsSetRates({
         order_enabled: orderOn,
@@ -184,7 +184,7 @@ export default function AdminRates() {
       {saved ? <Note tone="ok">{saved}</Note> : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <Kpi label="نسبة الأوردر" value={bpsPercent(data?.order_commission_bps ?? 0)} tone={data?.order_commission_enabled ? 'owed' : 'neutral'} hint={data?.order_commission_enabled ? 'مفتوحة' : 'مقفولة'} />
+        <Kpi label="نسبة الطلب" value={bpsPercent(data?.order_commission_bps ?? 0)} tone={data?.order_commission_enabled ? 'owed' : 'neutral'} hint={data?.order_commission_enabled ? 'مفتوحة' : 'مقفولة'} />
         <Kpi label="من نصيب الكابتن" value={bpsPercent(data?.captain_commission_bps ?? 0)} tone={data?.captain_commission_enabled ? 'owed' : 'neutral'} hint={data?.captain_commission_enabled ? 'مفتوحة' : 'مقفولة'} />
         <Kpi label="أكواد شغالة" value={String(liveCodes)} hint={`${codes.length} كود إجمالي`} />
         <Kpi label="استخدامات" value={String(totalUses)} hint="على كل الأكواد" tone="earned" />
@@ -198,7 +198,7 @@ export default function AdminRates() {
         </Text>
       </Card>
 
-      <SectionTitle>نسبة المنصة على الأوردر</SectionTitle>
+      <SectionTitle>نسبة المنصة على الطلب</SectionTitle>
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <View style={{ flex: 1, gap: 2 }}>

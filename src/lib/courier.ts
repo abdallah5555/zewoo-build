@@ -36,7 +36,7 @@ export type CourierBasket = {
   straight_km: number | string;
   /** بُعد المندوب عن نقطة الاستلام — null يعني مش معروف. */
   km_from_courier?: number | string | null;
-  /** دقايق من لحظة ما الأوردر دخل «في الطريق» — null لو مش في الطريق. */
+  /** دقايق من لحظة ما الطلب دخل «في الطريق» — null لو مش في الطريق. */
   delay_minutes?: number | string | null;
   chargeable_km: number;
   delivery_fee_cents: number;
@@ -121,7 +121,7 @@ export async function getBasket(orderId: string): Promise<CourierBasket> {
  * the server's own guard.
  */
 /**
- * عميل الأوردر — الـid بيتقرا من الأوردر نفسه.
+ * عميل الطلب — الـid بيتقرا من الطلب نفسه.
  *
  * ليه هنا مش في الشاشة: الشاشة كانت بتضرب `orders` مباشرة عشان تجيب
  * `customer_id`، ومن نفس المكان بيتحدد مين بيتقيّم. أي قراءة بيانات جوه
@@ -148,7 +148,7 @@ export async function collectDeliveryFee(orderId: string): Promise<void> {
 
 /**
  * «العميل مش راضي يدفع» و«مش راضي يدّي الكود»: المندوب واقف على الباب ومحتاج
- * حركة. الأولوية للعلم على الأوردر نفسه (courier_flag_delivery_problem)، وده
+ * حركة. الأولوية للعلم على الطلب نفسه (courier_flag_delivery_problem)، وده
  * اللي الأوبس بيشوفه على اللوحة. لو الدالة لسه ما نزلتش، بنبلّغ على قناة
  * التقارير عشان الدوسة ما تبقاش ميتة، والجملة اللي المندوب بيقراها بتتقال
  * بعد ما الاتنين يردّوا.
@@ -176,9 +176,9 @@ export async function flagDeliveryProblem(
 }
 
 /**
- * خد السلة. السيرفر بيرجّع صف فاضي (null) لما تكون مش الأقرب للأوردر في أول
+ * خد السلة. السيرفر بيرجّع صف فاضي (null) لما تكون مش الأقرب للطلب في أول
  * ٤٥ ثانية (هجرة 0291) — مش خطأ، مجرد «مش دورك دلوقتي». بنرمي رسالة عربية
- * مفهومة بدل ما الشاشة تقول «مفيش بيانات»، والأوردر بيفضل ظاهر له عشان
+ * مفهومة بدل ما الشاشة تقول «مفيش بيانات»، والطلب بيفضل ظاهر له عشان
  * يجرّب تاني.
  */
 /**
@@ -310,9 +310,9 @@ export async function deliverBasket(orderId: string, code: string): Promise<void
 }
 
 /**
- * كل أوردر في إيده: القاعدة في السيرفر (`courier_active_orders`, هجرة 0290) —
+ * كل طلب في إيده: القاعدة في السيرفر (`courier_active_orders`, هجرة 0290) —
  * courier_id بتاعه وحالته مش مسلّمة ومش ملغية. مفيش شرط مكتوب هنا تاني،
- * عشان ما يحصلش إن أوردر يختفي من الشاشة وهو لسه شغال (حصل مع طرد TJP6).
+ * عشان ما يحصلش إن طلب يختفي من الشاشة وهو لسه شغال (حصل مع طرد TJP6).
  */
 export async function myActiveBaskets(_courierId: string): Promise<Order[]> {
   const { data, error } = await supabase.rpc('courier_active_orders');
@@ -321,13 +321,13 @@ export async function myActiveBaskets(_courierId: string): Promise<Order[]> {
 }
 
 /**
- * زرار «سيب الأوردر» مايظهرش قبل ما الدالة تبقى موجودة في الداتابيز (0140).
+ * زرار «سيب الطلب» مايظهرش قبل ما الدالة تبقى موجودة في الداتابيز (0140).
  * زرار بيرمي غلط أسوأ من زرار مش موجود: بنفتحه أول ما الهجرة تتنفذ.
  */
 export const COURIER_RELEASE_ENABLED = true;
 
 /**
- * أسباب إن المندوب يسيب أوردر. القايمة دي متطابقة مع اللي في الداتابيز
+ * أسباب إن المندوب يسيب طلب. القايمة دي متطابقة مع اللي في الداتابيز
  * (courier_release_order بترفض أي سبب مش منها)، فما ينفعش يتفرقوا.
  */
 export const COURIER_RELEASE_REASONS = [
@@ -339,8 +339,8 @@ export const COURIER_RELEASE_REASONS = [
 ] as const;
 
 /**
- * بيسيب الأوردر ويرجّعه يستنى مندوب تاني. الدالة في السيرفر بتاعتة: لو
- * الأوردر اتساب خلاص بترجع من غير غلط، فالدوسة التانية على نت وحش ما بتعملش
+ * بيسيب الطلب ويرجّعه يستنى مندوب تاني. الدالة في السيرفر بتاعتة: لو
+ * الطلب اتساب خلاص بترجع من غير غلط، فالدوسة التانية على نت وحش ما بتعملش
  * حاجة وما بتكسرش الشاشة.
  */
 export async function releaseBasket(orderId: string, reason: string): Promise<void> {
@@ -352,8 +352,8 @@ export async function releaseBasket(orderId: string, reason: string): Promise<vo
 }
 
 /**
- * آخر أوردر كان مع المندوب واتقفل. 0142 بتعتمد على last_courier_id اللي بيفضل
- * بعد الإلغاء، فبترجّع الأوردر حتى لو التليفون كان مقفول وقت الإلغاء.
+ * آخر طلب كان مع المندوب واتقفل. 0142 بتعتمد على last_courier_id اللي بيفضل
+ * بعد الإلغاء، فبترجّع الطلب حتى لو التليفون كان مقفول وقت الإلغاء.
  */
 export type RecentClosedOrder = {
   id: string;
@@ -362,7 +362,7 @@ export type RecentClosedOrder = {
   cancel_reason: string | null;
   updated_at: string;
   /**
-   * الأجرة اللي اتسجلت له على الأوردر ده، بالقروش. صفر معناها إنه ما استحقش
+   * الأجرة اللي اتسجلت له على الطلب ده، بالقروش. صفر معناها إنه ما استحقش
    * حاجة (اتلغى قبل الاستلام)، وأي رقم أكبر معناها إن المنصة دفعتهوله بعد
    * الاستلام. الكارت بيفرق بين الحالتين بالرقم ده، مش بالتخمين.
    */
@@ -391,14 +391,14 @@ export async function myTrips(limit = 50): Promise<CourierTrip[]> {
   return (data ?? []) as CourierTrip[];
 }
 
-/** نصيب الدين اللي بيتحصل مع الأوردر ده (صفر لو مفيش). */
+/** نصيب الدين اللي بيتحصل مع الطلب ده (صفر لو مفيش). */
 export async function orderDebtShare(orderId: string): Promise<number> {
   const { data, error } = await supabase.rpc('order_debt_share', { p_order_id: orderId });
   if (error) throw new Error(error.message);
   return Number(data ?? 0);
 }
 
-/** المندوب بيقبض نصيب الدين مع الأوردر. السيرفر بيرفض لو مفيش دين أو اتقبض قبل كده. */
+/** المندوب بيقبض نصيب الدين مع الطلب. السيرفر بيرفض لو مفيش دين أو اتقبض قبل كده. */
 export async function collectDebt(orderId: string): Promise<Record<string, unknown>> {
   const { data, error } = await supabase.rpc('courier_collect_debt', { p_order_id: orderId });
   if (error) throw new Error(error.message);
@@ -427,7 +427,7 @@ export async function recentClosedOrder(): Promise<RecentClosedOrder | null> {
   return (data as RecentClosedOrder | null) ?? null;
 }
 
-/** أوردر كان في إيد المندوب واتقفل: بنجيب حالته وسببه عشان نقوله إيه اللي حصل. */
+/** طلب كان في إيد المندوب واتقفل: بنجيب حالته وسببه عشان نقوله إيه اللي حصل. */
 export async function closedOrderBrief(
   orderId: string,
 ): Promise<{ id: string; code: string; status: string; cancel_reason: string | null; updated_at: string | null } | null> {
@@ -473,20 +473,20 @@ export async function parcelRefuse(orderShopId: string, reason: string): Promise
   if (error) throw new Error(error.message);
 }
 
-/** تنبيه «أوردر مستني في منطقتك»: بيخلي المندوب متاح ويرجّعله السلة. */
+/** تنبيه «طلب مستني في منطقتك»: بيخلي المندوب متاح ويرجّعله السلة. */
 export async function acceptAvailabilityNudge(orderId: string): Promise<void> {
   const { error } = await supabase.rpc('courier_accept_nudge', { p_order_id: orderId });
   if (error) throw new Error(error.message);
 }
 
-// ── ترتيب الأوردرات: التطبيق يقترح، والمندوب يوافق أو يرتّب بإيده ──────────
+// ── ترتيب الطلبات: التطبيق يقترح، والمندوب يوافق أو يرتّب بإيده ──────────
 //
 // القواعد (main، 15 ديسمبر): الأكل ما يبردش أهم من أقصر طريق — الأقدم الأول،
-// والمسافة بتحسم التعادل بس. سبب واحد قصير لكل أوردر. لو المندوب رتّب بإيده
+// والمسافة بتحسم التعادل بس. سبب واحد قصير لكل طلب. لو المندوب رتّب بإيده
 // ما نجادلوش وما نرجّعش ترتيب التطبيق. مفيش أي نداء زيادة وقت فتح الشاشة:
-// كل اللي محتاجينه موجود في الأوردرات اللي محمّلة أصلًا.
+// كل اللي محتاجينه موجود في الطلبات اللي محمّلة أصلًا.
 
-export type PlanReason = 'أقدم أوردر' | 'قريب منك' | 'في نفس الاتجاه';
+export type PlanReason = 'أقدم طلب' | 'قريب منك' | 'في نفس الاتجاه';
 
 const km = (order: Order): number => {
   const value = Number(order.straight_km ?? NaN);
@@ -511,7 +511,7 @@ function gapKm(a: Order, b: Order): number {
 
 /**
  * الترتيب المقترح: الأقدم الأول، والتعادل (فرق أقل من ٥ دقايق) بيتحسم بالأقرب.
- * لو المندوب عنده ترتيب محفوظ، ترتيبه هو اللي بيمشي وأي أوردر جديد بيتحط آخر.
+ * لو المندوب عنده ترتيب محفوظ، ترتيبه هو اللي بيمشي وأي طلب جديد بيتحط آخر.
  */
 export function suggestOrder(orders: Order[], savedIds: string[] = []): Order[] {
   const suggested = [...orders].sort((a, b) => {
@@ -530,14 +530,14 @@ export function suggestOrder(orders: Order[], savedIds: string[] = []): Order[] 
 }
 
 /**
- * سبب واحد قصير لكل أوردر — من الترتيب المقترح مش من الترتيب اللي المندوب
- * عمله بإيده. لو قدّم أوردر مش الأقدم، السبب لازم يفضل بيقول ليه التطبيق
- * كان مقترحه في المكان ده، مش يكدب ويقول «أقدم أوردر» وهو مش أقدم.
+ * سبب واحد قصير لكل طلب — من الترتيب المقترح مش من الترتيب اللي المندوب
+ * عمله بإيده. لو قدّم طلب مش الأقدم، السبب لازم يفضل بيقول ليه التطبيق
+ * كان مقترحه في المكان ده، مش يكدب ويقول «أقدم طلب» وهو مش أقدم.
  *
  * وقاعدة تانية (main، ١٧ ديسمبر): «ما ينفعش تقول قريب منك وانت مش عارف
  * المسافة». «قريب منك» بتتحسب من **المسافة اللي المندوب شايفها جنبها**
  * (`km_from_courier`) مش من مسافة المحل للعميل، ولو دي مش معروفة مفيش سبب
- * «قريب منك». ولو مفيش سبب صادق، الأوردر ما بياخدش سبب خالص بدل سبب كذاب.
+ * «قريب منك». ولو مفيش سبب صادق، الطلب ما بياخدش سبب خالص بدل سبب كذاب.
  */
 export function planReasons(suggested: Order[]): Map<string, PlanReason> {
   const reasons = new Map<string, PlanReason>();
@@ -550,7 +550,7 @@ export function planReasons(suggested: Order[]): Map<string, PlanReason> {
       return;
     }
     if (placedTimes[index] === oldest) {
-      reasons.set(order.id, 'أقدم أوردر');
+      reasons.set(order.id, 'أقدم طلب');
       return;
     }
     const previous = suggested[index - 1];
@@ -562,12 +562,12 @@ export function planReasons(suggested: Order[]): Map<string, PlanReason> {
   return reasons;
 }
 
-/** عدد الأوردرات بالعربي: ٢ أوردرين مش «٢ أوردرات». */
+/** عدد الطلبات بالعربي: ٢ طلبين مش «٢ طلبات». */
 export function orderCountWord(n: number): string {
-  if (n === 1) return 'أوردر';
-  if (n === 2) return 'أوردرين';
-  if (n >= 3 && n <= 10) return 'أوردرات';
-  return 'أوردر';
+  if (n === 1) return 'طلب';
+  if (n === 2) return 'طلبين';
+  if (n >= 3 && n <= 10) return 'طلبات';
+  return 'طلب';
 }
 
 /** ترتيب المندوب المحفوظ (صفوفه بس — RLS). بيرجع فاضي لو مفيش. */
@@ -580,7 +580,7 @@ export async function mySavedRoute(): Promise<string[]> {
   return ((data ?? []) as { order_id: string }[]).map((row) => row.order_id);
 }
 
-/** بيحفظ ترتيب المندوب بإيده. مفيش تغيير حالة أوردر ولا فلوس. */
+/** بيحفظ ترتيب المندوب بإيده. مفيش تغيير حالة طلب ولا فلوس. */
 export async function saveMyRoute(orderIds: string[]): Promise<void> {
   if (orderIds.length === 0) return;
   const { error } = await supabase.rpc('courier_route_set', { p_order_ids: orderIds });
@@ -588,13 +588,13 @@ export async function saveMyRoute(orderIds: string[]): Promise<void> {
 }
 
 /**
- * «مش قادر أوصل» بعد ما يبقى الأكل في إيده. دي **مش** إلغاء: الأوردر بيفضل على
+ * «مش قادر أوصل» بعد ما يبقى الأكل في إيده. دي **مش** إلغاء: الطلب بيفضل على
  * حالته، والمندوب بيفضل مسؤول عنه، والأوبس بتوصله رسالة فورًا وتقرر من شاشة
- * «حلّ الأوردر». الحالة والمندوب والفلوس ما بيتغيّروش.
+ * «حلّ الطلب». الحالة والمندوب والفلوس ما بيتغيّروش.
  */
 /**
  * صورة الأكل وقت «مش قادر أوصل» — شرط لقرار الأوبس (0354). بتربط الصورة
- * بالأوردر على السيرفر، وبنفس مسار صور الإثبات.
+ * بالطلب على السيرفر، وبنفس مسار صور الإثبات.
  */
 export async function cantReachPhoto(orderId: string, path: string): Promise<void> {
   const { error } = await supabase.rpc('courier_cant_reach_photo', {

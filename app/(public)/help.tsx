@@ -22,7 +22,7 @@ const SHELVES: Record<Group, { title: string; slugs: string[] }[]> = {
   shop: [
     { title: 'الفلوس والدفع', slugs: ['shop-get-paid','shop-cash-who-pays-shop','shop-wallet-order-flow','shop-confirm-transfer','shop-no-wallet-number','shop-cash-not-received','shop-refund','shop-invoice','shop-commission','shop-zero-commission','shop-cash-basket-limit','shop-inventory','shop-cashier-sale','shop-today-money','shop-home-counters'] },
     { title: 'المنيو والأسعار', slugs: ['shop-add-products','shop-add-photo','shop-edit-product','shop-hide-vs-delete','shop-out-of-stock','shop-toggle-available','shop-price-while-order','shop-product-prep-override','shop-no-menu-import','shop-offer-price','shop-product-photo-optional'] },
-    { title: 'الأوردرات', slugs: ['shop-accept-order','shop-reject-order','shop-order-late-accept','shop-prep-time','shop-first-order','shop-no-notification','shop-three-shops','shop-no-courier','shop-order-cancelled','shop-customer-chat'] },
+    { title: 'الطلبات', slugs: ['shop-accept-order','shop-reject-order','shop-order-late-accept','shop-prep-time','shop-first-order','shop-no-notification','shop-three-shops','shop-no-courier','shop-order-cancelled','shop-customer-chat'] },
     { title: 'المحل والظهور', slugs: ['shop-not-showing','shop-zone','shop-hours','shop-staff','shop-advertise','shop-rating','shop-two-branches','shop-close','shop-documents','shop-keep-alive','shop-close-temporarily','shop-logo-link','shop-what-customer-sees','shop-shop-type','shop-video'] }
   ],
   courier: [
@@ -32,7 +32,7 @@ const SHELVES: Record<Group, { title: string; slugs: string[] }[]> = {
     { title: 'الحساب والتقييم', slugs: ['courier-rating','courier-bike','courier-also-customer','courier-no-notifications','courier-documents','courier-verify-phone'] }
   ],
   customer: [
-    { title: 'الأوردر', slugs: ['customer-how-order','customer-multi-shop','customer-parcel','customer-buy-for-me','customer-order-placed-now','customer-track','customer-cancel','customer-change-address','customer-late','customer-no-courier-cancelled','customer-shop-rejected','customer-total-changed','customer-order-chat','customer-courier-cant-find','customer-add-item-after-order','customer-remove-from-basket','customer-shop-closed','customer-notification-prompt'] },
+    { title: 'الطلب', slugs: ['customer-how-order','customer-multi-shop','customer-parcel','customer-buy-for-me','customer-order-placed-now','customer-track','customer-cancel','customer-change-address','customer-late','customer-no-courier-cancelled','customer-shop-rejected','customer-total-changed','customer-order-chat','customer-courier-cant-find','customer-add-item-after-order','customer-remove-from-basket','customer-shop-closed','customer-notification-prompt'] },
     { title: 'الفلوس', slugs: ['customer-payment','customer-wallet','customer-transfer-steps','customer-transfer-proof','customer-delivery-fee','customer-delivery-price','customer-cash-cap-limit','customer-coupon','customer-refund','customer-offers','customer-invoice','customer-transfer-not-received'] },
     { title: 'لو حاجة غلط', slugs: ['customer-wrong-order','customer-missing-item','customer-cold','customer-hidden-item','customer-item-prep','customer-complain-shop','customer-search'] },
     { title: 'الحساب والعنوان', slugs: ['customer-saved-addresses','customer-area','customer-verify-phone','customer-forgot-password','customer-delete-account','customer-code-handover','customer-rate','customer-no-notifications','customer-app-closed-background','customer-forgot-recovery-code','customer-recovery-locked','customer-number-not-registered','customer-biometric-lock','customer-delete-with-open-order','customer-cancel-deletion','customer-change-name-number'] }
@@ -280,7 +280,7 @@ export default function Help() {
           label="سؤالك"
           value={q}
           onChangeText={setQ}
-          placeholder="مثال: الأوردر متأخر"
+          placeholder="مثال: الطلب متأخر"
           returnKeyType="search"
           onSubmitEditing={search}
         />
@@ -320,7 +320,7 @@ export default function Help() {
 
       <Card>
         <H2>كلم الإدارة</H2>
-        <P muted>لو عندك مشكلة في حسابك أو في أوردر، ابعتلنا على واتساب وهنرد عليك.</P>
+        <P muted>لو عندك مشكلة في حسابك أو في طلب، ابعتلنا على واتساب وهنرد عليك.</P>
         <Btn label="تواصل مع الإدارة" onPress={() => router.push('/support' as any)} />
       </Card>
 

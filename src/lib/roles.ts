@@ -86,7 +86,7 @@ export const ROLES: Record<RoleId, RoleMeta> = {
 export const SIGNUP_ROLES: SignupRole[] = ['customer', 'shop', 'cook', 'home_goods', 'courier'];
 
 /**
- * مطبخ البيت بيشتغل على شاشات المحل نفسها: نفس لوحة الأوردر، نفس الأصناف،
+ * مطبخ البيت بيشتغل على شاشات المحل نفسها: نفس لوحة الطلب، نفس الأصناف،
  * نفس شاشة الفلوس. الفرق في الأيام والكميات واللافتة، مش في الدور كله.
  */
 export function isShopSide(role: RoleId): boolean {

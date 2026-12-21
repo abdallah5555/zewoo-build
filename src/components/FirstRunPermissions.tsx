@@ -92,7 +92,7 @@ export function FirstRunPermissions({ onDone }: { onDone: () => void }) {
           </View>
           <P muted style={text}>
             {ar
-              ? 'عشان تعرف إن الأوردر اتحرك، والمحل يعرف إن فيه أوردر جديد، والمندوب توصله الطلبات. من غيرها مش هيوصلك غير لما تفتح التطبيق بنفسك.'
+              ? 'عشان تعرف إن الطلب اتحرك، والمحل يعرف إن فيه طلب جديد، والمندوب توصله الطلبات. من غيرها مش هيوصلك غير لما تفتح التطبيق بنفسك.'
               : 'So you know the order moved, the shop knows a new order arrived, and the courier gets requests. Without it nothing reaches you until you open the app yourself.'}
           </P>
           <Btn
@@ -135,7 +135,7 @@ export function FirstRunPermissions({ onDone }: { onDone: () => void }) {
               ? 'كل حاجة مسموحة. تمام.'
               : 'Everything is allowed. Good.'
             : ar
-              ? `لسه مش مسموح: ${missing.join(' · ')}. التطبيق شغال، بس الأوردرات والمتابعة هيبقوا أنقص.`
+              ? `لسه مش مسموح: ${missing.join(' · ')}. التطبيق شغال، بس الطلبات والمتابعة هيبقوا أنقص.`
               : `Still not allowed: ${missing.join(' · ')}. The app works, but orders and tracking will be limited.`}
         </Note>
         <Btn

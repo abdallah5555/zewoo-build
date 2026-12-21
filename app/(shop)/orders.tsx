@@ -82,16 +82,16 @@ export default function ShopOrders() {
   const TAB_LABEL: Record<'new' | 'prep' | 'ready' | 'waiting' | 'onway', string> = {
     new: 'جديد',
     prep: 'بيتجهز',
-    // «جاهز» لوحدها كانت بتتقري غلط: التاب دي بتعد الأوردر اللي جاهز ومندوبه
+    // «جاهز» لوحدها كانت بتتقري غلط: التاب دي بتعد الطلب اللي جاهز ومندوبه
     // اتسند، والتاب التانية بتعد الجاهز اللي لسه مستني. الاسمين بقوا بيقولوا كده.
     ready: 'جاهز ومندوب جاي',
     waiting: 'جاهز مستني مندوب',
-    // الأوردر اللي المندوب خده مش «جاهز» خلاص: هو ماشي في الطريق. تاب لوحده
+    // الطلب اللي المندوب خده مش «جاهز» خلاص: هو ماشي في الطريق. تاب لوحده
     // عشان صاحب المحل يشوفه من غير ما يدور في تاب تاني.
     onway: 'في الطريق',
   };
   const [meId, setMeId] = useState<string | null>(null);
-  // صلاحية الأوردرات: العضو اللي مقفولة عليه بيشوف اللوحة فاضية، فلازم نقول له
+  // صلاحية الطلبات: العضو اللي مقفولة عليه بيشوف اللوحة فاضية، فلازم نقول له
   // السبب بدل «مفيش طلبات شغالة» وهي في الحقيقة مليانة.
   const [canSeeOrders, setCanSeeOrders] = useState(true);
   const [perms, setPerms] = useState<MyShopPermissions | null>(null);
@@ -103,8 +103,8 @@ export default function ShopOrders() {
   }, []);
 
   // كاش لكل نداء بيتكرر مع كل تحديث للوحة: رقم العميل ما بيتغيرش، والفاتورة
-  // بتتغير بس لما حالة الأوردر تتغير. من غير الكاش، اللوحة كانت بتضرب ٨٠ نداء
-  // فاتورة و٦٨ نداء رقم في كل تحديث، والرقم بيكبر مع كل أوردر جديد.
+  // بتتغير بس لما حالة الطلب تتغير. من غير الكاش، اللوحة كانت بتضرب ٨٠ نداء
+  // فاتورة و٦٨ نداء رقم في كل تحديث، والرقم بيكبر مع كل طلب جديد.
   const contactsCache = useRef<Record<string, { name: string | null; phone: string | null }>>({});
   const billsCache = useRef<Record<string, { status: string; bill: Bill | null }>>({});
 
@@ -121,7 +121,7 @@ export default function ShopOrders() {
       }
       const list = mine ? await shopOrderShops([mine.id]) : [];
       setRows(list);
-      // اللوحة تبان أول ما الأوردرات توصل، والزيادات (اليوم والتقييمات والأرقام
+      // اللوحة تبان أول ما الطلبات توصل، والزيادات (اليوم والتقييمات والأرقام
       // والدفع والفاتورة) بتمشي مع بعض بعد كده بدل سلسلة نداء ورا نداء.
       setLoading(false);
 
@@ -240,7 +240,7 @@ export default function ShopOrders() {
     });
     try {
       // سقف زمني: القبول اللي بيعلّق بيسيب الكارت زي ما هو، وصاحب المحل بيفتكر
-      // إنه قبل الأوردر. بعد ١٢ ثانية بنقول له إنها ما وصلتش ويدوس تاني.
+      // إنه قبل الطلب. بعد ١٢ ثانية بنقول له إنها ما وصلتش ويدوس تاني.
       await withDeadline(shopTransition(row.id, target, note), 12000);
       setRejecting(null);
       setReason('');
@@ -332,20 +332,20 @@ export default function ShopOrders() {
       </View>
 
       {stateTab === 'waiting' ? (
-        <HelpLink slug="shop-no-courier" text="مفيش مندوب بياخد الأوردر؟" />
+        <HelpLink slug="shop-no-courier" text="مفيش مندوب بياخد الطلب؟" />
       ) : (
-        <HelpLink slug="shop-order-cancelled" text="أوردر اختفى من اللوحة؟" />
+        <HelpLink slug="shop-order-cancelled" text="طلب اختفى من اللوحة؟" />
       )}
       {!shop ? <Note>{t('openShopPageFirst')}</Note> : null}
       {error ? <Note tone="danger">{error}</Note> : null}
 
       {!canSeeOrders && !loading ? (
-        <Note tone="warn">الصلاحيات بتاعتك مش فيها الطلبات، فمش بتشوف قايمة الأوردرات. صاحب المحل هو اللي يفتحها لك من «الناس اللي بتشتغل في المحل».</Note>
+        <Note tone="warn">الصلاحيات بتاعتك مش فيها الطلبات، فمش بتشوف قايمة الطلبات. صاحب المحل هو اللي يفتحها لك من «الناس اللي بتشتغل في المحل».</Note>
       ) : null}
 
       {shown.length === 0 && canSeeOrders ? (
-        // «مفيش طلبات شغالة» على تاب فاضي كذبة لو فيه أوردرات في تاب تاني:
-        // صاحب المحل بيفتكر الأوردر اختفى. بنقول الحقيقة ونوديه على التاب اللي
+        // «مفيش طلبات شغالة» على تاب فاضي كذبة لو فيه طلبات في تاب تاني:
+        // صاحب المحل بيفتكر الطلب اختفى. بنقول الحقيقة ونوديه على التاب اللي
         // فيه شغل بضغطة.
         (() => {
           const others = (Object.keys(buckets) as (keyof typeof buckets)[])
@@ -370,7 +370,7 @@ export default function ShopOrders() {
       ) : null}
 
       {shown.map((row) => {
-        // عمر الأوردر باين على السطر: اللي مستني من ساعة مش زي اللي لسه واصل.
+        // عمر الطلب باين على السطر: اللي مستني من ساعة مش زي اللي لسه واصل.
         const placedAt = row.orders?.placed_at ?? null;
         const waitedMs = placedAt ? nowMs - new Date(placedAt).getTime() : 0;
         const stale = row.status === 'pending' && waitedMs > 30 * 60 * 1000;
@@ -389,7 +389,7 @@ export default function ShopOrders() {
                   ? t('shopBoardPending')
                   : row.status === 'accepted'
                     ? t('shopBoardAccepted')
-                    : // المندوب خد الأوردر: البلوك بيقول «اتاخد» مش «جاهز للاستلام».
+                    : // المندوب خد الطلب: البلوك بيقول «اتاخد» مش «جاهز للاستلام».
                       row.picked_up_at
                       ? t('pickedUp')
                       : shopStatus(row.status)
@@ -398,14 +398,14 @@ export default function ShopOrders() {
             />
           </View>
           <P muted>
-            {/* المحل مش محتاج يعرف إن الأوردر «اتأكد من المحلات»: هو عايز يعرف
-                الأوردر ده شايل كام محل وإمتى اتعمل. الحالة الداخلية كانت بتطبع
+            {/* المحل مش محتاج يعرف إن الطلب «اتأكد من المحلات»: هو عايز يعرف
+                الطلب ده شايل كام محل وإمتى اتعمل. الحالة الداخلية كانت بتطبع
                 هنا كأنها جملة مفيدة، وهي مش مفيدة لصاحب المحل. */}
             {dayTime(row.orders?.placed_at)} · {row.orders?.code ? orderCode(row.orders.code) : ''}
             {row.status === 'pending' && placedAt
               ? leftMs > 0
-                ? ` · العميل مستني — فاضل ${Math.max(1, leftMinutes)} دقيقة والأوردر هيتلغي`
-                : ' · الوقت خلص — الأوردر بيتلغي'
+                ? ` · العميل مستني — فاضل ${Math.max(1, leftMinutes)} دقيقة والطلب هيتلغي`
+                : ' · الوقت خلص — الطلب بيتلغي'
               : ''}
           </P>
           <Divider />
@@ -452,9 +452,9 @@ export default function ShopOrders() {
             )
           ) : null}
           {row.payment_method === 'wallet' && row.payment_status !== 'refunded' ? (
-            // الحجز المسبق: العميل بيدوس «أنا حوّلت» في صفحة الأوردر، والتحويل
+            // الحجز المسبق: العميل بيدوس «أنا حوّلت» في صفحة الطلب، والتحويل
             // بيتكتب في orders.transfer_state مش في order_shops.payment_status.
-            // من غير الفرع ده المطبخ ما كانش شايف تحويل مستني هنا، والأوردر
+            // من غير الفرع ده المطبخ ما كانش شايف تحويل مستني هنا، والطلب
             // كان بيتلغي بعد ساعة وهو مش عارف إن فيه حاجة مستنية منه.
             row.orders?.transfer_state === 'claimed' && orderLive(row) ? (
               <View style={{ gap: 8 }}>
@@ -518,7 +518,7 @@ export default function ShopOrders() {
 
           <Divider />
           {row.orders?.customer_id && meId && row.orders.customer_id === meId ? (
-            <Note tone="warn">ده أوردرك إنت كعميل. مفيش أزرار للمحل على أوردر إنت طالبه.</Note>
+            <Note tone="warn">ده طلبك إنت كعميل. مفيش أزرار للمحل على طلب إنت طالبه.</Note>
           ) : row.status === 'pending' ? (
             rejecting === row.id ? (
               <View style={{ gap: 10 }}>
@@ -551,7 +551,7 @@ export default function ShopOrders() {
               <View style={{ gap: 8 }}>
                 {stale ? (
                   <Note tone="warn">
-                    الأوردر ده مستني من فترة. مش هتقدر تجهزه؟ ارفضه بسبب، والعميل يشوف السبب ويطلب من مكان تاني.
+                    الطلب ده مستني من فترة. مش هتقدر تجهزه؟ ارفضه بسبب، والعميل يشوف السبب ويطلب من مكان تاني.
                   </Note>
                 ) : null}
                 {failed[row.id] ? (
@@ -660,10 +660,10 @@ export default function ShopOrders() {
                 {dayTime(row.orders?.placed_at)} · {egp(row.subtotal_cents)}
               </P>
               {row.reject_reason ? <P muted style={text}>{t('reasonPrefix', { text: row.reject_reason })}</P> : null}
-              {/* الأوردر اللي الساعة قفلته: المحل لازم يعرف إنه خسره لأنه مردش،
+              {/* الطلب اللي الساعة قفلته: المحل لازم يعرف إنه خسره لأنه مردش،
                   مش يشوف «اتلغى» وخلاص. النص بيمر على نفس فلتر الأسباب الآمنة. */}
               {!orderLive(row) && row.orders?.status !== 'delivered' ? (() => {
-                const why = cancelReasonArabic(row.orders?.cancel_reason, 'محدش من المندوبين خد الأوردر في الوقت.');
+                const why = cancelReasonArabic(row.orders?.cancel_reason, 'محدش من المندوبين خد الطلب في الوقت.');
                 return why ? <P muted style={text}>{why}</P> : null;
               })() : null}
               {row.orders?.status === 'delivered' && row.orders.customer_id && shop ? (

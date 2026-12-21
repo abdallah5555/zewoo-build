@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 import type { MyShopEntry, Product, Shop, Zone } from './shops';
 import type { SavedAddress } from './addresses';
 
-/** الأوردر الشغال: أقل حاجة الشاشة الرئيسية بتعرضها. */
+/** الطلب الشغال: أقل حاجة الشاشة الرئيسية بتعرضها. */
 export type LiveOrder = { id: string; code: string | null; status: string };
 
 /**

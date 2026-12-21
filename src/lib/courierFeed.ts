@@ -8,7 +8,7 @@ export type FeedBasket = {
   delivery_fee_cents: number;
   straight_km: number | string | null;
   km_from_courier?: number | string | null;
-  /** الأوردر بقى جاهز امتى — ده اللي `courier_basket_feed` بيرجّعه فعلاً. */
+  /** الطلب بقى جاهز امتى — ده اللي `courier_basket_feed` بيرجّعه فعلاً. */
   ready_at?: string | null;
   placed_at?: string | null;
 };

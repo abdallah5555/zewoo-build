@@ -55,8 +55,8 @@ export default function AdminOrders() {
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
         <View style={{ flex: 1 }}>
           <Field
-            label="دوّر بكود الأوردر أو اسم العميل أو رقمه"
-            placeholder="كود الأوردر أو اسم العميل أو رقم التليفون"
+            label="دوّر بكود الطلب أو اسم العميل أو رقمه"
+            placeholder="كود الطلب أو اسم العميل أو رقم التليفون"
             value={search}
             onChangeText={setSearch}
             returnKeyType="search"
@@ -81,7 +81,7 @@ export default function AdminOrders() {
         rows={rows}
         keyOf={(row) => row.id}
         onRowPress={(row) => router.push(`/admin/order/${row.id}` as never)}
-        empty={loading ? 'بتحممّل…' : 'مفيش أوردرات بالفلتر ده.'}
+        empty={loading ? 'بتحممّل…' : 'مفيش طلبات بالفلتر ده.'}
         footer={
           <Text style={{ fontSize: 11.5, fontWeight: '700', color: color.muted }}>
             {shown} صف · اضغط على أي صف تفتح تفاصيله

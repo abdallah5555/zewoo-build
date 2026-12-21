@@ -101,7 +101,7 @@ export default function ShopHoursScreen() {
       await saveShopHours(shopId, days);
       setHasHours(true);
       setOpenState(await shopOpenState(shopId).catch(() => null));
-      setNotice('المواعيد اتحفظت. بره المواعيد دي المحل ما بيستقبلش طلبات جديدة، والأوردرات اللي اتقبلت بتكمل عادي.');
+      setNotice('المواعيد اتحفظت. بره المواعيد دي المحل ما بيستقبلش طلبات جديدة، والطلبات اللي اتقبلت بتكمل عادي.');
     } catch (caught) {
       setError(readableDbError((caught as Error).message));
     } finally {
@@ -265,7 +265,7 @@ export default function ShopHoursScreen() {
       {hasHours ? <Btn label="امسح المواعيد (المحل يبقى مفتوح دايماً)" kind="secondary" full busy={busy} onPress={() => void clear()} /> : null}
 
       <P muted style={text}>
-        المواعيد بتوقف الطلبات الجديدة بس. أي أوردر اتقبل قبل كده بيكمل لحد باب العميل، ومحدش بيخسر حاجة.
+        المواعيد بتوقف الطلبات الجديدة بس. أي طلب اتقبل قبل كده بيكمل لحد باب العميل، ومحدش بيخسر حاجة.
       </P>
     </Screen>
   );

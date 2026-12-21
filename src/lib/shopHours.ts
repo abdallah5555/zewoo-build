@@ -4,7 +4,7 @@ import { supabase } from './supabase';
  * مواعيد عمل المحل. الجدول والمنطق على السيرفر من 0217:
  *   shop_hours(shop_id, weekday, is_closed, opens_at, closes_at)
  *   _shop_open_now()  — هل المحل جوه مواعيده دلوقتي (بتوقيت القاهرة)
- *   order_shops_hours_guard — بيرفض الأوردرات الجديدة بره المواعيد
+ *   order_shops_hours_guard — بيرفض الطلبات الجديدة بره المواعيد
  *
  * قاعدة مهمة: **مفيش صفوف = المحل مفتوح دايماً**. عشان كده «مسح المواعيد»
  * عملية صحيحة ومقصودة، مش حالة ناقصة.
@@ -118,7 +118,7 @@ export async function clearShopHours(shopId: string): Promise<void> {
  * ليه: قبل كده `data === true` كانت بتحوّل أي رد مش `true` (بما فيه `null`)
  * لـ«مقفول». يعني عطل واحد في الدالة كان بيقفل كل المحلات في التطبيق في نفس
  * اللحظة، والعميل يشوف «مقفول دلوقتي» على محل شغال. «مش عارف» تفضل «مش عارف»،
- * والسيرفر لسه بيرفض الأوردر بـ`SHOP_CLOSED_NOW` لما يعرف فعلًا إنه مقفول.
+ * والسيرفر لسه بيرفض الطلب بـ`SHOP_CLOSED_NOW` لما يعرف فعلًا إنه مقفول.
  */
 export async function shopOpenNow(shopId: string): Promise<boolean | null> {
   const { data, error } = await supabase.rpc('shop_open_now', { p_shop_id: shopId });

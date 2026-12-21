@@ -11,7 +11,7 @@ import { distributorAddAssistant, distributorMyPanel, distributorRemoveAssistant
 
 /** نفس ترتيب الصلاحيات في الإضافة والتعديل، عشان الاتنين ما يختلفوش. */
 const FLAG_BUTTONS = [
-  ['orders', 'الأوردرات'],
+  ['orders', 'الطلبات'],
   ['shops', 'المحلات'],
   ['approveShops', 'موافقة المحلات'],
   ['couriers', 'المندوبين'],
@@ -21,8 +21,8 @@ const FLAG_BUTTONS = [
 type Flags = { orders: boolean; shops: boolean; approveShops: boolean; couriers: boolean; money: boolean };
 
 /**
- * لوحة الموزّع: ناسه بالاسم، وأوردراتهم، ومستحقه من نصيبنا — مش من إجمالي
- * الأوردر. الأرقام كلها من `distributor_my_panel`، والشاشة مش بتحسب حاجة بنفسها.
+ * لوحة الموزّع: ناسه بالاسم، وطلباتهم، ومستحقه من نصيبنا — مش من إجمالي
+ * الطلب. الأرقام كلها من `distributor_my_panel`، والشاشة مش بتحسب حاجة بنفسها.
  */
 export default function DistributorPanelScreen() {
   const [panel, setPanel] = useState<DistributorPanel | null>(null);
@@ -217,7 +217,7 @@ export default function DistributorPanelScreen() {
           <H2>فلوسك</H2>
           <Card>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ fontSize: 13, fontWeight: '700', color: color.muted }}>نصيبنا من أوردرات ناسك</Text>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: color.muted }}>نصيبنا من طلبات ناسك</Text>
               <Text style={{ fontSize: 14, fontWeight: '800', color: color.ink }}>{egp(earnings?.platform_share_cents ?? 0)}</Text>
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -233,7 +233,7 @@ export default function DistributorPanelScreen() {
               <Text style={{ fontSize: 15, fontWeight: '800', color: color.ink }}>{egp(earnings?.due_cents ?? 0)}</Text>
             </View>
             <Text style={{ fontSize: 11.5, fontWeight: '600', color: color.faint, lineHeight: 19 }}>
-              نصيبك بيتحسب من نصيبنا على الأوردر (١٠٪ من المشوار + ١٠٪ من أكل البيتي)، مش من إجمالي الأوردر.
+              نصيبك بيتحسب من نصيبنا على الطلب (١٠٪ من المشوار + ١٠٪ من أكل البيتي)، مش من إجمالي الطلب.
               {earnings?.payable ? '' : ' قبل ١ مارس نصيبنا صفر، فمستحقك صفر وده طبيعي.'}
             </Text>
           </Card>
@@ -249,7 +249,7 @@ export default function DistributorPanelScreen() {
               <Text style={{ fontSize: 13, fontWeight: '800', color: color.ink }}>{panel.orders.cancelled}</Text>
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ fontSize: 12.5, fontWeight: '700', color: color.muted }}>قيمة الأوردرات</Text>
+              <Text style={{ fontSize: 12.5, fontWeight: '700', color: color.muted }}>قيمة الطلبات</Text>
               <Text style={{ fontSize: 13, fontWeight: '800', color: color.ink }}>{egp(panel.orders.gmv_cents)}</Text>
             </View>
             {panel.people.length === 0 ? (
@@ -294,7 +294,7 @@ export default function DistributorPanelScreen() {
                           </Text>
                           <Text style={{ fontSize: 11.5, fontWeight: '600', color: color.muted }}>
                             {[
-                              member.can_view_orders ? 'أوردرات' : null,
+                              member.can_view_orders ? 'طلبات' : null,
                               member.can_view_shops ? 'محلات' : null,
                               member.can_approve_shops ? 'موافقة محلات' : null,
                               member.can_view_couriers ? 'مندوبين' : null,

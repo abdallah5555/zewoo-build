@@ -215,21 +215,21 @@ const AR: Record<string, string> = {
   BAD_PERIOD: 'المدة مش صح.',
   BAD_PROOF_PATH: 'الصورة ما اترفعتش. جرّب تاني.',
   CANNOT_ADD_SELF: 'مش ممكن تضيف نفسك.',
-  CANNOT_TAKE_YOUR_OWN_ORDER: 'مش ممكن تاخد أوردرك إنت.',
-  SHOP_HEALTH_CERTIFICATE_MISSING: 'المطبخ ده مش بياخد أوردرات جديدة دلوقتي، جرّب مطبخ تاني.',
+  CANNOT_TAKE_YOUR_OWN_ORDER: 'مش ممكن تاخد طلبك إنت.',
+  SHOP_HEALTH_CERTIFICATE_MISSING: 'المطبخ ده مش بياخد طلبات جديدة دلوقتي، جرّب مطبخ تاني.',
   CAPACITY_EXCEEDED: 'شايل أكتر من طاقتك. خلّص واحد الأول.',
   CASH_LIMIT_REACHED: 'معاك كاش كتير. سلّم جزء قبل ما تاخد تاني.',
   CONVERSATION_NOT_FOUND: 'المحادثة دي مبقاش موجودة.',
   COURIER_SENDS_TEXT_ONLY: 'المندوب يقدر يبعت كلام بس هنا.',
   CUSTOMER_NOT_FOUND: 'حساب العميل مش موجود.',
-  DELIVERY_FEE_NOT_RECORDED: 'سجّل أجرة التوصيل قبل ما تقفل الأوردر.',
+  DELIVERY_FEE_NOT_RECORDED: 'سجّل أجرة التوصيل قبل ما تقفل الطلب.',
   DESCRIPTION_TOO_LONG: 'الوصف طويل أوي.',
   DOCUMENTS_STILL_THERE: 'فيه مستندات لسه محتاجة مراجعة.',
   DOCUMENT_NOT_FOUND: 'المستند ده مش موجود.',
   EMPTY_CART: 'السلة فاضية.',
   MATCH_NOT_CONFIRMED: 'المطابقة لسه ما اتأكدتش.',
   MESSAGE_NOT_FOUND: 'الرسالة دي مبقاش موجودة.',
-  NOT_A_PARCEL: 'الأوردر ده مش طرد.',
+  NOT_A_PARCEL: 'الطلب ده مش طرد.',
   NOT_FOUND: 'ده مش موجود.',
   NOT_IN_FLEET: 'المندوب ده مش في الأسطول.',
   NOT_OPS: 'ده لفريق التشغيل بس.',
@@ -245,8 +245,8 @@ const AR: Record<string, string> = {
   NO_SUCH_ACCOUNT: 'الحساب ده مش موجود.',
   NUMBER_CONFIRMED_IS_NOT_YOURS_TO_SET: 'ده مش من حقك تغيّره.',
   OPS_ONLY: 'ده لفريق التشغيل بس.',
-  ORDER_ALREADY_TAKEN: 'مندوب تاني خد الأوردر ده قبلك.',
-  ORDER_NOT_WAITING: 'الأوردر ده مبقاش مستني مندوب.',
+  ORDER_ALREADY_TAKEN: 'مندوب تاني خد الطلب ده قبلك.',
+  ORDER_NOT_WAITING: 'الطلب ده مبقاش مستني مندوب.',
   PASSWORD_TOO_SHORT: 'كلمة السر قصيرة أوي.',
   PHONE_NOT_REGISTERED: 'الرقم ده مش عليه حساب.',
   PHOTO_REQUIRED: 'صوّر الطرد الأول.',
@@ -261,14 +261,14 @@ const AR: Record<string, string> = {
   SHOP_SENDS_TEXT_ONLY: 'المحل يقدر يبعت كلام بس هنا.',
   STOP_NOT_PICKED_UP: 'استلم من المحل قبل الخطوة دي.',
   NOT_AUTHENTICATED: 'سجّل الدخول الأول.',
-  COURIER_HAS_LIVE_ORDER: 'معاك أوردر لسه ما خلصش، سلّمه الأول.',
-  SHOP_HAS_LIVE_ORDER: 'فيه أوردر شغال على المحل، ما ينفعش تقفل دلوقتي.',
-  ORDER_NOT_AVAILABLE_ANYMORE: 'الأوردر اتاخد خلاص.',
+  COURIER_HAS_LIVE_ORDER: 'معاك طلب لسه ما خلصش، سلّمه الأول.',
+  SHOP_HAS_LIVE_ORDER: 'فيه طلب شغال على المحل، ما ينفعش تقفل دلوقتي.',
+  ORDER_NOT_AVAILABLE_ANYMORE: 'الطلب اتاخد خلاص.',
   NOT_ALLOWED: 'الحساب ده مش مسموح له بالخطوة دي.',
   NOT_ENOUGH_STOCK: 'العدد اللي في المخزن مش كفاية للبيعة دي.',
-  ONLY_CUSTOMERS_CAN_ORDER: 'حسابات العملاء بس اللي تعمل أوردرات.',
+  ONLY_CUSTOMERS_CAN_ORDER: 'حسابات العملاء بس اللي تعمل طلبات.',
   CANNOT_ORDER_FROM_OWN_SHOP: 'مش هينفع تطلب من محلك.',
-  CANNOT_ACT_ON_OWN_ORDER: 'ده أوردرك انت، مينفعش تتعامل معاه من جانب المحل.',
+  CANNOT_ACT_ON_OWN_ORDER: 'ده طلبك انت، مينفعش تتعامل معاه من جانب المحل.',
   ONLY_SHOPS_CAN_OPEN: 'حسابات المحلات بس اللي تفتح محل.',
   ALREADY_HAS_SHOP: 'الحساب ده عنده محل بالفعل.',
   ALREADY_MEMBER: 'الشخص ده شغال في المحل بالفعل.',
@@ -297,13 +297,13 @@ const AR: Record<string, string> = {
   BAD_PAYMENT_MODE: 'اختار كاش أو تحويل محفظة.',
   REASON_REQUIRED: 'اكتب السبب الأول.',
   ALREADY_PICKED_UP: 'المندوب استلم ده خلاص.',
-  ALREADY_PICKED_UP_CANNOT_CANCEL: 'المندوب استلم الأوردر، فمش ممكن يتلغي بعد كده.',
-  // الأوردر خلص وأجر المندوب اتسجل واتصرف: مش بنشيل محل من أوردر مقفول فلوسه
+  ALREADY_PICKED_UP_CANNOT_CANCEL: 'المندوب استلم الطلب، فمش ممكن يتلغي بعد كده.',
+  // الطلب خلص وأجر المندوب اتسجل واتصرف: مش بنشيل محل من طلب مقفول فلوسه
   // اتحركت. الزرار بيفضل يرفض، والرسالة بتقول للمحل يكلّم مين.
   DELIVERY_FEE_LOCKED:
-    `الأوردر ده خلص وأجر المندوب اتصرف عليه، فمش بنقدر نشيل منه محل من هنا. كلّمنا على ${SUPPORT_NUMBER} وإحنا نظبطها.`,
-  ORDER_SHOP_NOT_FOUND: 'الجزء ده من الأوردر مبقاش موجود.',
-  ORDER_NOT_FOUND: 'الأوردر ده مبقاش موجود.',
+    `الطلب ده خلص وأجر المندوب اتصرف عليه، فمش بنقدر نشيل منه محل من هنا. كلّمنا على ${SUPPORT_NUMBER} وإحنا نظبطها.`,
+  ORDER_SHOP_NOT_FOUND: 'الجزء ده من الطلب مبقاش موجود.',
+  ORDER_NOT_FOUND: 'الطلب ده مبقاش موجود.',
   PROFILE_EXISTS: 'الحساب ده عنده بروفايل بالفعل.',
   NOT_A_COURIER: 'الحساب ده مش مندوب.',
   COURIER_NOT_FOUND: 'بروفايل المندوب لسه مش جاهز. افتح الشاشة تاني.',
@@ -319,21 +319,21 @@ const AR: Record<string, string> = {
   WRONG_DELIVERY_CODE: 'الكود مش مطابق. اسأل العميل تاني.',
   PAYMENT_NOT_CLOSED: 'لسه ما سجلتش فلوس المحل اللي شايلها. دوس «حصّلت … للمحل ده» تحت الأول، وبعدها سلّم العميل.',
   NOTE_REQUIRED: 'اكتب اللي حصل الأول.',
-  ORDER_STILL_LIVE: 'الأوردر لسه في الطريق. خلّصه أو الغيه الأول — صف الكاش ما يتقفلش قبل الأوردر.',
-  HELP_REASON_REQUIRED: 'اكتب الأول الأوردر محتاج تدخّل ليه.',
+  ORDER_STILL_LIVE: 'الطلب لسه في الطريق. خلّصه أو الغيه الأول — صف الكاش ما يتقفلش قبل الطلب.',
+  HELP_REASON_REQUIRED: 'اكتب الأول الطلب محتاج تدخّل ليه.',
   OFFER_EXPIRED: 'العرض ده انتهى. نزّل القايمة تاني.',
   ALREADY_CONFIRMED: 'ده اتأكد خلاص.',
   PAYMENT_NOT_CONFIRMED:
     'التحويل لسه ما اتأكدش. الأكل ما يبدأش غير لما تدوس «أكدت الاستلام».',
-  SHOP_NOT_ACCEPTED_YET: 'المطبخ لسه ما قبلش الأوردر. استنى القبول، وبعدها حوّل.',
-  NOT_A_BOOKING: 'الأوردر ده مش حجز — مفيش ميعاد متحدد.',
+  SHOP_NOT_ACCEPTED_YET: 'المطبخ لسه ما قبلش الطلب. استنى القبول، وبعدها حوّل.',
+  NOT_A_BOOKING: 'الطلب ده مش حجز — مفيش ميعاد متحدد.',
   SLOT_FULL: 'الوقت ده اتملى. اختار وقت تاني.',
   SLOT_CLOSED: 'الوقت ده مقفول.',
   SLOT_IN_THE_PAST: 'الوقت ده عدّى. اختار وقت جاي.',
   SLOT_NOT_FOUND: 'الوقت ده مبقاش موجود.',
-  ORDER_TOO_LATE_TO_BOOK: 'الأوردر مشي بعيد عن إنك تحجز له ميعاد.',
-  NO_SHOP_ON_ORDER: 'الأوردر ده مبقاش فيه محل.',
-  NOTHING_TO_CONFIRM: 'مفيش تحويل مستني تأكيد على الأوردر ده.',
+  ORDER_TOO_LATE_TO_BOOK: 'الطلب مشي بعيد عن إنك تحجز له ميعاد.',
+  NO_SHOP_ON_ORDER: 'الطلب ده مبقاش فيه محل.',
+  NOTHING_TO_CONFIRM: 'مفيش تحويل مستني تأكيد على الطلب ده.',
   REFERENCE_REQUIRED: 'اكتب رقم عملية التحويل الأول.',
   BAD_REFERENCE: 'رقم العملية ده مش صح.',
   NOT_A_TRANSFER_SHOP: 'المحل ده كاش مش تحويل.',
@@ -344,13 +344,13 @@ const AR: Record<string, string> = {
   COURIER_NOT_APPROVED: 'حساب المندوب لسه مااتوافقش عليه.',
   COURIER_NOT_ASSIGNED: 'إنت مش المندوب بتاع الباسكت ده.',
   COURIER_REQUIRED: 'اختار مندوب الأول.',
-  DELIVERY_FEE_ALREADY_COLLECTED: 'خدت فلوس التوصيل على الأوردر ده خلاص.',
-  CASH_ALREADY_COLLECTED: 'الكاش اتقبض على الأوردر ده خلاص.',
+  DELIVERY_FEE_ALREADY_COLLECTED: 'خدت فلوس التوصيل على الطلب ده خلاص.',
+  CASH_ALREADY_COLLECTED: 'الكاش اتقبض على الطلب ده خلاص.',
   OPEN_CASH: 'اقفل الكاش المفتوح قبل ما تنزل أوفلاين.',
-  LIVE_ORDER: 'الأوردر ده لسه شغال.',
-  SHOP_HAS_LIVE_ORDERS: 'المحل ده لسه عنده أوردرات شغالة.',
+  LIVE_ORDER: 'الطلب ده لسه شغال.',
+  SHOP_HAS_LIVE_ORDERS: 'المحل ده لسه عنده طلبات شغالة.',
   NOT_YOUR_OFFER: 'العرض ده مش بتاعك.',
-  NOT_YOUR_ORDER: 'الأوردر ده مش بتاعك.',
+  NOT_YOUR_ORDER: 'الطلب ده مش بتاعك.',
   NOT_YOUR_MESSAGE: 'تقدر تمسح رسايلك إنت بس.',
   OFFER_NOT_FOUND: 'العرض ده مبقاش موجود. نزّل القايمة تاني.',
   NO_ACCEPTED_OFFER: 'خد الباسكت الأول.',
@@ -402,8 +402,8 @@ export function isDroppedConnection(raw: string | null | undefined): boolean {
 
 /**
  * الرفض المقصود مش عطل — لكن القائمة دي **أسماء محددة**، مش قاعدة عن الرسائل.
- * جملة عربية مفهومة معناها إن التطبيق ردّ بلطف، مش إن اللي حصل كان صح: «الأوردر
- * مش موجود» جملة مفهومة، ولو عميل داس أوردر المفروض موجود تبقى عطل كبير في
+ * جملة عربية مفهومة معناها إن التطبيق ردّ بلطف، مش إن اللي حصل كان صح: «الطلب
+ * مش موجود» جملة مفهومة، ولو عميل داس طلب المفروض موجود تبقى عطل كبير في
  * وش كلام مؤدب. عشان كده اللي يستثنى هو الأدوار والصلاحيات وبس: حساب مش مندوب
  * فتح شاشة المندوب، أو مندوب حاول ياخد سلة مش بتاعته. أي حاجة تانية — حتى لو
  * عندها جملة — بتفضل تتبعت كخطأ.
@@ -418,7 +418,7 @@ const REFUSALS = new Set<string>([
   'FORBIDDEN',
   'NOT_ALLOWED',
   // حد طبيعي مش عيب: المندوب وصل لآخر سلة مسموح له بيها، ومندوب تاني سبقه
-  // على نفس الأوردر. الاتنين كانوا بيوصلوا كتنبيه خطأ في جدول الأخطاء.
+  // على نفس الطلب. الاتنين كانوا بيوصلوا كتنبيه خطأ في جدول الأخطاء.
   'HOLDING_LIMIT_REACHED',
   // سقوف مقصودة: السعة، السلات المتعددة، وكاش المندوب. رفض مفهوم ومكتوب
   // بالنص والرقم، مش عطل في التطبيق، فمش مكانه جدول الأخطاء.
@@ -453,36 +453,36 @@ export function isKnownRefusal(raw: string | null | undefined): boolean {
 export function claimRefusalArabic(raw: string | null | undefined): string {
   const head = (raw ?? '').trim().split(/\s+/)[0] ?? '';
   if (head.startsWith('ORDER_NOT_OPEN')) {
-    return say('This order is not open for pickup now.', 'الأوردر مش مفتوح للاستلام دلوقتي');
+    return say('This order is not open for pickup now.', 'الطلب مش مفتوح للاستلام دلوقتي');
   }
   switch (head) {
     case 'NEARER_COURIER_EXISTS':
-      return say('A courier closer to the shop took it first. Try another order.', 'فيه مندوب أقرب للمحل منك، جرّب أوردر تاني');
+      return say('A courier closer to the shop took it first. Try another order.', 'فيه مندوب أقرب للمحل منك، جرّب طلب تاني');
     case 'HOLDING_LIMIT_REACHED': {
-      // «معاك ٢ مستنيين استلام» أوضح من «معاك أوردرات كتير» — الرقم بيقول
+      // «معاك ٢ مستنيين استلام» أوضح من «معاك طلبات كتير» — الرقم بيقول
       // للمندوب هو واقف فين بالظبط بدل ما يفتكر إن التطبيق باظ.
       const n = /holding=(\d+)/.exec(raw ?? '')?.[1];
       return n
         ? say(`You already have ${n} ready for pickup. Finish one first.`, `معاك ${n} مستنيين استلام، خلّص واحد الأول`)
-        : say('You already have orders waiting for pickup. Finish one first.', 'معاك أوردرات مستنية استلام، خلّص واحد الأول');
+        : say('You already have orders waiting for pickup. Finish one first.', 'معاك طلبات مستنية استلام، خلّص واحد الأول');
     }
     case 'CAPACITY_EXCEEDED':
     case 'BASKET_LIMIT_REACHED':
-      return say('You are carrying enough already. Finish one first.', 'معاك أوردرات كتير دلوقتي، خلّص واحد الأول');
+      return say('You are carrying enough already. Finish one first.', 'معاك طلبات كتير دلوقتي، خلّص واحد الأول');
     case 'CASH_LIMIT_REACHED':
       return say('You are holding too much cash. Hand some over first.', 'معاك كاش كتير في إيدك، سلّم جزء الأول');
     case 'TOO_FAR':
-      return say('This order is too far from you.', 'الأوردر بعيد عنك');
+      return say('This order is too far from you.', 'الطلب بعيد عنك');
     case 'OPPOSITE_DIRECTION':
-      return say('This order is the opposite way from where you are heading.', 'الأوردر ده في اتجاه عكس اللي إنت ماشي فيه');
+      return say('This order is the opposite way from where you are heading.', 'الطلب ده في اتجاه عكس اللي إنت ماشي فيه');
     case 'ORDER_ALREADY_TAKEN':
-      return say('Another courier took this one.', 'مندوب تاني خد الأوردر ده');
+      return say('Another courier took this one.', 'مندوب تاني خد الطلب ده');
     case 'ORDER_NOT_READY_YET':
-      return say('The shop has not finished it yet.', 'المحل لسه ما خلّصش الأوردر');
+      return say('The shop has not finished it yet.', 'المحل لسه ما خلّصش الطلب');
     case 'ALREADY_REJECTED_BY_YOU':
-      return say('You already turned this one down.', 'إنت رفضت الأوردر ده قبل كده');
+      return say('You already turned this one down.', 'إنت رفضت الطلب ده قبل كده');
     case 'CANNOT_TAKE_YOUR_OWN_ORDER':
-      return say('This is your own order.', 'ده أوردر بتاعك إنت');
+      return say('This is your own order.', 'ده طلب بتاعك إنت');
     case 'COURIER_NOT_APPROVED':
       return say('Your account is not approved yet.', 'حسابك لسه ما اتوافقش عليه');
     default:
@@ -501,7 +501,7 @@ export function readableDbError(raw: string | null | undefined): string {
   if (key === 'DELIVERY_FEE_NOT_RECORDED') {
     return say(
       'Record your delivery fee first, then the order can close.',
-      'سجّل أجرة التوصيل الأول، وبعدها الأوردر يقفل.',
+      'سجّل أجرة التوصيل الأول، وبعدها الطلب يقفل.',
     );
   }
   // بيانات الموتوسيكل: السيرفر بيرفض الحفظ كله لو النوع ناقص، فالرسالة
@@ -541,22 +541,22 @@ export function readableDbError(raw: string | null | undefined): string {
       'النت قطع، واللي عملته لسه ما وصلش. جرّب تاني، ومفيش حاجة اتكررت.',
     );
   }
-  // المحل اللي لسه في المراجعة ما يقدرش يستقبل أوردر، والرسالة بتقول اسمه.
-  // الأوردر اتقفل خلاص: بنقول اسم الحالة بالعربي بدل الكود.
+  // المحل اللي لسه في المراجعة ما يقدرش يستقبل طلب، والرسالة بتقول اسمه.
+  // الطلب اتقفل خلاص: بنقول اسم الحالة بالعربي بدل الكود.
   if (key.startsWith('ORDER_CLOSED')) {
     const state = key.slice('ORDER_CLOSED'.length).replace(/^[:_\s]+/, '').trim();
     const arState =
       state === 'delivered' ? 'اتسلّم' : state === 'cancelled' ? 'اتلغى' : state === 'closed' ? 'اتقفل' : state;
     return say(
       `This order is already closed${state ? ` (${state})` : ''}.`,
-      `الأوردر ده اتقفل خلاص${arState ? ` (${arState})` : ''}.`,
+      `الطلب ده اتقفل خلاص${arState ? ` (${arState})` : ''}.`,
     );
   }
   if (key.startsWith('SHOP_NOT_APPROVED')) {
     const name = key.slice('SHOP_NOT_APPROVED'.length).replace(/^[:_\s]+/, '').trim();
     return say(
       `${name || 'That shop'} is still under review and cannot take orders yet.`,
-      `${name || 'المحل ده'} لسه تحت المراجعة ومش بياخد أوردرات دلوقتي.`,
+      `${name || 'المحل ده'} لسه تحت المراجعة ومش بياخد طلبات دلوقتي.`,
     );
   }
   // قراره: «تأكيد الرقم قبل ميقدر يشتغل». الفتح هو اللي بيتقفل، والموافقة تفضل
@@ -570,7 +570,7 @@ export function readableDbError(raw: string | null | undefined): string {
   if (key === 'CANNOT_TAKE_YOUR_OWN_ORDER') {
     return say(
       'That is your own order, so you cannot deliver it.',
-      'الأوردر ده إنت اللي طالبه، فمش ممكن توصّله بنفسك.',
+      'الطلب ده إنت اللي طالبه، فمش ممكن توصّله بنفسك.',
     );
   }
   if (key.includes('foreign key') || key.startsWith('23503')) {
@@ -597,12 +597,12 @@ export function readableDbError(raw: string | null | undefined): string {
     if (holding) {
       return say(
         `You already have ${holding} orders waiting for you to pick up. Hand one over first.`,
-        `معاك ${holding} أوردر مستنيين تستلمهم من المحل. سلّم واحد الأول.`,
+        `معاك ${holding} طلب مستنيين تستلمهم من المحل. سلّم واحد الأول.`,
       );
     }
     return say(
       'You already have two orders waiting to be picked up. Hand one over first.',
-      'معاك أوردرين مستنيين تستلمهم من المحل. سلّم واحد الأول.',
+      'معاك طلبين مستنيين تستلمهم من المحل. سلّم واحد الأول.',
     );
   }
   if (key.startsWith('CASH_LIMIT_REACHED')) {
@@ -649,40 +649,40 @@ export function readableDbError(raw: string | null | undefined): string {
     return say(`That step is not possible from "${from}".`, `الخطوة دي مش ممكنة من "${from}".`);
   }
   if (key.startsWith('ORDER_TOO_LATE_')) {
-    return say('Too late to change this order.', 'فات وقت تعديل الأوردر ده.');
+    return say('Too late to change this order.', 'فات وقت تعديل الطلب ده.');
   }
   // أوامر الحماية الجديدة: كل واحد لازم يقرأ جملة عربي، مش كود.
-  // 0385: القاعدة بقت تمنع نفس المحاولة بس (دوسة مزدوجة)، مش أوردر تاني.
-  // الجملة ما تدّعيش إن الأوردر اتسجل، لأن النداء اللي من غير توكن بيترفض
+  // 0385: القاعدة بقت تمنع نفس المحاولة بس (دوسة مزدوجة)، مش طلب تاني.
+  // الجملة ما تدّعيش إن الطلب اتسجل، لأن النداء اللي من غير توكن بيترفض
   // قبل التسجيل.
   if (key === 'ORDER_ALREADY_PLACED') {
     return say('Hold on a moment before ordering again.', 'استنى لحظة صغيرة قبل ما تطلب تاني.');
   }
-  // «الأقرب أولًا» (0291): مش خطأ، الأوردر لسه موجود ومحدش خده.
+  // «الأقرب أولًا» (0291): مش خطأ، الطلب لسه موجود ومحدش خده.
   if (key === 'NEARER_COURIER_EXISTS') {
     return say(
       'A closer courier is being offered this order. Try again in a moment.',
-      'فيه مندوب أقرب للأوردر ده، جرّب تاني بعد لحظة.',
+      'فيه مندوب أقرب للطلب ده، جرّب تاني بعد لحظة.',
     );
   }
   if (key === 'ORDER_RATE_LIMITED') {
     return say('You have placed a lot of orders in a short time. Give it a few minutes.',
-               'عندك أوردرات كتير في وقت قصير. استنى شوية وجرب تاني.');
+               'عندك طلبات كتير في وقت قصير. استنى شوية وجرب تاني.');
   }
   if (key === 'CLIENT_TOKEN_REQUIRED') {
-    return say('We could not send this order.', 'مقدرناش نبعت الأوردر. جرب تاني.');
+    return say('We could not send this order.', 'مقدرناش نبعت الطلب. جرب تاني.');
   }
   if (key.startsWith('ORDER_ALREADY_')) {
     return say('That already happened.', 'ده حصل خلاص.');
   }
   if (key.startsWith('ORDER_CLOSED_')) {
-    return say('This order is closed.', 'الأوردر ده مقفول.');
+    return say('This order is closed.', 'الطلب ده مقفول.');
   }
   if (key.startsWith('ORDER_NOT_OPEN_')) {
-    return say('This order is not open any more.', 'الأوردر ده مبقاش مفتوح.');
+    return say('This order is not open any more.', 'الطلب ده مبقاش مفتوح.');
   }
   if (key.startsWith('ORDER_NOT_READY_')) {
-    return say('This order is not ready yet.', 'الأوردر ده لسه مش جاهز.');
+    return say('This order is not ready yet.', 'الطلب ده لسه مش جاهز.');
   }
   if (key.startsWith('PAYMENT_ALREADY_')) {
     return say('That payment was already recorded.', 'الدفعة دي متسجلة خلاص.');

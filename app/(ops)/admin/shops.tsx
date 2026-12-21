@@ -97,7 +97,7 @@ export default function AdminShops() {
           { key: 'cat', label: 'النوع', width: 130, render: (row) => <Cell>{(SHOP_CATEGORIES.find((c) => c.id === row.category)?.ar ?? row.category) || ''}</Cell> },
           { key: 'review', label: 'الاعتماد', width: 140, render: (row) => <Badge label={REVIEW[row.review_status]?.label ?? row.review_status} tone={REVIEW[row.review_status]?.tone ?? 'warn'} /> },
           { key: 'open', label: 'الحالة', width: 110, render: (row) => <Badge label={row.is_open ? 'فاتح' : 'مقفول'} tone={row.is_open ? 'ok' : 'chip'} /> },
-          { key: 'orders', label: 'أوردرات', width: 90, align: 'end', render: (row) => <Cell ltr>{String(row.orders_count)}</Cell> },
+          { key: 'orders', label: 'طلبات', width: 90, align: 'end', render: (row) => <Cell ltr>{String(row.orders_count)}</Cell> },
           { key: 'products', label: 'حاجات', width: 80, align: 'end', render: (row) => <Cell ltr>{String(row.products_count)}</Cell> },
           { key: 'rating', label: 'التقييم', width: 100, align: 'end', render: (row) => <Cell ltr>{row.rating_count ? `${row.rating_avg.toFixed(1)} (${row.rating_count})` : '—'}</Cell> },
           {

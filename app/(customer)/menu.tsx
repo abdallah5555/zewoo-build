@@ -87,7 +87,7 @@ export default function Menu() {
 
       <SectionTitle>حسابك</SectionTitle>
       <Card>
-        <ListRow icon="orders" title="أوردراتي" subtitle="كل أوردر عملته وحالته" onPress={() => router.push('/my-orders' as never)} />
+        <ListRow icon="orders" title="طلباتي" subtitle="كل طلب عملته وحالته" onPress={() => router.push('/my-orders' as never)} />
         <ListRow icon="basket" title="السلة" subtitle="اللي مستني تأكيده" onPress={() => router.push('/basket' as never)} />
         <ListRow icon="user" title="حسابي" subtitle="العنوان، الرقم، والإعدادات" onPress={() => router.push('/profile' as never)} />
       </Card>

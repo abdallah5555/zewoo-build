@@ -11,10 +11,10 @@ export type OpsReady = {
   dropoff_address: string;
   /** اسم المنطقة من جدول zones، مش مستخرج من نص العنوان. */
   dropoff_zone?: string | null;
-  /** لينك خريطة من إحداثيات الأوردر، لما السيرفر يبعته. */
+  /** لينك خريطة من إحداثيات الطلب، لما السيرفر يبعته. */
   dropoff_map_url?: string | null;
   needs_help: boolean;
-  /** أوردر تجريبي: بيتخفي من اللوحة افتراضيًا. */
+  /** طلب تجريبي: بيتخفي من اللوحة افتراضيًا. */
   is_test?: boolean;
   waiting_minutes: number;
 };
@@ -30,7 +30,7 @@ export type OpsRoad = {
   dropoff_map_url?: string | null;
   courier_name: string | null;
   needs_help: boolean;
-  /** أوردر تجريبي: بيتخفي من اللوحة افتراضيًا. */
+  /** طلب تجريبي: بيتخفي من اللوحة افتراضيًا. */
   is_test?: boolean;
 };
 
@@ -79,7 +79,7 @@ export type OpsBoard = {
 };
 
 /**
- * الأوردرات اللي لسه مستنية المحلات (placed/confirmed). اللوحة بتعدّها بس مش
+ * الطلبات اللي لسه مستنية المحلات (placed/confirmed). اللوحة بتعدّها بس مش
  * بتعرضها، فمندوب اتأخر في الاستلام أو محل ما ردّش بيبقوا غير مرئيين للأوبس.
  */
 export async function opsWaitingOnShops(): Promise<
@@ -328,7 +328,7 @@ export async function opsResolveResets(phone: string): Promise<void> {
 }
 
 /**
- * «محتاج تسوية»: أوردرات اتلغت وفيها فلوس لسه مفتوحة في cash_ledger.
+ * «محتاج تسوية»: طلبات اتلغت وفيها فلوس لسه مفتوحة في cash_ledger.
  * قراية بس — مفيش أي دالة هنا بتغيّر حالة ولا بتحرّك فلوس. القرار قراره.
  */
 export type NeedsSettlement = {
@@ -430,10 +430,10 @@ export async function opsOpenLedgerRows(limit = 100): Promise<OpenLedgerRow[]> {
 }
 
 /**
- * أسباب علامة «محتاج تدخّل» للأوردرات الحية. قراية بس.
+ * أسباب علامة «محتاج تدخّل» للطلبات الحية. قراية بس.
  *
- * السبب مكتوب على الأوردر وقت ما اترفعت العلامة (عميل مش بيرد، مندوب مش قادر
- * يوصل…)، واللوحة كانت بتعرض الأوردر من غير السبب، فاللي بيتصل بالمحل ما
+ * السبب مكتوب على الطلب وقت ما اترفعت العلامة (عميل مش بيرد، مندوب مش قادر
+ * يوصل…)، واللوحة كانت بتعرض الطلب من غير السبب، فاللي بيتصل بالمحل ما
  * يعرفش يقول إيه. فشل النداء ما بيوقفش اللوحة — بيرجع فاضي.
  */
 export async function opsHelpReasons(): Promise<Record<string, string>> {
@@ -465,7 +465,7 @@ export async function opsSettleLedgerRow(id: string, note: string, how: SettleHo
   if (error) throw new Error(error.message);
 }
 
-/** فلوس أوردر «مش قادر أوصل» — الأرقام اللي قرار الأوبس بيتكتب بيها. */
+/** فلوس طلب «مش قادر أوصل» — الأرقام اللي قرار الأوبس بيتكتب بيها. */
 export type OrderCash = {
   shop_return_cents: number;
   customer_refund_cents: number;

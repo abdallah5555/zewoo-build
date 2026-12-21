@@ -70,7 +70,7 @@ export default function OrderDetail() {
   const [code, setCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  // آخر مرة عرفنا فيها حاجة عن الأوردر. الحالة اللي تحت مش «دلوقتي» غير لما
+  // آخر مرة عرفنا فيها حاجة عن الطلب. الحالة اللي تحت مش «دلوقتي» غير لما
   // القراءة تنجح: لو النت قطع بنقول إن ده آخر اللي عرفناه، بدل ما الشاشة تفضل
   // بتقول «بندوّر على مندوب» كأنه لسه بيحصل.
   const [lastOkAt, setLastOkAt] = useState<number | null>(null);
@@ -85,7 +85,7 @@ export default function OrderDetail() {
   }, []);
   // Cancelling an order cannot be undone, so it takes two taps like deleting an address.
   const [confirmCancel, setConfirmCancel] = useState(false);
-  // «هستنى»: العميل بيختار يستنى بدل ما يسيب الأوردر معلق في السؤال.
+  // «هستنى»: العميل بيختار يستنى بدل ما يسيب الطلب معلق في السؤال.
   const [keptWaiting, setKeptWaiting] = useState(false);
   const [courier, setCourier] = useState<{ name: string | null; phone: string | null } | null>(null);
   const [tracking, setTracking] = useState<CourierPosition | null>(null);
@@ -107,13 +107,13 @@ export default function OrderDetail() {
     if (!id) return;
     try {
       setError(null);
-      // اللينك ممكن يبقى بكود الأوردر (#PJSF) زي ما بيتبعت في الرسايل، مش
-      // بالـuuid. من غير التحويل ده الشاشة بتقول «مش متاح» لصاحب الأوردر.
+      // اللينك ممكن يبقى بكود الطلب (#PJSF) زي ما بيتبعت في الرسايل، مش
+      // بالـuuid. من غير التحويل ده الشاشة بتقول «مش متاح» لصاحب الطلب.
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
       const realId = isUuid ? id : await orderIdByCode(id);
       const found = realId ? await getOrder(realId) : null;
       setOrder(found);
-      // الأوردر نفسه هو الحاجة الوحيدة اللي لازم تستنى. الباقي كله مستقل:
+      // الطلب نفسه هو الحاجة الوحيدة اللي لازم تستنى. الباقي كله مستقل:
       // كانوا **متسلسلين** (كل واحد بيستنى اللي قبله)، وده اللي كان بيخلي
       // الشاشة تاخد ٣–٥ ثواني. دلوقتي بيتطلقوا مع بعض، وكل واحد بيحط نتيجته
       // أول ما توصل، فالشاشة بترسم بأول بيانات بدل ما تستنى آخر واحد.
@@ -240,9 +240,9 @@ export default function OrderDetail() {
     );
   }
 
-  // كل محلات الأوردر ليها رقم تحويل؟ لو أي محل ناقص، مفيش اختيار تحويل.
+  // كل محلات الطلب ليها رقم تحويل؟ لو أي محل ناقص، مفيش اختيار تحويل.
   // الأرقام بقت من snapshot الفاتورة (order_bill): 0187 سحبت قراءة
-  // shops.wallet_number من الحساب المسجّل، وصف المحل جوه الأوردر بقى من غيرها.
+  // shops.wallet_number من الحساب المسجّل، وصف المحل جوه الطلب بقى من غيرها.
   const transferShops = bill?.current?.shops ?? [];
   const transferNumbers = transferShops
     .map((row) => (row.wallet_number ?? '').trim())
@@ -252,18 +252,18 @@ export default function OrderDetail() {
   const shops = order.order_shops ?? [];
   const firstShopId = (shops[0] as { shop_id?: string } | undefined)?.shop_id ?? null;
   // المحل اللي رفض: العميل لازم يقرا «المحل رفض» مش «اتلغى»، لأن «اتلغى» بتخليه
-  // يفتكر إنه هو اللي لغى أو إن التطبيق ضيّع الأوردر.
+  // يفتكر إنه هو اللي لغى أو إن التطبيق ضيّع الطلب.
   const rejectedStops = shops.filter((row) => (row as { status?: string }).status === 'rejected');
   const parcelRefused = Boolean((order as { parcel_refused_reason?: string | null }).parcel_refused_reason);
   const rejectedShopName =
     (rejectedStops[0] as { shops?: { name?: string } } | undefined)?.shops?.name ?? null;
   const anyPickedUp = shops.some((row) => row.picked_up_at);
-  // عمر الأوردر بالدقايق، بيتحدّث كل ٢٠ ثانية، عشان خطوات ٢ / ٤ / ١٠ تظهر
+  // عمر الطلب بالدقايق، بيتحدّث كل ٢٠ ثانية، عشان خطوات ٢ / ٤ / ١٠ تظهر
   // على الشاشة في وقتها بدل ما تفضل في السيرفر بس.
   const waitedMin = order.placed_at
     ? Math.max(0, Math.floor((nowTick - new Date(order.placed_at).getTime()) / 60000))
     : 0;
-  // أوردر ميت مالوش فاتورة ولا سطر دفع: العميل ما بيدفعش حاجة ومفيش مندوب جاي
+  // طلب ميت مالوش فاتورة ولا سطر دفع: العميل ما بيدفعش حاجة ومفيش مندوب جاي
   // يستلم. الشاشة كانت بتعرض الإجمالي وسطر «المندوب بياخد من العميل»، وده
   // بيقرأ كأن فيه فلوس لسه مطلوبة منه.
   const dead = order.status === 'cancelled' || order.status === 'failed';
@@ -273,7 +273,7 @@ export default function OrderDetail() {
   const pickupStop = isParcel ? ((order.order_shops ?? [])[0] as any) : null;
   // الطرد بيرفضه المندوب، مش المحل. نفس كلمة الحالة ما تنفعش للاتنين.
   const shopRejected = !isParcel && !parcelRefused && rejectedStops.length > 0 && rejectedStops.length === shops.length;
-  // اطلبلي: الخدمة والتوصيل بيتحسبوا في رقم واحد على الأوردر، والفاتورة في
+  // اطلبلي: الخدمة والتوصيل بيتحسبوا في رقم واحد على الطلب، والفاتورة في
   // السلة كانت بتفرقهم. بنفرقهم تاني من fee_rule عشان العميل يشوف نفس الكلام.
   const isBuyForMe = order.kind === 'buy_for_me';
   const addonCents = Number(((order as any).fee_rule?.addon_cents ?? 0)) || 0;
@@ -293,7 +293,7 @@ export default function OrderDetail() {
       case 'picking_up':
         return 'المندوب بيشتري';
       case 'delivering':
-        return 'الأوردر في الطريق ليك';
+        return 'الطلب في الطريق ليك';
       case 'delivered':
         return 'اتسلّم';
       case 'cancelled':
@@ -327,7 +327,7 @@ export default function OrderDetail() {
     }
   };
   // عنوان الحالة اللي العميل بيقراها. القاعدة نفسها في src/lib/orders.ts
-  // عشان الأوبس يشوف نفس الجملة على شاشة الأوردر.
+  // عشان الأوبس يشوف نفس الجملة على شاشة الطلب.
   const customerHeadlineText = customerHeadline({
     status: order.status,
     hasCourier: Boolean(order.courier_id),
@@ -339,15 +339,15 @@ export default function OrderDetail() {
   const finished = ['delivered', 'cancelled', 'failed'].includes(order.status);
   const orderLive = !['delivered', 'cancelled', 'failed'].includes(order.status);
   // لافتة المساعدة بتتحسب من الحالة نفسها (customerState): مفيش لافتة على
-  // أوردر خلص، والكلام عن المندوب بس لو فيه مندوب فعلًا.
+  // طلب خلص، والكلام عن المندوب بس لو فيه مندوب فعلًا.
   const helpBanner = customerHelpBanner({
     status: order.status,
     needsHelp: order.needs_help,
     hasCourier: Boolean(order.courier_id),
     pickedUp: anyPickedUp,
   });
-  // من لحظة ما الأوردر دخل «في الطريق» — المرساة الثابتة delivering_since،
-  // مش updated_at (أي كتابة على الأوردر بترجّع updated_at).
+  // من لحظة ما الطلب دخل «في الطريق» — المرساة الثابتة delivering_since،
+  // مش updated_at (أي كتابة على الطلب بترجّع updated_at).
   const delayedMinutes = order.delivering_since
     ? Math.max(0, Math.floor((Date.now() - new Date(order.delivering_since).getTime()) / 60000))
     : 0;
@@ -355,7 +355,7 @@ export default function OrderDetail() {
   return (
     <Screen
       header={<AppBar title={t('myOrders')} onBack={() => router.replace('/my-orders')} />}
-      // زرار تواصل واحد بس: بعد ما الأوردر يخلص يبقى «كلّمنا على واتساب» اللي تحت،
+      // زرار تواصل واحد بس: بعد ما الطلب يخلص يبقى «كلّمنا على واتساب» اللي تحت،
       // ومش بنعرض «كلّمنا» العام معاه.
       hideContact={order.status === 'delivered' || order.status === 'cancelled'}>
       <View style={[dirRow, { justifyContent: 'space-between', alignItems: 'center' }]}>
@@ -366,7 +366,7 @@ export default function OrderDetail() {
             parcelRefused
               ? 'المندوب رفض الطرد'
               : shopRejected
-              ? 'المحل رفض الأوردر'
+              ? 'المحل رفض الطلب'
               : isParcel
                 ? parcelStatusLabel(order.status)
                 : isBuyForMe
@@ -380,27 +380,27 @@ export default function OrderDetail() {
         {dayTime(order.placed_at)}
       </P>
       {error ? <Note tone="danger">{error}</Note> : null}
-      {/* سبب الإلغاء بالنص اللي جاي من السيرفر — مش كود. الأوردر اللي المحل
+      {/* سبب الإلغاء بالنص اللي جاي من السيرفر — مش كود. الطلب اللي المحل
           ما ردش عليه بيقول للعميل إنه اتلغى وإن مفيش دفع، والزرار بيرجّعه
           للمحل نفسه بضغطة بدل ما يدوّر عليه تاني. */}
       {dead && order.cancel_reason ? <Note tone="danger">{order.cancel_reason}</Note> : null}
       {/* المندوب مش قادر يوصّل: ده مش إلغاء ومش فشل. العميل لازم يطمن إن حد
-          شغال على حالته، وإن الأوردر لسه ماشي — مش يشوف «اتلغى» ويفتكر إن
+          شغال على حالته، وإن الطلب لسه ماشي — مش يشوف «اتلغى» ويفتكر إن
           الأكل راح عليه. النص مقصود إنه ما يوعدش بوقت. */}
       {helpBanner ? <Note tone="warn">{helpBanner}</Note> : null}
       {/* حالة انتظار واضحة بدل شاشة ساكتة: العميل يعرف مين اللي متأخر،
-          ويعرف إن الأوردر بيتلغي لوحده لو المحل ما ردش. */}
+          ويعرف إن الطلب بيتلغي لوحده لو المحل ما ردش. */}
       {order.status === 'placed' ? (
-        <Note tone="warn">بنستنى المحل يرد على الأوردر. لو ما ردش، الأوردر بيتلغي لوحده ومحصلش أي دفع.</Note>
+        <Note tone="warn">بنستنى المحل يرد على الطلب. لو ما ردش، الطلب بيتلغي لوحده ومحصلش أي دفع.</Note>
       ) : null}
       {order.status === 'cancelled' && firstShopId ? (
         <Btn label="اطلبه تاني" onPress={() => router.push(`/shop/${firstShopId}` as never)} />
       ) : null}
-      {/* أوردر ملغي أو خلص خلاص: مفيش حاجة بتتحرك ومفيش مندوب جاي، فطمأنة
+      {/* طلب ملغي أو خلص خلاص: مفيش حاجة بتتحرك ومفيش مندوب جاي، فطمأنة
           الإشعارات فوقه كانت بتوعد بحاجة مش موجودة. */}
       {!dead && order.status !== 'delivered' ? (
         <>
-          <HelpLink slug="customer-late" text="الأوردر اتأخر؟" />
+          <HelpLink slug="customer-late" text="الطلب اتأخر؟" />
           <NotifyAsk />
         </>
       ) : null}
@@ -419,14 +419,14 @@ export default function OrderDetail() {
       {order.status === 'placed' ? (
         <Card>
           {/* في الحالة دي مفيش مندوب بيدوّر: البوابة بترفض أي مندوب لحد ما محل
-              يقبل، والأوردر مش في قايمة المندوبين أصلاً. فالكارت بيقول الحقيقة —
+              يقبل، والطلب مش في قايمة المندوبين أصلاً. فالكارت بيقول الحقيقة —
               إحنا مستنيين المحل — بدل ما يوعد ببحث عن مندوب مش حاصل. */}
           <H2 style={text}>
-            {waitedMin >= 10 ? 'المحل لسه ما ردّش. تحب تكمل تستنى ولا تلغي؟' : 'مستنيين المحل يقبل الأوردر'}
+            {waitedMin >= 10 ? 'المحل لسه ما ردّش. تحب تكمل تستنى ولا تلغي؟' : 'مستنيين المحل يقبل الطلب'}
           </H2>
           <P muted style={text}>
             {waitedMin >= 10
-              ? 'المحل ما ردّش لحد دلوقتي، والأوردر مش هيتحرك غير لما يقبل. تقدر تكلّم المحل من كارت المحل تحت، أو تلغيه من هنا.'
+              ? 'المحل ما ردّش لحد دلوقتي، والطلب مش هيتحرك غير لما يقبل. تقدر تكلّم المحل من كارت المحل تحت، أو تلغيه من هنا.'
               : waitedMin >= 4
                 ? 'لسه مستنيين المحل. أول ما يقبل، بنبدأ ندور على مندوب على طول ونبلغك.'
                 : 'بلّغنا المحل ومستنيين يرد. أول ما يقبل، بندور على مندوب ونبلغك.'}
@@ -452,8 +452,8 @@ export default function OrderDetail() {
         <Card>
           <P style={text}>
             {lastOkAt
-              ? `مش قادرين نحدّث الأوردر. اللي تحت ده آخر حاجة عرفناها، من ${Math.max(1, Math.round((nowTick - lastOkAt) / 60000))} دقيقة، وبنحاول تاني.`
-              : 'مش قادرين نقرا الأوردر دلوقتي. بنحاول تاني.'}
+              ? `مش قادرين نحدّث الطلب. اللي تحت ده آخر حاجة عرفناها، من ${Math.max(1, Math.round((nowTick - lastOkAt) / 60000))} دقيقة، وبنحاول تاني.`
+              : 'مش قادرين نقرا الطلب دلوقتي. بنحاول تاني.'}
           </P>
           <Btn label={t('refresh')} kind="secondary" small onPress={load} />
         </Card>
@@ -544,22 +544,22 @@ export default function OrderDetail() {
       {anyPickedUp && orderLive && delayedMinutes >= 25 ? (
         <Card>
           <H2 style={text}>المندوب أخد وقت أطول</H2>
-          <P style={text}>{`الأوردر مع المندوب بقاله ${delayedMinutes} دقيقة. لو محتاج تطمن، كلّمه.`}</P>
+          <P style={text}>{`الطلب مع المندوب بقاله ${delayedMinutes} دقيقة. لو محتاج تطمن، كلّمه.`}</P>
           <PhoneLink phone={courier?.phone ?? null} />
         </Card>
       ) : null}
 
       {order.courier_id ? (
         <Card>
-          {/* المندوب بيتسند على الأوردر من أول ما محل واحد يقبل، والمحل لسه
-              بيجهّز. فالعميل لازم يقرا إنه محجوز للأوردر ده، مش إنه في السكة:
+          {/* المندوب بيتسند على الطلب من أول ما محل واحد يقبل، والمحل لسه
+              بيجهّز. فالعميل لازم يقرا إنه محجوز للطلب ده، مش إنه في السكة:
               اسم ورقم من غير جملة زي دي بيخلّي اللي قاعد يستنى يفتكره جاي. */}
-          <H2 style={text}>{anyPickedUp ? t('courierWord') : 'المندوب المحجوز لأوردرك'}</H2>
+          <H2 style={text}>{anyPickedUp ? t('courierWord') : 'المندوب المحجوز لطلبك'}</H2>
           {courier?.name ? <P style={text}>{courier.name}</P> : null}
           {anyPickedUp ? (
             <PhoneLink phone={courier?.phone ?? null} />
           ) : (
-            <P muted style={text}>لسه بيستلم من المحل. مش هيوصلك غير لما المحل يخلّص ويستلم الأوردر.</P>
+            <P muted style={text}>لسه بيستلم من المحل. مش هيوصلك غير لما المحل يخلّص ويستلم الطلب.</P>
           )}
           {tracking && ['assigned', 'picking_up', 'delivering'].includes(order.status) ? (
             <View style={{ gap: 6, marginTop: 8 }}>
@@ -860,7 +860,7 @@ export default function OrderDetail() {
 
       {bill && !dead ? <BillCard bill={bill} /> : null}
 
-      {/* أوردر ميت مالوش إجمالي ولا رسوم توصيل. كان الكارت بيقول «مفيش مبلغ
+      {/* طلب ميت مالوش إجمالي ولا رسوم توصيل. كان الكارت بيقول «مفيش مبلغ
           مستحق» وفي السطر اللي بعده ٧٨ جنيه، وده تناقض على شاشة واحدة. */}
       {dead ? null : (
       <Card>
@@ -881,7 +881,7 @@ export default function OrderDetail() {
           <Row label={t('payment')} value={order.payment_mode === 'cash' ? t('cash') : t('walletTransfer')} />
         )}
         {dead ? (
-          <Note tone="danger">الأوردر اتلغى، فمفيش مبلغ مستحق ومفيش مندوب جاي يستلم حاجة.</Note>
+          <Note tone="danger">الطلب اتلغى، فمفيش مبلغ مستحق ومفيش مندوب جاي يستلم حاجة.</Note>
         ) : null}
         <Divider />
         <HelpLink slug="customer-total-changed" text="الفلوس مش مظبوطة؟" />
@@ -900,7 +900,7 @@ export default function OrderDetail() {
           <HelpLink slug="customer-transfer-not-received" text="حوّلت والمحل بيقول مش واصل؟" />
         ) : null}
         {/* طريقتين للدفع زي ما هو متفق: كاش للمندوب عند الباب، أو تحويل للمحل
-            على رقمه. التحويل بيظهر بس لما كل محلات الأوردر ليها رقم — لو محل
+            على رقمه. التحويل بيظهر بس لما كل محلات الطلب ليها رقم — لو محل
             واحد من غير رقم، الكاش هو الطريق الوحيد ومفيش اختيار وهمي. */}
         {orderLive ? (
           transferReady ? (
@@ -934,7 +934,7 @@ export default function OrderDetail() {
               <P muted>
                 {payChoice === 'wallet'
                   ? `حوّل ${egp(order.basket_total_cents)} على ${transferNumber}، وأجرة التوصيل (${egp(order.delivery_fee_cents)}) بتتدفع كاش للمندوب عند الباب.`
-                  : 'بتدفع للمندوب كاش عند الباب: تمن الأوردر وأجرة التوصيل مع بعض.'}
+                  : 'بتدفع للمندوب كاش عند الباب: تمن الطلب وأجرة التوصيل مع بعض.'}
               </P>
             </>
           ) : (
@@ -958,13 +958,13 @@ export default function OrderDetail() {
           {shopRejected ? (
             <P style={text}>
               {rejectedShopName
-                ? `${rejectedShopName} رفض الأوردر، فمفيش حاجة هتتبعت ومفيش فلوس عليك.`
-                : 'المحل رفض الأوردر، فمفيش حاجة هتتبعت ومفيش فلوس عليك.'}
+                ? `${rejectedShopName} رفض الطلب، فمفيش حاجة هتتبعت ومفيش فلوس عليك.`
+                : 'المحل رفض الطلب، فمفيش حاجة هتتبعت ومفيش فلوس عليك.'}
             </P>
           ) : (
             <P style={text}>{cancelReasonArabic(cancelReason, t('cancelNoCourier'), cancelBy === 'customer' ? 'customer' : 'other')}</P>
           )}
-          {/* الفلوس في كارت الإلغاء نفسه: كارت الإجمالي كله بيتشال على الأوردر
+          {/* الفلوس في كارت الإلغاء نفسه: كارت الإجمالي كله بيتشال على الطلب
               الملغي، فالطمأنة لازم تكون هنا وإلا تختفي معاه. */}
           <Note tone="ok">مفيش أي مبلغ مستحق عليك، ومفيش مندوب جاي يستلم حاجة.</Note>
           {/* العميل لسه بيقرر يجرّب تاني ولا لأ: لازم يكون في وشه طريق، مش زرار تحديث. */}
@@ -996,7 +996,7 @@ export default function OrderDetail() {
         <P muted style={text}>{t('cancelClosedAfterPickup')}</P>
       ) : null}
 
-      {/* الشرح ده عن السلة اللي فيها أكتر من محل. على أوردر ملغي أو محل واحد
+      {/* الشرح ده عن السلة اللي فيها أكتر من محل. على طلب ملغي أو محل واحد
           بيبقى كلام مالهوش لازمة في وش عميل مش عارف يعمل إيه. */}
       {!dead && shops.length > 1 ? (
         <P muted style={text}>
@@ -1004,17 +1004,17 @@ export default function OrderDetail() {
         </P>
       ) : null}
 
-      {/* «كلّمنا» بعد ما الأوردر يخلص بس (اتسلّم أو اتلغى): قبل كده العميل عنده
+      {/* «كلّمنا» بعد ما الطلب يخلص بس (اتسلّم أو اتلغى): قبل كده العميل عنده
           خطوات في الشاشة، وبعد كده مفيش حاجة يعملها غير إنه يسأل.
           مفيش أي حاجة عن العنوان في نص الرسالة — اللينك بيفتح واتساب الدعم
-          بكود الأوردر بس. */}
+          بكود الطلب بس. */}
       {order.status === 'delivered' || order.status === 'cancelled' ? (
         <Btn
           label="كلّمنا على واتساب"
           kind="ghost"
           small
           onPress={() => {
-            Linking.openURL(supportWhatsappLink(`أوردر #${order.code}`)).catch(() => undefined);
+            Linking.openURL(supportWhatsappLink(`طلب #${order.code}`)).catch(() => undefined);
           }}
         />
       ) : null}

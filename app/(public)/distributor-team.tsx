@@ -33,7 +33,7 @@ export default function DistributorTeamScreen() {
   if (loading) return <Screen><Loading /></Screen>;
 
   const rows: { key: keyof MyFlags; label: string }[] = [
-    { key: 'can_view_orders', label: 'الأوردرات' },
+    { key: 'can_view_orders', label: 'الطلبات' },
     { key: 'can_view_shops', label: 'المحلات' },
     { key: 'can_approve_shops', label: 'موافقة المحلات' },
     { key: 'can_view_couriers', label: 'المندوبين' },

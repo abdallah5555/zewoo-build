@@ -115,7 +115,7 @@ export default function AdminSubscriptions() {
       <Card>
         <Text style={{ fontSize: 12.5, fontWeight: '600', color: color.muted, lineHeight: 21 }}>
           الاشتراك هنا بيتسجل ويبان بس. مفيش أي مبلغ بيتحصل من أي محل، والمحل اللي مش مشترك
-          بيفضل شغال عادي وبيستقبل أوردرات. السويتش ده بيفتح الفكرة، مش بيقفل حد.
+          بيفضل شغال عادي وبيستقبل طلبات. السويتش ده بيفتح الفكرة، مش بيقفل حد.
         </Text>
       </Card>
 
