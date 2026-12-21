@@ -89,7 +89,7 @@ export function SummaryCard({
       {hiddenTest > 0 ? (
         <Tap onPress={onToggleTest} style={styles.testChip} accessibilityLabel="إظهار أو إخفاء أوردرات التجربة">
           <Icon name={showTest ? 'eye' : 'eyeOff'} size={15} color={color.muted} />
-          <Text style={styles.testChipText}>{showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'}</Text>
+          <Text style={styles.testChipText} numberOfLines={1}>{showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'}</Text>
           <Text style={styles.testChipValue}>{hiddenTest}</Text>
         </Tap>
       ) : null}
@@ -124,13 +124,17 @@ const styles = {
   testChip: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 6,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: color.line,
     paddingHorizontal: 10,
-    paddingVertical: 6,
-    alignSelf: 'flex-start' as const,
+    paddingVertical: 10,
+    // نفس مقاس الشرايط اللي جنبه (٤٧٪). قبل كده كان `alignSelf: flex-start`،
+    // فالعرض انهار على قد النص، والشريحة طلعت دايرة صغيرة فوق جيرانها
+    // والنص اتكسر حرف ورا حرف — باين في لقطة ٢١ ديسمبر على ٣٩٠.
+    flexBasis: '47%' as const,
   },
   testChipText: { fontSize: 11.5, fontWeight: '700' as const, color: color.muted },
   testChipValue: { fontSize: 11.5, fontWeight: '800' as const, color: color.ink },
