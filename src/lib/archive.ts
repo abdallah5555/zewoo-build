@@ -20,7 +20,8 @@ export type ArchiveFile = {
 
 export type ArchiveQuery = {
   search?: string;
-  kind?: string | null;
+  /** أنواع الداتا الخام — الفلتر بيفلتر على القيمة اللي في القاعدة، والعرض بس مترجم. */
+  kinds?: string[] | null;
   since?: string | null;
   limit?: number;
 };
@@ -43,7 +44,9 @@ export async function listArchiveFiles(query: ArchiveQuery = {}): Promise<Archiv
       `title.ilike.%${search}%,original_name.ilike.%${search}%,summary.ilike.%${search}%,project.ilike.%${search}%`,
     );
   }
-  if (query.kind) request = request.eq('kind', query.kind);
+  if (query.kinds && query.kinds.length > 0) {
+    request = query.kinds.length === 1 ? request.eq('kind', query.kinds[0]) : request.in('kind', query.kinds);
+  }
   if (query.since) request = request.gte('arrived_at', query.since);
 
   const { data, error } = await request;

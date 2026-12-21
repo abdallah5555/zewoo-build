@@ -9,14 +9,47 @@ import { color } from '../../../src/design/tokens';
 import { archiveDownloadUrl, archiveKinds, listArchiveFiles, type ArchiveFile } from '../../../src/lib/archive';
 import { readableDbError } from '../../../src/lib/messages';
 
+/** ترجمة أنواع الأرشيف للعرض بس. الفلتر بيفضل على القيمة اللي في الداتا. */
 const KIND_AR: Record<string, string> = {
+  ad: 'إعلان',
+  apk: 'نسخة تطبيق',
+  brand: 'هوية',
+  bundle: 'حزمة',
+  data: 'بيانات',
+  doc: 'مستند',
   document: 'مستند',
-  image: 'صورة',
-  spreadsheet: 'شيت',
-  pdf: 'PDF',
-  archive: 'ضغط',
-  other: 'ملف',
+  images: 'صور',
+  image: 'صور',
+  legal: 'قانوني',
+  plan: 'خطة',
+  post: 'بوست',
+  rules: 'قواعد',
+  video: 'فيديو',
+  sheet: 'جدول',
+  spreadsheet: 'جدول',
+  pdf: 'مستند',
+  archive: 'حزمة',
+  other: 'تاني',
 };
+
+const ARABIC = /[\u0600-\u06FF]/;
+
+/** نوع مش في القايمة: العربي بيفضل زي ما هو، والإنجليزي بيتحط تحت «تاني». */
+function kindLabel(kind: string | null | undefined): string {
+  if (!kind) return 'تاني';
+  if (KIND_AR[kind]) return KIND_AR[kind];
+  return ARABIC.test(kind) ? kind : 'تاني';
+}
+
+/** أسماء الأدوار الداخلية مش أسماء ناس — بتتعرض «الشركة». */
+const INTERNAL_SENDERS = new Set(['agent', 'bot', 'system', 'archive', 'service_role']);
+
+function senderLabel(file: ArchiveFile): string | null {
+  const raw = (file.sender || file.filed_by || '').trim();
+  if (!raw) return null;
+  if (INTERNAL_SENDERS.has(raw.toLowerCase())) return 'الشركة';
+  return raw;
+}
 
 function sizeText(bytes: number | null): string {
   if (!bytes || bytes <= 0) return '';
@@ -53,22 +86,28 @@ export default function AdminArchive() {
   const [kinds, setKinds] = useState<string[]>([]);
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState<string | null>(null);
+  // القيم الخام اللي الزرار المختار بيفلتر عليها: نوع معروف واحد، و«تاني» ممكن كذا نوع.
+  const [activeKinds, setActiveKinds] = useState<string[] | null>(null);
   const [range, setRange] = useState<string>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const load = useCallback(async (next?: { search?: string; kind?: string | null; range?: string }) => {
+  const load = useCallback(async (next?: { search?: string; kinds?: string[] | null; range?: string }) => {
     const q = {
       search: next?.search ?? search,
-      kind: next?.kind === undefined ? kind : next.kind,
+      kinds: next?.kinds === undefined ? activeKinds : next.kinds,
       range: next?.range ?? range,
     };
     try {
       setError(null);
       const [list, allKinds] = await Promise.all([
-        listArchiveFiles({ search: q.search, kind: q.kind, since: sinceFor(q.range) }),
+        listArchiveFiles({
+          search: q.search,
+          kinds: q.kinds,
+          since: sinceFor(q.range),
+        }),
         archiveKinds(),
       ]);
       setRows(list);
@@ -78,7 +117,15 @@ export default function AdminArchive() {
     } finally {
       setLoading(false);
     }
-  }, [search, kind, range]);
+  }, [search, activeKinds, range]);
+
+  // التجميع للعرض بس: كل زرار نوع معاه قيم الداتا الخام اللي بيفلتر عليها.
+  const groups: Record<string, string[]> = {};
+  for (const raw of kinds) {
+    const label = kindLabel(raw);
+    groups[label] = [...(groups[label] ?? []), raw];
+  }
+  const kindLabels = Object.keys(groups).sort();
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -113,14 +160,14 @@ export default function AdminArchive() {
       />
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Btn label="كل الأنواع" small kind={kind ? 'secondary' : 'primary'} onPress={() => { setKind(null); load({ kind: null }); }} />
-        {kinds.map((item) => (
+        <Btn label="كل الأنواع" small kind={kind ? 'secondary' : 'primary'} onPress={() => { setKind(null); setActiveKinds(null); load({ kinds: null }); }} />
+        {kindLabels.map((item) => (
           <Btn
             key={item}
-            label={KIND_AR[item] ?? item}
+            label={item}
             small
             kind={kind === item ? 'primary' : 'secondary'}
-            onPress={() => { setKind(item); load({ kind: item }); }}
+            onPress={() => { setKind(item); setActiveKinds(groups[item]); load({ kinds: groups[item] }); }}
           />
         ))}
       </View>
@@ -150,7 +197,7 @@ export default function AdminArchive() {
             <Text style={{ flex: 1, fontSize: 14.5, fontWeight: '700', color: color.ink }} numberOfLines={2}>
               {file.title?.trim() || file.original_name || 'ملف من غير اسم'}
             </Text>
-            <Badge label={KIND_AR[file.kind ?? ''] ?? file.kind ?? 'ملف'} tone="chip" />
+            <Badge label={kindLabel(file.kind)} tone="chip" />
           </View>
           {file.summary ? (
             <Text style={{ fontSize: 12.5, fontWeight: '600', color: color.muted }} numberOfLines={2}>
@@ -159,9 +206,7 @@ export default function AdminArchive() {
           ) : null}
           <Row label="الحجم" value={sizeText(file.byte_size) || 'مش معروف'} />
           <Row label="وصل" value={dayText(file.arrived_at ?? file.created_at)} />
-          {file.sender || file.filed_by ? (
-            <Row label="من" value={file.sender || file.filed_by || ''} />
-          ) : null}
+          {senderLabel(file) ? <Row label="من" value={senderLabel(file) as string} /> : null}
           <Btn
             label="حمّله"
             small
