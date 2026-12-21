@@ -15,6 +15,8 @@ jobs:
   preview:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: 1f30ccf3d8d7bbf5ee70ce709d28d4eb
@@ -54,3 +56,18 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "CLOUDFLARE_API_TOKEN is missing: nothing would be deployed."; exit 1; }
           npx --yes wrangler@3 pages deploy dist --project-name=zewoo --branch=signup-test 2>&1 | tee /tmp/preview.log
           echo "preview url: https://signup-test.zewoo.pages.dev"
+
+      - name: publish the log to a branch we can read
+        if: always()
+        run: |
+          set +e
+          git config user.name zewoo
+          git config user.email zewoo@local
+          git checkout -q -B preview-status
+          { echo "job=${{ job.status }}"; echo "sha=${{ github.sha }}"; echo "at=$(date -u +%FT%TZ)";
+            echo "--- build.log tail:"; tail -60 /tmp/build.log 2>/dev/null;
+            echo "--- typecheck.log tail:"; tail -30 /tmp/typecheck.log 2>/dev/null;
+            echo "--- preview.log tail:"; tail -20 /tmp/preview.log 2>/dev/null; } > out.txt
+          git add out.txt
+          git commit -q -m "preview status ${{ github.sha }}" || true
+          git push -q -f origin preview-status || true
