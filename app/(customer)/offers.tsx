@@ -6,8 +6,9 @@ import { Badge, Card, Empty, H1, H2, Loading, P, Screen, SectionTitle, Tap } fro
 import { AdCarousel } from '../../src/components/AdCarousel';
 import { RoleTabs } from '../../src/components/RoleTabs';
 import { useI18n } from '../../src/lib/i18n';
-import { activeZone, listZoneShops, type Shop } from '../../src/lib/shops';
-import { openBadge, shopsOpenNow } from '../../src/lib/shopHours';
+import type { Shop } from '../../src/lib/shops';
+import { openBadge } from '../../src/lib/shopHours';
+import { homeFeed } from '../../src/lib/homeFeed';
 import { color, space, type as T } from '../../src/design/tokens';
 import { Text } from '../../src/components/Text';
 import { Icon } from '../../src/components/Icon';
@@ -24,12 +25,16 @@ export default function Offers() {
 
   useFocusEffect(
     useCallback(() => {
+      // نداء واحد بدل تلاتة متسلسلة (المحلات ← الحالة): نفس البيانات،
+      // ونفس فلتر «المحلات المعتمدة اللي عندها منيو». المنيو نفسه مش محتاجينه
+      // هنا فمش بنطلبه.
       (async () => {
         try {
-          const zone = await activeZone();
-          const list = zone ? await listZoneShops(zone.id) : [];
-          setShops(list);
-          setOpenFlags(await shopsOpenNow(list.map((shop) => shop.id)).catch(() => new Map<string, boolean>()));
+          const feed = await homeFeed({ products: false });
+          setShops(feed.shops);
+          setOpenFlags(feed.open_now);
+        } catch {
+          setShops([]);
         } finally {
           setLoading(false);
         }

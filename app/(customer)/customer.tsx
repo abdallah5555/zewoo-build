@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { BiometricSetting } from '../../src/components/BiometricSetting';
 import { VersionFoot } from '../../src/components/VersionFoot';
 import { APK_URL } from '../../src/components/DownloadPage';
@@ -12,7 +12,7 @@ import { RoleTabs } from '../../src/components/RoleTabs';
 import { NudgeCard } from '../../src/components/NudgeCard';
 import { Icon } from '../../src/components/Icon';
 import { useAuth } from '../../src/lib/auth';
-import { myAddresses, type SavedAddress } from '../../src/lib/addresses';
+import type { SavedAddress } from '../../src/lib/addresses';
 import { useBasket } from '../../src/lib/basket';
 import { egp, latinDigits } from '../../src/lib/format';
 import { DeleteAccount } from '../../src/components/DeleteAccount';
@@ -22,23 +22,15 @@ import { readableDbError } from '../../src/lib/messages';
 import { ItemFeed } from '../../src/components/ItemFeed';
 import { AdCarousel } from '../../src/components/AdCarousel';
 import { hoursLine } from '../../src/lib/zone';
-import { myShopsList, type MyShopEntry } from '../../src/lib/shops';
-import { myOrders } from '../../src/lib/orders';
-import { openBadge, shopsOpenNow } from '../../src/lib/shopHours';
+import type { MyShopEntry } from '../../src/lib/shops';
+import { openBadge } from '../../src/lib/shopHours';
 import { SHOP_CATEGORIES } from '../../src/lib/review';
 import { isHomeGoods, isHomeKitchen } from '../../src/lib/homeKitchen';
 import { homeEmptyState } from '../../src/lib/customerState';
 import { color, radius, shadow, space, type as T } from '../../src/design/tokens';
 import { Text } from '../../src/components/Text';
-import {
-  activeZone,
-  listProductsForShops,
-  listZoneShops,
-  verifiedShops,
-  type Product,
-  type Shop,
-  type Zone,
-} from '../../src/lib/shops';
+import type { Product, Shop, Zone } from '../../src/lib/shops';
+import { homeFeed } from '../../src/lib/homeFeed';
 
 export default function CustomerHome() {
   const { session, profile, signOut } = useAuth();
@@ -53,24 +45,10 @@ export default function CustomerHome() {
   const [liveOrder, setLiveOrder] = useState<{ id: string; code: string | null; status: string } | null>(null);
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
   const [addrLabel, setAddrLabel] = useState('');
-
-  useFocusEffect(
-    useCallback(() => {
-      myAddresses()
-        .then((list) => {
-          setSavedAddresses(list);
-          if (!address && list.length > 0) {
-            const def = list.find((row) => row.is_default) ?? list[0];
-            setAddress({ text: def.address_text, lat: def.lat, lng: def.lng });
-            setAddrLabel(def.label);
-          } else if (address) {
-            const match = list.find((row) => row.address_text === address.text);
-            if (match) setAddrLabel(match.label);
-          }
-        })
-        .catch(() => undefined);
-    }, [address, setAddress]),
-  );
+  // العنوان اللي في السلة بيتقرا من الـref جوه التحميل، عشان تغييره ما يعملش
+  // تحميل جديد للصفحة كلها. الحالة نفسها بتتحدث عادي على الشاشة.
+  const addressRef = useRef(address);
+  addressRef.current = address;
   const router = useRouter();
   // فلتر القسم: الكل / أكل بيتي / حاجات من البيت.
   const [homeFilter, setHomeFilter] = useState<'all' | 'home_kitchen' | 'home_goods'>('all');
@@ -79,7 +57,8 @@ export default function CustomerHome() {
   const [products, setProducts] = useState<Product[]>([]);
   const [verified, setVerified] = useState<Set<string>>(new Set());
   // حالة «مفتوح دلوقتي» لكل محل من السيرفر. محل مش موجود في الخريطة = مش عارفين،
-  // مش «مفتوح». (شوف shopsOpenNow: الفشل بيرجّع خريطة فاضية.)
+  // مش «مفتوح». (الدالة على السيرفر بترجّع صف بقيمة null للي مش عارفينه،
+  // وhomeFeed بتشيله — يعني الشارة «—» مش «مقفول».)
   const [openFlags, setOpenFlags] = useState<Map<string, boolean>>(new Map());
   const [tab, setTab] = useState<'shops' | 'items'>('shops');
   const [q, setQ] = useState('');
@@ -88,49 +67,40 @@ export default function CustomerHome() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // الصفحة الرئيسية بتقرا كل حاجة من نداء واحد (`home_feed`, 0388): المحلات
+  // والمنيو وحالة «مفتوح دلوقتي» و«موثّق» والعناوين والأوردر الشغال والمحل
+  // بتاعي. قبل كده كانوا ١٤ ريكوست، أهمهم متسلسل، وآخرهم بيبدأ بعد ١١ ثانية
+  // على شبكة الموبايل. النداء الواحد بيرجّع نفس البيانات بنفس الفلاتر.
   const load = useCallback(async () => {
     try {
       setError(null);
-      const current = await activeZone();
-      setZone(current);
-      const list = current ? await listZoneShops(current.id) : [];
-      setShops(list);
-      // التلاتة دول بيتحسبوا من نفس القايمة ومش متعتمدين على بعض: بالتوازي مش
-      // واحد ورا التاني. نفس البيانات ونفس الحالة بالظبط، بس الوقت بيقصر.
-      const ids = list.map((shop) => shop.id);
-      const [productRows, verifiedSet, openMap] = await Promise.all([
-        listProductsForShops(ids),
-        verifiedShops(ids).catch(() => new Set<string>()),
-        shopsOpenNow(ids).catch(() => new Map<string, boolean>()),
-      ]);
-      setProducts(productRows);
-      setVerified(verifiedSet);
-      setOpenFlags(openMap);
+      const feed = await homeFeed();
+      setZone(feed.zone);
+      setShops(feed.shops);
+      setProducts(feed.products);
+      setVerified(new Set(feed.verified));
+      setOpenFlags(feed.open_now);
+      setMyShop(feed.my_shops[0] ?? null);
+      setLiveOrder(feed.live_order);
+      setSavedAddresses(feed.addresses);
+      const current = addressRef.current;
+      if (!current && feed.addresses.length > 0) {
+        const def = feed.addresses.find((row) => row.is_default) ?? feed.addresses[0];
+        setAddress({ text: def.address_text, lat: def.lat, lng: def.lng });
+        setAddrLabel(def.label);
+      } else if (current) {
+        const match = feed.addresses.find((row) => row.address_text === current.text);
+        if (match) setAddrLabel(match.label);
+      }
     } catch (caught) {
       setError(readableDbError((caught as Error).message));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setAddress]);
 
   useFocusEffect(
     useCallback(() => {
-      (async () => {
-        // المحل بتاعي والأوردر الشغال مالهمش علاقة ببعض: بالتوازي.
-        const [shops, mine] = await Promise.all([
-          myShopsList(),
-          myOrders().catch(() => null),
-        ]);
-        setMyShop(shops[0] ?? null);
-        // الأوردر الشغال: أي حاجة مش منتهية. الفشل هنا ما يوقفش الشاشة.
-        try {
-          if (!mine) throw new Error('NO_ORDERS');
-          const live = mine.find((o) => !['delivered', 'cancelled', 'failed'].includes(o.status));
-          setLiveOrder(live ? { id: live.id, code: live.code ?? null, status: live.status } : null);
-        } catch {
-          setLiveOrder(null);
-        }
-      })();
       load();
     }, [load]),
   );
