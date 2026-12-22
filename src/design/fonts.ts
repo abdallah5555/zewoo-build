@@ -8,8 +8,10 @@ import { Platform } from 'react-native';
 
 export const families = {
   regular: 'Cairo_400Regular',
-  medium: 'Cairo_500Medium',
-  semibold: 'Cairo_600SemiBold',
+  // وزنين بس (قرار Main ٢٢ ديسمبر): ٥٠٠ و٦٠٠ اتشالوا، كانوا ٦٤ كيلو من
+  // أي شاشة بتتنزّل قبل ما حاجة تظهر. ٥٠٠ بيروح لـ٤٠٠ و٦٠٠ بيروح لـ٧٠٠.
+  medium: 'Cairo_400Regular',
+  semibold: 'Cairo_700Bold',
   bold: 'Cairo_700Bold',
   // ٨٠٠ اتشال: ملفه على الويب كان بيرفض يتفك، وبيسيب التطبيق على شاشة فاضية.
   // ٧٠٠ بيشيل مكانه ومحدش بيخسر حاجة.
@@ -41,8 +43,6 @@ export function familyFor(weight?: string | number): string | undefined {
  */
 const CAIRO = {
   Cairo_400Regular: require('../../assets/fonts/Cairo_400Regular.ttf'),
-  Cairo_500Medium: require('../../assets/fonts/Cairo_500Medium.ttf'),
-  Cairo_600SemiBold: require('../../assets/fonts/Cairo_600SemiBold.ttf'),
   Cairo_700Bold: require('../../assets/fonts/Cairo_700Bold.ttf'),
 };
 
