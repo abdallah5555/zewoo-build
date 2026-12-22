@@ -8,6 +8,7 @@ import { useRouter } from 'expo-router';
 import { Badge, Btn, Card, Divider, Field, H1, H2, Loading, Note, P, Row, Screen, AppBar } from '../../src/components/ui';
 import { NumberConfirm } from '../../src/components/NumberConfirm';
 import { MapPin } from '../../src/components/MapPin';
+import { OrderDistanceNotice } from '../../src/components/OrderDistanceNotice';
 import { useAuth } from '../../src/lib/auth';
 import { supabase } from '../../src/lib/supabase';
 import { useBasket } from '../../src/lib/basket';
@@ -672,6 +673,8 @@ export default function BasketScreen() {
       <Badge
         label={`${count('items', basket.count)} · ${count('shops', basket.shopCount)}`}
       />
+      {/* تحذير المسافة قبل زرار الدفع على طول. بيرجع null لو المسافة أقل من ٧ كم. */}
+      <OrderDistanceNotice distanceKm={quote?.straight_km} />
     </Screen>
   );
 }
