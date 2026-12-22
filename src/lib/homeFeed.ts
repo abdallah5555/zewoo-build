@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import type { Product } from './shops';
 import type { MyShopEntry, Product, Shop, Zone } from './shops';
 import type { SavedAddress } from './addresses';
 
@@ -100,6 +101,22 @@ let cache: { at: number; userId: string | null; feed: HomeFeed } | null = null;
  * قديمة، لأن اللي بيتغيّر فعلًا (فتح/قفل محل، أوردر جديد) بيوصل بالريلتايم
  * وبيبطّل الكاش فورًا — مش مستني المدة تخلص.
  */
+/** صفحة أصناف من `home_items`: ٢٠ صنف والإجمالي، بدل ٥٠ كيلو في النداء الواحد. */
+export type HomeItemsPage = { total: number; items: Product[] };
+
+export async function homeItems(
+  options: { limit?: number; offset?: number; search?: string } = {},
+): Promise<HomeItemsPage> {
+  const { data, error } = await supabase.rpc('home_items', {
+    p_limit: options.limit ?? 20,
+    p_offset: options.offset ?? 0,
+    p_search: (options.search ?? '').trim() || null,
+  });
+  if (error) throw new Error(error.message);
+  const raw = (data ?? {}) as { total?: number | string; items?: Product[] };
+  return { total: Number(raw.total ?? 0), items: (raw.items ?? []) as Product[] };
+}
+
 export const HOME_FEED_TTL_MS = 90000;
 
 /** تغيير حقيقي في الداتا: الكاش بيتشال، واللي جاي بيقرا من جديد. */

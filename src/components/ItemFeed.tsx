@@ -38,10 +38,18 @@ export function ItemFeed({
   shops,
   products,
   maxShops,
+  serverSearch = false,
+  onSearch,
+  total,
 }: {
   shops: Shop[];
   products: Product[];
   maxShops: number;
+  /** البحث بقى على السيرفر: الشاشة بتبعت الكلمة، والفلتر المحلي بيتقفل. */
+  serverSearch?: boolean;
+  onSearch?: (query: string) => void;
+  /** إجمالي النتائج على السيرفر — بيظهر لما يكون فيه بحث. */
+  total?: number;
 }) {
   const { t, text, row, ar, lang } = useI18n();
   const basket = useBasket();
@@ -61,7 +69,7 @@ export function ItemFeed({
       const known = SHOP_CATEGORIES.some((c) => c.id === shopCategory);
       const bucket = known ? shopCategory : 'other';
       if (category && bucket !== category) continue;
-      if (needle) {
+      if (!serverSearch && needle) {
         const hay = normalizeSearch(`${product.name} ${product.description ?? ''} ${shop.name}`);
         if (!hay.includes(needle)) continue;
       }
@@ -82,7 +90,15 @@ export function ItemFeed({
 
   return (
     <View style={{ gap: 12 }}>
-      <Field label={t('searchItems')} value={query} onChangeText={setQuery} placeholder={t('searchItems')} />
+      <Field
+        label={t('searchItems')}
+        value={query}
+        onChangeText={(next) => {
+          setQuery(next);
+          if (serverSearch) onSearch?.(next);
+        }}
+        placeholder={t('searchItems')}
+      />
       <View style={[row, { gap: 8, flexWrap: 'wrap' }]}>
           {chips.map((chip) => {
             const active = chip.id === category;
@@ -102,9 +118,14 @@ export function ItemFeed({
           })}
       </View>
 
+      {serverSearch && query.trim() && items.length > 0 ? (
+        <P muted style={text}>{`${total ?? items.length} نتيجة لـ«${query.trim()}»`}</P>
+      ) : null}
       {items.length === 0 ? (
         <P muted style={text}>
-          {t('noItemsFound')}
+          {serverSearch && query.trim()
+            ? `مفيش نتايج لـ«${query.trim()}». جرّب كلمة تانية.`
+            : t('noItemsFound')}
         </P>
       ) : (
         items.map(({ product, shop }) => {

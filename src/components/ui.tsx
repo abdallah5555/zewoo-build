@@ -128,6 +128,7 @@ export function Screen({
   header,
   bg,
   hideContact = false,
+  onEndReached,
 }: {
   children: ReactNode;
   scroll?: boolean;
@@ -136,11 +137,23 @@ export function Screen({
   bg?: string;
   /** شاشة عندها زرار تواصل واحد خاص بيها: تخفي «كلّمنا» العام. */
   hideContact?: boolean;
+  /** بيتنادى لما المستخدم يقرب من آخر الصفحة — لتحميل دفعة زيادة وهو بينزل. */
+  onEndReached?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const body = scroll ? (
     <ScrollView
       contentContainerStyle={styles.scroll}
+      onScroll={
+        onEndReached
+          ? (event) => {
+              const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+              // ٣٠٠ بكسل قبل الآخر: الدفعة الجاية تبقى جاهزة قبل ما يوصله.
+              if (contentOffset.y + layoutMeasurement.height >= contentSize.height - 300) onEndReached();
+            }
+          : undefined
+      }
+      scrollEventThrottle={onEndReached ? 200 : undefined}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}>
       {children}
