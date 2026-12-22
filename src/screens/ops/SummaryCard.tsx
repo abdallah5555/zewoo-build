@@ -93,7 +93,10 @@ export function SummaryCard({
               والرقم قعدوا فوق بعض في دايرة ٧٨ بكسل — لقطة ٢١ ديسمبر ٣٩٠. */}
           <View style={styles.testChip}>
             <Icon name={showTest ? 'eye' : 'eyeOff'} size={15} color={color.muted} />
-            <Text style={styles.testChipText} numberOfLines={1}>{showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'}</Text>
+            {/* سطر واحد كان بيقص عند ٣٢٠: الشريحة ٤٧٪ من الصف، والقلم والأيقونة
+                والرقم بياكلوا العرض، فالنص كان بيفضل ٥١ بكسل من ٧٨ محتاجين.
+                سطرين وflexShrink أنضف من قص الكلام (لقطة ٢٢ ديسمبر ٣٢٠). */}
+            <Text style={styles.testChipText} numberOfLines={2}>{showTest ? 'التجريبي ظاهر' : 'التجريبي مخفي'}</Text>
             <Text style={styles.testChipValue}>{hiddenTest}</Text>
           </View>
         </Tap>
@@ -140,6 +143,6 @@ const styles = {
     paddingHorizontal: 10,
     paddingVertical: 12,
   },
-  testChipText: { fontSize: 11.5, fontWeight: '700' as const, color: color.muted },
+  testChipText: { flexShrink: 1 as const, textAlign: 'center' as const, fontSize: 11.5, fontWeight: '700' as const, color: color.muted },
   testChipValue: { fontSize: 11.5, fontWeight: '800' as const, color: color.ink },
 };
