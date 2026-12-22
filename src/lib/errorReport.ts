@@ -366,6 +366,35 @@ export async function reportSplashBoot(mounts: number): Promise<boolean> {
   }
 }
 
+/**
+ * زمن البداية: من أول التحميل لحد ما التطبيق رِسم أول شاشة، بالملي ثانية.
+ *
+ * القياس من المتصفح (سحابي، لينك سريع) مش دليل على موبايل في مصر — عشان كده
+ * الرقم بيتسجل من الجهاز نفسه: `value` = الملي ثانية، و`note` فيه FCP و DCL
+ * لو المتصفح بيوفّرهم. مرة واحدة في الفتحة زي عدّاد الفتح، ومش بيكسر حاجة لو فشل.
+ */
+export async function reportBootTiming(ms: number, note?: string | null): Promise<boolean> {
+  try {
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user?.id) return false;
+    const { error } = await supabase.from('boot_metrics').insert({
+      app_version:
+        Constants.expoConfig?.version ??
+        (Constants as unknown as { nativeAppVersion?: string }).nativeAppVersion ??
+        null,
+      runtime_version: (Constants.expoConfig as { runtimeVersion?: string } | null)?.runtimeVersion ?? null,
+      os: osLabel(),
+      device_model: Device.modelName ?? null,
+      kind: 'boot_timing',
+      value: Math.max(0, Math.round(ms)),
+      note: note ?? null,
+    });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 let installed = false;
 
 /** معالج عام: أي خطأ JS أو promise مرفوض بيتسجل، والتطبيق بيكمل شغله. */

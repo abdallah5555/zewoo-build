@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Platform, StyleSheet, View } from 'react-native';
 
 import { color } from '../design/tokens';
-import { reportSplashBoot } from '../lib/errorReport';
+import { reportBootTiming, reportSplashBoot } from '../lib/errorReport';
 import { Text } from './Text';
 
 /**
@@ -60,6 +60,20 @@ export function SplashIntro({ onDone }: { onDone: () => void }) {
     } catch {
       // متصفح منع الـstorage: مفيش حاجة تتعمل، الحارس بيشتغل من غير العدّاد.
     }
+    // زمن البداية: من أول التحميل لحد هنا (أول رسم للتطبيق). على الويب
+    // performance.now() محسوب من navigationStart، وعلى الموبايل من تشغيل العملية.
+    const perf = (globalThis as { performance?: { now?: () => number; getEntriesByType?: (t: string) => Array<{ name: string; startTime: number }> } }).performance;
+    const bootMs = typeof perf?.now === 'function' ? perf.now() : 0;
+    let bootNote: string | null = null;
+    try {
+      const paints = perf?.getEntriesByType?.('paint') ?? [];
+      const fcp = paints.find((p) => p.name === 'first-contentful-paint');
+      const nav = (perf?.getEntriesByType?.('navigation') ?? [])[0] as unknown as { domContentLoadedEventEnd?: number } | undefined;
+      if (fcp || nav) bootNote = `fcp=${Math.round(fcp?.startTime ?? 0)};dcl=${Math.round(nav?.domContentLoadedEventEnd ?? 0)}`;
+    } catch {
+      bootNote = null;
+    }
+
     let finished = false;
     let releaseTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -71,6 +85,8 @@ export function SplashIntro({ onDone }: { onDone: () => void }) {
       bootReported = true;
       const run = () => {
         reportSplashBoot(mountCount).catch(() => undefined);
+        // نفس الفتحة، نفس النداء المؤجَّل: قياس الزمن مع عدّاد الفتح.
+        reportBootTiming(bootMs, bootNote).catch(() => undefined);
       };
       const idle = (globalThis as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
       if (typeof idle === 'function') idle(run, { timeout: 4000 });
