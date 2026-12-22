@@ -176,7 +176,12 @@ function RootNavigator() {
     if (!prev || prev.screen === (pathname || '/')) return;
     if (timedScreens.current.has(pathname || '/')) return;
     timedScreens.current.add(pathname || '/');
-    reportScreenOpen(pathname || '/', now - prev.at, prev.screen).catch(() => undefined);
+    // بنسجّل الشاشات البطيئة بس (أكتر من ١٫٥ ثانية): الشاشة السريعة مش محتاجة
+    // صف، والصفوف دي بتتكتب في القاعدة على حساب كل فتحة — والسقف اليومي
+    // لسوبابيز بيتاكل من الإيجرس مش من التخزين.
+    if (now - prev.at >= 1500) {
+      reportScreenOpen(pathname || '/', now - prev.at, prev.screen).catch(() => undefined);
+    }
   }, [pathname]);
   const router = useRouter();
   const [locked, setLocked] = useState(false);
