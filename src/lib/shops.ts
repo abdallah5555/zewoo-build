@@ -204,8 +204,6 @@ export function areaLine(name: string | null | undefined): string {
  * التوزيع على المندوبين بيفضل بقاعدة الـ٢ كم اللي بتتوسع.
  */
 export async function listZoneShops(zoneId: string): Promise<Shop[]> {
-  // حساب العرض بيشوف محلات العرض، والعميل الحقيقي بيشوف المحلات الحقيقية.
-  const test = await viewerIsTest();
   const { data, error } = await supabase
     .from('shops')
     // products!inner: المحل اللي منيو فاضي ما يظهرش للعميل خالص. محل معتمد
@@ -218,10 +216,10 @@ export async function listZoneShops(zoneId: string): Promise<Shop[]> {
     // المحل اللي لسه ما اتوافقش عليه ما يظهرش للعملاء خالص: كان بيظهر
     // «مفتوح» وهو لسه في المراجعة وناقصه مستنداته.
     .eq('review_status', 'approved')
-    // محل تجريبي (is_test) بيتشال من قايمة العملاء الحقيقيين بس: هو محل حقيقي في الداتابيز
-    // وبيفضل شغال للأوبس ولصاحبه وللمندوب وللتصوير. القفل مش حل لأنه بيكدب على
-    // حالة المحل. الفلتر بقى مطابق لنوع المشاهد (viewerIsTest).
-    .eq('is_test', test)
+    // المحلات التجريبية مخفية عن أي شاشة بيشوفها عميل، حتى لو الحساب نفسه
+    // تجريبي (قرار عبدالله ٢٢ ديسمبر ٣:٠٥ ص: «شيلهم»). المحل يفضل في الداتا
+    // وبيتفتح من رابطه المباشر، فالاختبارات شغالة، بس مش بيظهر في أي قايمة.
+    .eq('is_test', false)
     .order('is_open', { ascending: false })
     .order('name', { ascending: true });
   if (error) throw new Error(error.message);
