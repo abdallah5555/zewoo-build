@@ -41,6 +41,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: '/admin/ratings', label: 'التقييمات', icon: 'sparkle' },
       { href: '/admin/debts', label: 'ديون العملاء', icon: 'wallet' },
       { href: '/admin/distributors', label: 'الموزّعين', icon: 'user' },
+      { href: '/admin/courier-fees', label: 'مصاريف المناديب', icon: 'wallet' },
     ],
   },
 ];
