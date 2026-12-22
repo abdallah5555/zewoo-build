@@ -176,7 +176,7 @@ function RootNavigator() {
     if (!prev || prev.screen === (pathname || '/')) return;
     if (timedScreens.current.has(pathname || '/')) return;
     timedScreens.current.add(pathname || '/');
-    reportScreenOpen(pathname || '/', now - prev.at).catch(() => undefined);
+    reportScreenOpen(pathname || '/', now - prev.at, prev.screen).catch(() => undefined);
   }, [pathname]);
   const router = useRouter();
   const [locked, setLocked] = useState(false);

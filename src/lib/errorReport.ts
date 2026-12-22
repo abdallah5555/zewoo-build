@@ -404,7 +404,7 @@ export async function reportBootTiming(ms: number, note?: string | null): Promis
  * الرقم ده مش زمن الشبكة — ده كلفة تركيب الشاشة نفسها (رسم + أول قراية محلية).
  * بيتسجل مرة واحدة لكل مسار في الفتحة، عشان ما يبقى ضجيج.
  */
-export async function reportScreenOpen(screen: string, ms: number): Promise<boolean> {
+export async function reportScreenOpen(screen: string, ms: number, from?: string): Promise<boolean> {
   try {
     const { data: sess } = await supabase.auth.getSession();
     if (!sess.session?.user?.id) return false;
@@ -418,7 +418,9 @@ export async function reportScreenOpen(screen: string, ms: number): Promise<bool
       device_model: Device.modelName ?? null,
       kind: 'screen_open',
       value: Math.max(0, Math.round(ms)),
-      note: screen.slice(0, 120),
+      // من فين لفين: رقم لوحده من غير الاتجاه بيبقى مضلّل (الانتقال من
+      // صفحة الدخول للوحة بيضمّ رحلة تسجيل الدخول كلها).
+      note: `${(from ?? '?').slice(0, 60)} → ${screen.slice(0, 60)}`,
     });
     return !error;
   } catch {
