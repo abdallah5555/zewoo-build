@@ -1,5 +1,4 @@
 import { supabase } from './supabase';
-import type { Product } from './shops';
 import type { MyShopEntry, Product, Shop, Zone } from './shops';
 import type { SavedAddress } from './addresses';
 
