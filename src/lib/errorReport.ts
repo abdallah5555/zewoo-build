@@ -341,9 +341,11 @@ export async function reportError(input: ErrorReportInput): Promise<boolean> {
  */
 export async function reportSplashBoot(mounts: number): Promise<boolean> {
   try {
-    const { data: auth } = await supabase.auth.getUser();
-    // من غير جلسة مفيش صف: العمود profile_id بياخد auth.uid().
-    if (!auth.user?.id) return false;
+    // getSession بيقرا من التخزين المحلي: مفيش طلب شبكة. getUser كانت بتعمل
+    // طلب لكل فتحة (وكانت بتتنادى مرتين: عدّاد الفتح + القياس)، وده نداء
+    // auth كامل في مسار البداية على الفاضي — الجلسة موجودة أو مش موجودة.
+    const { data: sess } = await supabase.auth.getSession();
+    if (!sess.session?.user?.id) return false;
     // ده قياس أداء، مش خطأ: مكانه `boot_metrics` مش `app_errors`. كان في جدول
     // الأخطاء فكان بيظهر في النبض كضجيج، والرقم نفسه هو اللي بنقيس بيه سرعة
     // البداية — فمش بنضيّعه، بننقله.
@@ -375,8 +377,9 @@ export async function reportSplashBoot(mounts: number): Promise<boolean> {
  */
 export async function reportBootTiming(ms: number, note?: string | null): Promise<boolean> {
   try {
-    const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user?.id) return false;
+    // نفس السبب: getSession محلي، من غير طلب شبكة في مسار البداية.
+    const { data: sess } = await supabase.auth.getSession();
+    if (!sess.session?.user?.id) return false;
     const { error } = await supabase.from('boot_metrics').insert({
       app_version:
         Constants.expoConfig?.version ??
