@@ -987,7 +987,8 @@ const ar: Record<Key, string> = {
   setAddressFirst: 'حدد عنوان التوصيل الأول.',
   myCurrentLocation: 'موقعي الحالي',
   locationFromMap: 'الموقع اتحدد من الخريطة. حرّك الخريطة لحد ما الدبوس يبقى على الباب.',
-  mapSearchPlaceholder: 'دوّر باسم المكان، أو الزق 30.21, 31.35 أو لينك خرائط',
+  // قصيرة عن قصد: الخانة ١٨٤px على ٣٢٠، والجملة الطويلة كانت بتتقص.
+  mapSearchPlaceholder: 'اسم المكان أو لينك',
   mapSearchGo: 'دوّر',
   mapSearching: 'بيدوّر…',
   mapSearchNone: 'مفيش نتايج للبحث ده. اسحب الدبوس على المكان، أو الزق الإحداثيات.',
