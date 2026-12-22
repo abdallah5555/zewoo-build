@@ -74,7 +74,9 @@ export function AdminShell({
         <View style={[styles.mobileBar, { paddingTop: space.md + insets.top }]}>
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 18, fontWeight: '800', color: color.ink }}>{title}</Text>
-            {subtitle ? <Text style={{ fontSize: 11.5, color: color.muted, fontWeight: '600' }} numberOfLines={1}>{subtitle}</Text> : null}
+            {/* سطر واحد كان بيقص عنوان الصفحة الفرعي عند ٣٢٠ (٢٠٥ محتاجة و٢٠٢ متاحة
+                في /admin/money). سطرين في الهيدر أرحم من «اللي ماشي في الخزنة، واللي…». */}
+            {subtitle ? <Text style={{ fontSize: 11.5, color: color.muted, fontWeight: '600' }} numberOfLines={2}>{subtitle}</Text> : null}
           </View>
           {actions}
         </View>
