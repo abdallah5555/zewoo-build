@@ -398,6 +398,34 @@ export async function reportBootTiming(ms: number, note?: string | null): Promis
   }
 }
 
+/**
+ * زمن فتح شاشة: من لحظة تغيير المسار لحد ما الشاشة الجديدة اتركبت.
+ *
+ * الرقم ده مش زمن الشبكة — ده كلفة تركيب الشاشة نفسها (رسم + أول قراية محلية).
+ * بيتسجل مرة واحدة لكل مسار في الفتحة، عشان ما يبقى ضجيج.
+ */
+export async function reportScreenOpen(screen: string, ms: number): Promise<boolean> {
+  try {
+    const { data: sess } = await supabase.auth.getSession();
+    if (!sess.session?.user?.id) return false;
+    const { error } = await supabase.from('boot_metrics').insert({
+      app_version:
+        Constants.expoConfig?.version ??
+        (Constants as unknown as { nativeAppVersion?: string }).nativeAppVersion ??
+        null,
+      runtime_version: (Constants.expoConfig as { runtimeVersion?: string } | null)?.runtimeVersion ?? null,
+      os: osLabel(),
+      device_model: Device.modelName ?? null,
+      kind: 'screen_open',
+      value: Math.max(0, Math.round(ms)),
+      note: screen.slice(0, 120),
+    });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 let installed = false;
 
 /** معالج عام: أي خطأ JS أو promise مرفوض بيتسجل، والتطبيق بيكمل شغله. */

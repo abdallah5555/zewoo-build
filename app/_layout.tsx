@@ -22,6 +22,7 @@ import { BasketProvider } from '../src/lib/basket';
 import { askForBiometricsDetailed, biometricsAvailable } from '../src/lib/biometrics';
 import { buildLine } from '../src/lib/buildInfo';
 import { loadFonts } from '../src/design/fonts';
+import { reportScreenOpen } from '../src/lib/errorReport';
 import { I18nProvider, useI18n } from '../src/lib/i18n';
 import { lockState, markUnlocked, note, onUnlocked, promptLog, promptSummary } from '../src/lib/lockState';
 import { biometricLockOn, setBiometricLock } from '../src/lib/remember';
@@ -164,6 +165,19 @@ function RootNavigator() {
   useEffect(() => {
     setCurrentScreen((pathname || '').replace(/^\//, '') || segments.join('/') || '/');
   }, [segments]);
+  // زمن فتح كل شاشة: من تغيير المسار لحد تركيب الشاشة الجديدة، مرة لكل مسار
+  // في الفتحة. بيتبعت لـ`boot_metrics` عشان الأرقام تيجي من الجهاز نفسه.
+  const lastNav = useRef<{ at: number; screen: string } | null>(null);
+  const timedScreens = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const now = typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now();
+    const prev = lastNav.current;
+    lastNav.current = { at: now, screen: pathname || '/' };
+    if (!prev || prev.screen === (pathname || '/')) return;
+    if (timedScreens.current.has(pathname || '/')) return;
+    timedScreens.current.add(pathname || '/');
+    reportScreenOpen(pathname || '/', now - prev.at).catch(() => undefined);
+  }, [pathname]);
   const router = useRouter();
   const [locked, setLocked] = useState(false);
   const [checkedLock, setCheckedLock] = useState(false);
