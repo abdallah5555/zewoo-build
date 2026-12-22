@@ -58,6 +58,11 @@ import { customerHelpBanner } from '../../../src/lib/customerState';
 
 const CANCELLABLE = ['placed', 'confirmed', 'ready', 'assigned'];
 
+// نافذة البحث عن مندوب: ٢٠ دقيقة من لحظة الطلب. العدّاد بيظهر من أول دقيقة،
+// وبيقف أول ما مندوب ياخد الطلب. خلوص النافذة مش إلغاء — الطلب مش بيتلغي
+// لوحده؛ الرقم بيقول للعميل فاضل قد إيه في النافذة العادية.
+const COURIER_SEARCH_MINUTES = 20;
+
 export default function OrderDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -76,13 +81,22 @@ export default function OrderDetail() {
   const [lastOkAt, setLastOkAt] = useState<number | null>(null);
   const [stale, setStale] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const [askCancel, setAskCancel] = useState(false);
   // العمر بيتحرك على الشاشة من غير ما نستنى ريفريش، عشان الخطوة تظهر في وقتها.
   const [nowTick, setNowTick] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNowTick(Date.now()), 20000);
     return () => clearInterval(timer);
   }, []);
+  // عدّاد البحث عن مندوب بينقص كل ثانية، مش كل ٢٠ ثانية زي عمر الطلب: الرقم
+  // لازم يتحرك قدام العميل، ويقف أول ما مندوب ياخد الطلب.
+  const [searchClock, setSearchClock] = useState(() => Date.now());
+  const searchTicking =
+    Boolean(order?.placed_at) && !order?.courier_id && ['placed', 'confirmed', 'ready'].includes(order?.status ?? '');
+  useEffect(() => {
+    if (!searchTicking) return;
+    const timer = setInterval(() => setSearchClock(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [searchTicking]);
   // Cancelling an order cannot be undone, so it takes two taps like deleting an address.
   const [confirmCancel, setConfirmCancel] = useState(false);
   // «هستنى»: العميل بيختار يستنى بدل ما يسيب الطلب معلق في السؤال.
@@ -263,6 +277,16 @@ export default function OrderDetail() {
   const waitedMin = order.placed_at
     ? Math.max(0, Math.floor((nowTick - new Date(order.placed_at).getTime()) / 60000))
     : 0;
+  // فاضل كام دقيقة من نافذة البحث عن مندوب. الحساب من placed_at بالساعة
+  // الحقيقية (searchClock) مش من waitedMin، عشان الرقم ينقص كل ثانية.
+  const searchLeftMin = order.placed_at
+    ? Math.max(
+        0,
+        Math.ceil(
+          (new Date(order.placed_at).getTime() + COURIER_SEARCH_MINUTES * 60000 - searchClock) / 60000,
+        ),
+      )
+    : 0;
   // طلب ميت مالوش فاتورة ولا سطر دفع: العميل ما بيدفعش حاجة ومفيش مندوب جاي
   // يستلم. الشاشة كانت بتعرض الإجمالي وسطر «المندوب بياخد من العميل»، وده
   // بيقرأ كأن فيه فلوس لسه مطلوبة منه.
@@ -278,6 +302,25 @@ export default function OrderDetail() {
   const isBuyForMe = order.kind === 'buy_for_me';
   const addonCents = Number(((order as any).fee_rule?.addon_cents ?? 0)) || 0;
   const deliveryOnlyCents = Math.max(0, order.delivery_fee_cents - addonCents);
+  // مين بيدوّر على مندوب فعلًا: اطلبلي والطرد المندوب بيشوفهم من أول لحظة،
+  // والطلب العادي بعد ما المحل يقبل. قبل كده إحنا مستنيين المحل، والكارت
+  // بيقولها بالاسم بدل ما يوعد ببحث مش حاصل.
+  const courierSearchStarted = isParcel || isBuyForMe || ['confirmed', 'ready'].includes(order.status);
+  const waitingForCourier =
+    !order.courier_id && !anyPickedUp && ['placed', 'confirmed', 'ready'].includes(order.status);
+  const waitingPrefix = courierSearchStarted ? 'بندور على مندوب' : 'بنستنى المحل يقبل الطلب';
+  const waitingTitle =
+    searchLeftMin > 0 ? `${waitingPrefix}، فاضل ${searchLeftMin} د` : `${waitingPrefix}، الوقت خلص`;
+  const waitingLine =
+    searchLeftMin === 0
+      ? courierSearchStarted
+        ? 'خلص الوقت ولسه مفيش مندوب. الطلب مش هيتلغي لوحده — تقدر تستنى، أو تلغيه مجانًا دلوقتي.'
+        : 'المحل لسه ما ردّش. الطلب مش هيتحرك غير لما يقبل، وتقدر تلغيه مجانًا دلوقتي.'
+      : courierSearchStarted
+        ? 'بنعرض الطلب على أقرب المندوبين، وبنوسّع الدايرة لو محدش خده. تقدر تلغيه مجانًا في أي لحظة قبل ما مندوب يستلم.'
+        : waitedMin >= 10
+          ? 'المحل ما ردّش لحد دلوقتي، والطلب مش هيتحرك غير لما يقبل. تقدر تكلّم المحل من كارت المحل تحت، أو تلغيه مجانًا من هنا.'
+          : 'بلّغنا المحل ومستنيين يرد. أول ما يقبل، الطلب بيتعرض على أقرب مندوبين على طول.';
   const adhocShopName = isBuyForMe || isParcel
     ? ((order.order_shops ?? [])[0] as any)?.adhoc_shop_name ?? null
     : null;
@@ -388,10 +431,12 @@ export default function OrderDetail() {
           شغال على حالته، وإن الطلب لسه ماشي — مش يشوف «اتلغى» ويفتكر إن
           الأكل راح عليه. النص مقصود إنه ما يوعدش بوقت. */}
       {helpBanner ? <Note tone="warn">{helpBanner}</Note> : null}
-      {/* حالة انتظار واضحة بدل شاشة ساكتة: العميل يعرف مين اللي متأخر،
-          ويعرف إن الطلب بيتلغي لوحده لو المحل ما ردش. */}
+      {/* الطلب مش بيتلغي لوحده (قرار ١٥ ديسمبر): كان مكتوب هنا إنه بيتلغي لوحده
+          لو المحل ما ردش، وده كان بيوعد العميل بحاجة مش بتحصل ويخليه يستنى
+          إلغاء مش جاي. الكارت اللي تحت بيقول إحنا مستنيين إيه، والسطر ده
+          بيطمّنه إن القرار في إيده. */}
       {order.status === 'placed' ? (
-        <Note tone="warn">بنستنى المحل يرد على الطلب. لو ما ردش، الطلب بيتلغي لوحده ومحصلش أي دفع.</Note>
+        <Note tone="warn">الطلب مش بيتلغي لوحده. إحنا بنفضل نحاول نوصلك، وتقدر تلغي إنت في أي وقت.</Note>
       ) : null}
       {order.status === 'cancelled' && firstShopId ? (
         <Btn label="اطلبه تاني" onPress={() => router.push(`/shop/${firstShopId}` as never)} />
@@ -416,36 +461,19 @@ export default function OrderDetail() {
           ) : null}
         </Card>
       ) : null}
-      {order.status === 'placed' ? (
+      {/* كارت واحد لمرحلة «لسه مفيش مندوب»: العدّاد من أول دقيقة، وكلام بيقول
+          إحنا مستنيين إيه دلوقتي، وإلغاء مجاني بضغطة — الطلب قبل ما مندوب
+          يستلمه مفيهوش أي مبلغ مدفوع، فالإلغاء مش بيخصم منه حاجة. */}
+      {waitingForCourier ? (
         <Card>
-          {/* في الحالة دي مفيش مندوب بيدوّر: البوابة بترفض أي مندوب لحد ما محل
-              يقبل، والطلب مش في قايمة المندوبين أصلاً. فالكارت بيقول الحقيقة —
-              إحنا مستنيين المحل — بدل ما يوعد ببحث عن مندوب مش حاصل. */}
-          <H2 style={text}>
-            {waitedMin >= 10 ? 'المحل لسه ما ردّش. تحب تكمل تستنى ولا تلغي؟' : 'مستنيين المحل يقبل الطلب'}
-          </H2>
-          <P muted style={text}>
-            {waitedMin >= 10
-              ? 'المحل ما ردّش لحد دلوقتي، والطلب مش هيتحرك غير لما يقبل. تقدر تكلّم المحل من كارت المحل تحت، أو تلغيه من هنا.'
-              : waitedMin >= 4
-                ? 'لسه مستنيين المحل. أول ما يقبل، بنبدأ ندور على مندوب على طول ونبلغك.'
-                : 'بلّغنا المحل ومستنيين يرد. أول ما يقبل، بندور على مندوب ونبلغك.'}
-          </P>
-          {waitedMin >= 10 ? (
-            <Btn
-              kind="danger"
-              busy={busy === 'cancel'}
-              label={askCancel ? t('cancelOrderConfirm') : t('cancelOrder')}
-              onPress={() => {
-                if (!askCancel) {
-                  setAskCancel(true);
-                  return;
-                }
-                setAskCancel(false);
-                act('cancel', () => orderTransition(order.id, 'cancelled', CUSTOMER_SELF_CANCEL));
-              }}
-            />
-          ) : null}
+          <H2 style={text}>{waitingTitle}</H2>
+          <P muted style={text}>{waitingLine}</P>
+          <Btn
+            label="إلغاء الطلب مجانًا"
+            kind="danger"
+            busy={busy === 'cancel'}
+            onPress={() => act('cancel', () => orderTransition(order.id, 'cancelled', CUSTOMER_SELF_CANCEL))}
+          />
         </Card>
       ) : null}
       {stale ? (
@@ -975,7 +1003,7 @@ export default function OrderDetail() {
         </Card>
       ) : null}
 
-      {canCancel ? (
+      {canCancel && !waitingForCourier ? (
         <Btn
           label={confirmCancel ? `${t('cancelOrderConfirm')} ${orderCode(order.code)}` : t('cancelOrder')}
           kind="danger"
