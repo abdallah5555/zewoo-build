@@ -490,6 +490,7 @@ export default function BasketScreen() {
           onBlur={applyTypedAddress}
           placeholder={t('addressPlaceholder')}
           multiline
+          numberOfLines={4}
         />
         <P muted style={ltr}>
           {lat != null && lng != null

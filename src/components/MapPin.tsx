@@ -264,6 +264,8 @@ export function MapPin({
             fontSize: 12.5,
             color: color.ink,
             textAlign: 'right',
+            // الخانة كانت ltr والنص عربي، فالقص كان بيحصل من أول الجملة.
+            writingDirection: 'rtl',
           }}
         />
         <Pressable
