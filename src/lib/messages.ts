@@ -498,6 +498,17 @@ export function readableDbError(raw: string | null | undefined): string {
   // shop tapping delete on a sold item must hear what to do instead.
   // His rule: a trip is never free. The order cannot close until the fee is booked,
   // so the courier hears what to do instead of an internal code.
+  // أبعد من أقصى مسافة توصيل: الكود بيشيل المسافة والحد (OUTSIDE_MAX_DISTANCE_12.3_9.5)،
+  // فالرسالة بتقول الرقمين بدل كود داخلي — العميل يعرف هو بعيد قد إيه.
+  if (key.startsWith('OUTSIDE_MAX_DISTANCE')) {
+    const nums = key.match(/([0-9]+(?:\.[0-9]+)?)/g) ?? [];
+    const far = nums[0] ?? '?';
+    const max = nums[1] ?? '?';
+    return say(
+      `That address is ${far} km away. The farthest we deliver is ${max} km.`,
+      `العنوان ده بعيد ${far} كم، وأقصى مسافة بنوصلها ${max} كم.`,
+    );
+  }
   if (key === 'DELIVERY_FEE_NOT_RECORDED') {
     return say(
       'Record your delivery fee first, then the order can close.',
