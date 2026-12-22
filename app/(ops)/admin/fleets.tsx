@@ -90,7 +90,9 @@ export default function AdminFleets() {
               <Text style={{ fontSize: 14.5, fontWeight: '800', color: color.ink }} numberOfLines={1}>
                 {fleet.name?.trim() || 'أسطول بدون اسم'}
               </Text>
-              <Text style={{ fontSize: 12, fontWeight: '600', color: color.muted }} numberOfLines={1}>
+              {/* الاسم والرقم في سطر واحد كانوا بيتقصّوا عند ٣٢٠ (٢١٤ و١٩٧ محتاجين،
+                  ١٩٤ متاحة). سطرين بدل «كابتن مصطفى الجندي · +2015990004…». */}
+              <Text style={{ fontSize: 12, fontWeight: '600', color: color.muted }} numberOfLines={2}>
                 {fleet.captain_name?.trim() || 'كابتن'} · {fleet.captain_phone ?? ''}
               </Text>
             </View>
