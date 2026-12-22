@@ -289,7 +289,9 @@ export default function DistributorPanelScreen() {
                     >
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                         <View style={{ flex: 1, gap: 1 }}>
-                          <Text style={{ fontSize: 13.5, fontWeight: '700', color: color.ink }} numberOfLines={1}>
+                          {/* سطر واحد كان بيقص اسم المساعد عند ٣٢٠ (١١٦ بكسل
+                              محتاجة و١١٠ متاحة). سطرين أنضف من «عميل تجربة الإطلا…». */}
+                          <Text style={{ fontSize: 13.5, fontWeight: '700', color: color.ink }} numberOfLines={2}>
                             {member.name?.trim() || member.phone || 'مساعد'}
                           </Text>
                           <Text style={{ fontSize: 11.5, fontWeight: '600', color: color.muted }}>
